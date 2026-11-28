@@ -2195,3 +2195,10 @@ html.i18n-wait body { visibility: hidden; }
 
 /* Aviso de projeto independente (sem ligação à OBOD nem a outras ordens) */
 .indep-note { font-style: italic; max-width: 36rem; margin: .5rem auto 0; text-align: center; }
+
+/* Origem do dado: ⊙ Calculado (astronomia, medição) e ✦ Tradição (correspondência simbólica) */
+.src-tag { display: inline-flex; align-items: center; gap: .25em; font: 600 11px/1.2 Inter, system-ui, sans-serif; letter-spacing: .02em; text-transform: none; padding: .15em .5em; border-radius: 999px; border: 1px solid; vertical-align: middle; white-space: nowrap; cursor: help; }
+.src-calc { color: var(--text-accent); border-color: color-mix(in srgb, currentColor 45%, transparent); background: color-mix(in srgb, currentColor 10%, transparent); }
+.src-trad { color: var(--elem-fire, #b45309); border-color: color-mix(in srgb, currentColor 45%, transparent); background: color-mix(in srgb, currentColor 10%, transparent); }
+.src-mini { font-size: 10px; padding: .05em .4em; margin-left: .3em; }
+.src-legend { display: flex; flex-wrap: wrap; align-items: center; gap: .4em; }

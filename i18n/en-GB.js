@@ -2899,5 +2899,14 @@ window.I18N_EN = {
 "Sensores recusados":"Sensors refused",
 "Recusou o acesso aos sensores. Para usar a bússola, feche e volte a abrir o site e permita o acesso ao movimento.":"You refused access to the sensors. To use the compass, close and reopen the site and allow motion access.",
 "A ligar a bússola…":"Starting the compass…",
-"Toque em «Ativar GPS & Giroscópio» para orientar o mostrador. Precisa de um telemóvel ou tablet com bússola; no computador, use os quatro quadrantes abaixo como guia.":"Tap «Turn on GPS & Gyroscope» to orient the dial. You need a phone or tablet with a compass; on a computer, use the four quarters below as a guide."
+"Toque em «Ativar GPS & Giroscópio» para orientar o mostrador. Precisa de um telemóvel ou tablet com bússola; no computador, use os quatro quadrantes abaixo como guia.":"Tap «Turn on GPS & Gyroscope» to orient the dial. You need a phone or tablet with a compass; on a computer, use the four quarters below as a guide.",
+"Calculado":"Calculated",
+"Tradição":"Tradition",
+"Calculado ou medido: astronomia (algoritmos de Jean Meeus) e meteorologia (Open-Meteo).":"Calculated or measured: astronomy (Jean Meeus's algorithms) and weather (Open-Meteo).",
+"Tradição: correspondência simbólica, antiga ou moderna. Não é uma medição.":"Tradition: a symbolic correspondence, ancient or modern. Not a measurement.",
+"vem de cálculo astronómico ou de medição.":"comes from astronomical calculation or measurement.",
+"é correspondência simbólica: um sentido dado pela tradição, não um dado.":"is a symbolic correspondence: a meaning given by tradition, not a measurement.",
+"Calendário arbóreo de Graves (Beth-Luis-Nion)":"Graves's tree calendar (Beth-Luis-Nion)",
+"Os solstícios e os equinócios são calculados para o ano.":"The solstices and equinoxes are calculated for the year.",
+"Samhain, Imbolc, Beltane e Lughnasadh seguem as datas tradicionais.":"Samhain, Imbolc, Beltane and Lughnasadh follow their traditional dates."
 };

@@ -80,14 +80,14 @@ function renderTodayFeature() {
         ${plateHTML(o, 'tf-plate')}
       </button>
       <div class="tf-main">
-        <p class="eyebrow">Mês arbóreo · ${escH(monthRange(m))}</p>
+        <p class="eyebrow">Mês arbóreo · ${escH(monthRange(m))} <span class="src-tag src-trad" title="Tradição: correspondência simbólica, antiga ou moderna. Não é uma medição."><span aria-hidden="true">✦</span> Tradição</span></p>
         <h3 class="tf-title font-cinzel"><span class="tf-glyph" aria-hidden="true">${escH(o.symbol)}</span>${escH(o.name)} <span class="tf-tree">· ${escH(treeName(o))}</span></h3>
         <p class="tf-meaning">${escH(o.meaning)}</p>
         <p class="tf-left">${daysLeft <= 1 ? 'Último dia desta lua arbórea.' : `Faltam ${daysLeft} dias para a lua de ${escH(cycleMonths(now)[(cycleMonths(now).findIndex(x => x.name === m.name) + 1) % 13].name)}.`}</p>
         <div class="tf-stats">
           <button type="button" class="tf-stat" onclick="switchTab('astro')">
             <span class="tf-moon" aria-hidden="true">${moonArt}</span>
-            <span class="tf-st"><span class="t-lb">Lua</span><span class="t-v">${escH(L ? L.name : '—')}</span><span class="t-sub">${L ? `${L.illumPct}% iluminada${nextFull ? ` · Cheia a ${escH(nextFull)}` : ''}` : ''}</span></span>
+            <span class="tf-st"><span class="t-lb">Lua <span class="src-tag src-mini src-calc" title="Calculado ou medido: astronomia (algoritmos de Jean Meeus) e meteorologia (Open-Meteo)."><span aria-hidden="true">⊙</span> Calculado</span></span><span class="t-v">${escH(L ? L.name : '—')}</span><span class="t-sub">${L ? `${L.illumPct}% iluminada${nextFull ? ` · Cheia a ${escH(nextFull)}` : ''}` : ''}</span></span>
           </button>
           <button type="button" class="tf-stat" onclick="switchTab('wheel')">
             <span class="tf-ic" aria-hidden="true">${ico('wheel')}</span>

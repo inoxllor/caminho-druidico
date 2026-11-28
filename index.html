@@ -375,6 +375,7 @@
 
             <!-- ASTRONOMIA, SOLSTÍCIOS & HORAS MÁGICAS OBOD -->
             <section id="tab-astro" class="tab-content space-y-6 tab-in hidden">
+                <p class="src-legend text-sm theme-muted"><span class="src-tag src-calc" title="Calculado ou medido: astronomia (algoritmos de Jean Meeus) e meteorologia (Open-Meteo)."><span aria-hidden="true">⊙</span> Calculado</span> vem de cálculo astronómico ou de medição. <span class="src-tag src-trad" title="Tradição: correspondência simbólica, antiga ou moderna. Não é uma medição."><span aria-hidden="true">✦</span> Tradição</span> é correspondência simbólica: um sentido dado pela tradição, não um dado.</p>
                 <!-- ELEMENTO DO DIA & METEOROLOGIA LOCAL -->
                 <div class="theme-card border rounded-2xl p-5 lg:p-8 space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -392,14 +393,14 @@
                                 <svg class="ic ic-xl theme-glyph" aria-hidden="true"><use id="daily-elem-use" href="#i-earth"></use></svg>
                             </div>
                             <div class="space-y-1.5 min-w-0 flex-1">
-                                <span id="daily-elem-badge" class="text-[11px] uppercase tracking-widest font-bold px-2 py-0.5 rounded border badge-hl inline-block">Elemento do Dia</span>
+                                <span id="daily-elem-badge" class="text-[11px] uppercase tracking-widest font-bold px-2 py-0.5 rounded border badge-hl inline-block">Elemento do Dia</span> <span class="src-tag src-trad" title="Tradição: correspondência simbólica, antiga ou moderna. Não é uma medição."><span aria-hidden="true">✦</span> Tradição</span>
                                 <h3 id="daily-elem-title" class="font-cinzel text-base sm:text-lg font-bold theme-info-hl leading-snug">—</h3>
                                 <p id="daily-elem-desc" class="text-xs sm:text-sm theme-muted leading-relaxed">O elemento do dia segue o planeta que a tradição associa a cada dia da semana.</p>
                             </div>
                         </div>
                         <div class="theme-inner border rounded-xl p-4 lg:p-5 flex flex-col justify-between space-y-2">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <span class="text-[11px] uppercase tracking-widest theme-accent font-semibold">Meteorologia &amp; Ressonância</span>
+                                <span class="text-[11px] uppercase tracking-widest theme-accent font-semibold">Meteorologia &amp; Ressonância</span> <span class="src-tag src-calc" title="Calculado ou medido: astronomia (algoritmos de Jean Meeus) e meteorologia (Open-Meteo)."><span aria-hidden="true">⊙</span> Calculado</span>
                                 <span id="weather-loc-badge" class="text-[11px] theme-muted px-2 py-0.5 rounded theme-card border">Sem localização</span>
                             </div>
                             <div class="flex flex-wrap items-baseline gap-2.5">
@@ -413,7 +414,7 @@
 
                 <!-- CÉU DE HOJE: CICLO LUNAR & ARCO SOLAR -->
                 <div class="theme-card border rounded-2xl p-5 lg:p-8 space-y-5 sky-today">
-                    <div><p class="eyebrow">Lua e Sol</p><h2 class="font-cinzel text-xl lg:text-2xl font-bold theme-title mt-1">Céu de hoje</h2></div>
+                    <div><p class="eyebrow">Lua e Sol <span class="src-tag src-calc" title="Calculado ou medido: astronomia (algoritmos de Jean Meeus) e meteorologia (Open-Meteo)."><span aria-hidden="true">⊙</span> Calculado</span></p><h2 class="font-cinzel text-xl lg:text-2xl font-bold theme-title mt-1">Céu de hoje</h2></div>
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
                     <!-- CICLO LUNAR COM GRÁFICO SINÓDICO -->
                     <div class="theme-inner border rounded-xl p-5 lg:p-6 flex flex-col justify-between space-y-5 sky-part">
@@ -530,7 +531,7 @@
                 <div class="theme-card border rounded-2xl p-5 lg:p-8 space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                            <div class="eyebrow">Ciclo do mês</div>
+                            <div class="eyebrow">Ciclo do mês <span class="src-tag src-calc" title="Calculado ou medido: astronomia (algoritmos de Jean Meeus) e meteorologia (Open-Meteo)."><span aria-hidden="true">⊙</span> Calculado</span></div>
                             <h3 class="font-cinzel text-xl font-bold theme-title mt-1">Mapa lunar</h3>
                             <p class="text-sm theme-muted mt-1">Fases astronómicas reais (hora local) · navegue entre meses ou exporte o mapa</p>
                         </div>
@@ -561,7 +562,7 @@
                 <div class="theme-card border rounded-2xl p-6 lg:p-8 space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                            <h3 class="font-cinzel text-xl font-bold theme-title">Solstícios e equinócios</h3>
+                            <h3 class="font-cinzel text-xl font-bold theme-title">Solstícios e equinócios</h3> <span class="src-tag src-calc" title="Calculado ou medido: astronomia (algoritmos de Jean Meeus) e meteorologia (Open-Meteo)."><span aria-hidden="true">⊙</span> Calculado</span>
                             <p class="text-sm theme-muted">Momento exato calculado matematicamente (algoritmo de Jean Meeus) para a sua coordenada e ano civil atual.</p>
                         </div>
                         <button onclick="calculateExactSolarFestivals(); refreshWeatherAndElement(true);" class="bg-[var(--btn-primary)] text-[var(--on-primary)] font-bold text-sm py-2.5 px-4 rounded-lg transition cursor-pointer">
@@ -592,7 +593,7 @@
                     <div class="flex items-center gap-5">
                         <div id="celtic-month-symbol" class="text-6xl theme-glyph font-bold select-none">ᚍ</div>
                         <div>
-                            <span class="text-[11px] uppercase tracking-widest theme-accent font-semibold">Calendário Arbóreo Celta (Beth-Luis-Nion)</span>
+                            <span class="text-[11px] uppercase tracking-widest theme-accent font-semibold">Calendário arbóreo de Graves (Beth-Luis-Nion)</span> <span class="src-tag src-trad" title="Tradição: correspondência simbólica, antiga ou moderna. Não é uma medição."><span aria-hidden="true">✦</span> Tradição</span>
                             <h3 id="celtic-month-title" class="font-cinzel text-xl lg:text-2xl theme-info-hl font-bold mt-1">Ngetal — Junco (Reed)</h3>
                             <p id="celtic-month-desc" class="text-sm lg:text-[15px] theme-muted mt-1 leading-relaxed">Ação direta, harmonia musical, alinhamento de propósito e cura profunda. Erva: Raiz de Junco &amp; Valeriana.</p>
                         </div>
@@ -819,6 +820,7 @@
                     <div class="max-w-xl mx-auto space-y-1">
                         <h2 class="font-cinzel text-2xl lg:text-3xl font-bold theme-title">A Roda do Ano Céltica</h2>
                         <p class="text-sm lg:text-[15px] theme-muted">Os 8 festivais sagrados da Terra. Escolha um festival para revelar a sua essência; o anel tracejado marca o próximo.</p>
+                        <p class="text-sm theme-muted"><span class="src-tag src-calc" title="Calculado ou medido: astronomia (algoritmos de Jean Meeus) e meteorologia (Open-Meteo)."><span aria-hidden="true">⊙</span> Calculado</span> Os solstícios e os equinócios são calculados para o ano. <span class="src-tag src-trad" title="Tradição: correspondência simbólica, antiga ou moderna. Não é uma medição."><span aria-hidden="true">✦</span> Tradição</span> Samhain, Imbolc, Beltane e Lughnasadh seguem as datas tradicionais.</p>
                         <button type="button" onclick="exportFestivalsICS()" class="mt-2 theme-inner border text-sm font-semibold py-2 px-4 rounded-lg cursor-pointer hover:border-[var(--border-hover)] transition">Exportar festivais para o calendário (.ics)</button>
                     </div>
                     <div class="relative w-full max-w-md mx-auto aspect-square">
@@ -925,7 +927,7 @@
             <section id="tab-treewheel" class="tab-content hidden space-y-6">
                 <div class="theme-card border rounded-2xl p-5 lg:p-8 space-y-5">
                     <div class="max-w-2xl">
-                        <h2 class="font-cinzel text-2xl lg:text-3xl font-bold theme-title">Roda das árvores</h2>
+                        <h2 class="font-cinzel text-2xl lg:text-3xl font-bold theme-title">Roda das árvores</h2> <span class="src-tag src-trad" title="Tradição: correspondência simbólica, antiga ou moderna. Não é uma medição."><span aria-hidden="true">✦</span> Tradição</span>
                         <p class="text-sm lg:text-[15px] theme-muted mt-1">As 13 luas do calendário arbóreo celta, de Beith a Ruis, segundo Robert Graves (A Deusa Branca, 1948): é uma criação moderna, não um calendário dos antigos celtas. Graves deixa o 23 de dezembro como «dia sem nome»; aqui conta com Ruis. O mês atual está em destaque, o ponteiro marca o dia de hoje e as pequenas luas mostram as Luas Cheias do ano. Toque num mês para abrir a árvore.</p>
                     </div>
                     <div id="tree-wheel" class="tw-layout"></div>
