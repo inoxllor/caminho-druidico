@@ -2319,3 +2319,30 @@ html.i18n-wait body { visibility: hidden; }
 .bq-chip { min-height: 34px; padding: 0 .7rem; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-title); font-size: .8125rem; font-weight: 600; cursor: pointer; }
 .bq-chip[aria-pressed="true"] { background: var(--btn-primary); color: var(--on-primary); border-color: transparent; }
 .bq-chip::first-letter { text-transform: uppercase; }
+
+/* Bosque: vários bosques, tamanho e meditação junto ao fogo */
+.bq-slotrow { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.bq-settings input[type="text"] { min-height: 42px; padding: 0 .6rem; color: var(--text-title); font-size: .875rem; font-weight: 400; background: transparent; }
+.bq-sit .ic { width: 1.05em; height: 1.05em; margin-right: .35rem; vertical-align: -.15em; }
+html.bq-med-on { overflow: hidden; }
+.bq-med { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .75rem; padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); background: radial-gradient(ellipse at 50% 35%, #1b2440 0%, #0a0f1d 70%); color: #efe9d8; overflow-y: auto; }
+.bq-med[hidden] { display: none; }
+.bq-med-canvas { display: block; max-width: 100%; flex: none; }
+.bq-med-panel { width: min(640px, 100%); display: grid; gap: .65rem; text-align: center; }
+.bq-med-title { font-size: 1.35rem; font-weight: 700; color: #f5c84a; letter-spacing: .02em; }
+.bq-med-step { min-height: 4.6em; font-size: 1.05rem; line-height: 1.55; color: #efe9d8; }
+.bq-med-bar { height: 4px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; }
+.bq-med-bar span { display: block; height: 100%; width: 0; background: #f5c84a; transition: width .6s ease; }
+.bq-med-row { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; }
+.bq-med .bq-select { min-height: 44px; width: min(420px, 100%); padding: 0 .75rem; border-radius: .75rem; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.06); color: #efe9d8; font-size: .95rem; }
+.bq-med .bq-select option { color: #111; }
+.bq-med-btn { min-height: 44px; padding: 0 1rem; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.06); color: #efe9d8; font-weight: 600; font-size: .9rem; cursor: pointer; }
+.bq-med-btn.is-main { background: #f5c84a; border-color: #f5c84a; color: #1a1406; min-width: 7.5rem; }
+.bq-med-btn:disabled { opacity: .4; cursor: default; }
+.bq-med-btn[aria-pressed="false"] { opacity: .65; text-decoration: line-through; }
+.bq-med-btn:focus-visible, .bq-med .bq-select:focus-visible { outline: 3px solid #f5c84a; outline-offset: 2px; }
+.theme-lantern .bq-med { background: #120404; color: #ff8a7a; }
+.theme-lantern .bq-med-canvas { filter: grayscale(1) sepia(1) saturate(5) hue-rotate(-35deg) brightness(.85); }
+.theme-lantern .bq-med-title, .theme-lantern .bq-med-step { color: #ff6a5a; }
+.theme-lantern .bq-med-btn.is-main, .theme-lantern .bq-med-bar span { background: #b3261e; border-color: #b3261e; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .bq-med-bar span { transition: none; } }

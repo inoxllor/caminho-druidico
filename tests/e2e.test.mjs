@@ -313,6 +313,66 @@ test('Prática › Bosque: pôr árvores, ver a ficha, guardar e respeitar a Rod
   await ctx.close();
 });
 
+test('Prática › Bosque: festas, peças novas, céu, animais, tamanho, vários bosques e meditação', async () => {
+  const { ctx, page, errors } = await open(base);
+  await page.evaluate(() => switchTab('bosque'));
+  await page.waitForSelector('#bq-canvas');
+  // A última festa que passou deixou a sua peça no bosque
+  const placed = await page.evaluate(() => DruidGrove.state.o.filter(o => o[0].startsWith('f-')).map(o => o[0]));
+  assert.equal(placed.length, 1);
+  assert.equal(await page.evaluate(() => DruidGrove.FEASTS.length), 8);
+  // Peças novas: poço, altar, banco, caldeirão e árvore dos desejos
+  const novas = ['well', 'altar', 'bench', 'cauldron', 'clootie'];
+  const spots = [[0, 0], [1, 0], [2, 0], [0, 1], [3, 1]];
+  await page.evaluate(([ids, sp]) => { DruidGrove.state.o = DruidGrove.state.o.filter(o => !sp.some(([x, y]) => o[1] === x && o[2] === y)); ids.forEach((id, i) => DruidGrove.place(id, sp[i][0], sp[i][1])); }, [novas, spots]);
+  assert.deepEqual(await page.evaluate(ids => ids.filter(id => DruidGrove.state.o.some(o => o[0] === id)), novas), novas);
+  // O céu: a Lua de hoje (0 a 1) e um animal de passagem que se pode ver
+  const f = await page.evaluate(() => DruidGrove.moonFrac());
+  assert.ok(f >= 0 && f < 1);
+  await page.selectOption('#bq-light', 'night');
+  await page.evaluate(() => DruidGrove.forceAnimals(['owl', 'salmon']));
+  assert.deepEqual(await page.evaluate(() => DruidGrove.animalsNow().map(a => a.id).sort()), ['owl', 'salmon']);
+  await page.evaluate(() => { DruidGrove.forceAnimals(['deer']); });
+  assert.deepEqual(await page.evaluate(() => DruidGrove.animalsNow().map(a => a.id)), [], 'o veado não vem de noite');
+  await page.selectOption('#bq-light', 'day');
+  const deer = await page.evaluate(() => { DruidGrove.forceAnimals(['deer']); return DruidGrove.animalsNow()[0]; });
+  await page.evaluate(d => { DruidGrove.setTool({ kind: 'look' }); const [x, y] = DruidGrove.centre(d.x, d.y); DruidGrove.act(x, y - 14); }, deer);
+  assert.match(await page.textContent('#bq-info'), /Veado branco/);
+  await page.evaluate(() => DruidGrove.forceAnimals(null));
+  // Bosque grande: 12 × 12, as peças ficam onde estavam
+  const before = await page.evaluate(() => DruidGrove.state.o.length);
+  await page.selectOption('#bq-size', '12');
+  assert.equal(await page.evaluate(() => DruidGrove.n), 12);
+  assert.equal(await page.evaluate(() => DruidGrove.state.h.length), 144);
+  assert.equal(await page.evaluate(() => DruidGrove.state.o.length), before);
+  await page.evaluate(() => DruidGrove.place('menhir', 11, 11));
+  assert.ok(await page.evaluate(() => DruidGrove.state.o.some(o => o[0] === 'menhir' && o[1] === 11)));
+  // Outro bosque: começa vazio e o primeiro fica guardado
+  await page.selectOption('#bq-slot', '2');
+  assert.equal(await page.evaluate(() => DruidGrove.slot), 2);
+  assert.ok(await page.evaluate(() => DruidGrove.state.o.length <= 1));
+  await page.fill('#bq-name', 'Bosque do rio');
+  await page.selectOption('#bq-slot', '1');
+  assert.equal(await page.evaluate(() => DruidGrove.n), 12);
+  assert.ok(await page.evaluate(() => DruidGrove.state.o.some(o => o[0] === 'clootie')));
+  assert.match(await page.textContent('#bq-slot'), /Bosque do rio/);
+  // Meditar junto ao fogo: o avatar abre a meditação com o bosque de fundo
+  const av = await page.evaluate(() => DruidGrove.state.o.find(o => o[0] === 'avatar'));
+  await page.evaluate(a => { DruidGrove.setTool({ kind: "look" }); const [x, y] = DruidGrove.centre(a[1], a[2]); DruidGrove.act(x, y - 10); }, av);
+  await page.click('#bq-info [data-act="sit"]');
+  assert.ok(await page.isVisible('#bq-med'));
+  assert.match(await page.textContent('#bq-med-title'), /Sentar junto ao fogo/);
+  assert.match(await page.textContent('#bq-med-snd'), /Fogo/);
+  await page.evaluate(() => { window.__medSpeed = 0.001; });
+  await page.click('#bq-med-go');
+  await page.waitForFunction(() => document.getElementById('bq-med-step').textContent.length > 20 && GuidedMeditations.state.running);
+  await page.keyboard.press('Escape');
+  assert.ok(!(await page.isVisible('#bq-med')));
+  assert.equal(await page.evaluate(() => GuidedMeditations.state.running), false);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('runas no Saber: guia completo e treino', async () => {
   const { ctx, page, errors } = await open(base);
   await page.evaluate(() => switchTab('runes'));
