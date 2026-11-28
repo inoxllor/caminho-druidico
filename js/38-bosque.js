@@ -1,0 +1,1028 @@
+/* ============================================================
+   Prática › Bosque: o bosque sagrado de cada pessoa, em vista
+   isométrica (2D, canvas, sem bibliotecas).
+   ------------------------------------------------------------
+   • Pôr árvores do Ogham, pedras, um círculo, um dólmen, fogo,
+     água, caminhos e flores numa grelha de 9 × 9.
+   • As árvores chegam com a Roda: a de cada lua arbórea aparece
+     quando a lua começa e as das vogais nas festas do Sol. Uma
+     árvore que já chegou fica para sempre. «Todas as árvores»
+     liberta-as já.
+   • A estação (pelas festas celtas: Samhain, Imbolc, Beltane,
+     Lughnasadh) muda as folhas e a relva; a luz segue a hora do
+     dia (noite, alvorada, crepúsculo). Pode fixar-se uma e outra.
+   • Tocar numa árvore mostra a sua letra e abre a ficha do guia.
+   • Fica só neste aparelho (localStorage «druid_bosque»).
+   Cada texto tem o português e o inglês ao lado (I18N_EN).
+   ============================================================ */
+(() => {
+  const reg = (pt, en) => { if (window.I18N_EN && pt && en) window.I18N_EN[String(pt).replace(/\s+/g, ' ').trim()] = en; return pt; };
+  const L = reg;
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const $ = id => document.getElementById(id);
+  const ico = i => `<svg class="ic" aria-hidden="true"><use href="#i-${i}"></use></svg>`;
+  const tr = s => (typeof window.t === 'function' ? window.t(s) : s);
+  const OGHAM = () => (typeof OGHAM_DATA !== 'undefined' ? OGHAM_DATA : []);
+  const reduceMotion = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
+  const KEY = 'druid_bosque';
+  const N = 9, TW = 64, TH = 32, DEPTH = 16, TOP = 100, PADX = 6, PADB = 14;
+  const LW = N * TW + PADX * 2, LH = TOP + N * TH + DEPTH + PADB;
+
+  /* ——— Cores ——— */
+  function rgb(hex) { const n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function shade(hex, f) {
+    const c = rgb(hex).map(v => Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f)));
+    return '#' + c.map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
+  }
+  function mix(a, b, f) { const x = rgb(a), y = rgb(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * f).toString(16).padStart(2, '0')).join(''); }
+  function rng(seed) { let s = (seed * 2654435761) >>> 0 || 1; return () => ((s = (s * 16807) % 2147483647) / 2147483647); }
+
+  /* ——— Árvores: forma, cores e quando chegam ———
+     ever: perene (não perde as folhas no inverno).
+     acc: frutos ou flores por estação. */
+  const TREES = {
+    Beith: { shape: 'slender', h: 64, r: 14, leaf: '#9fcd5c', aut: '#e8c13a', bark: '#ece6da', ever: false },
+    Luis: { shape: 'round', h: 50, r: 16, leaf: '#6fa548', aut: '#d9762f', bark: '#7a6150', ever: false, acc: { summer: '#d8322a', autumn: '#e0402d' } },
+    Fearn: { shape: 'slender', h: 72, r: 17, leaf: '#4f8a3e', aut: '#8a7a3a', bark: '#5e4a3c', ever: false },
+    Saille: { shape: 'weeping', h: 56, r: 21, leaf: '#a6c76a', aut: '#d4c25a', bark: '#6e5a42', ever: false },
+    Nion: { shape: 'round', h: 70, r: 20, leaf: '#5f9a46', aut: '#c9b347', bark: '#857565', ever: false },
+    Huath: { shape: 'shrub', h: 40, r: 18, leaf: '#5b8f3e', aut: '#b0562e', bark: '#5a4232', ever: false, acc: { spring: '#fbf7ee', autumn: '#c0262a' } },
+    Duir: { shape: 'round', h: 76, r: 26, leaf: '#4c8236', aut: '#b77a2a', bark: '#5d4632', ever: false, acc: { autumn: '#8a6a2a' } },
+    Tinne: { shape: 'conifer', h: 58, r: 17, leaf: '#2f6a3a', aut: '#2f6a3a', bark: '#5a4a3a', ever: true, acc: { autumn: '#d42a2a', winter: '#e0302a' } },
+    Coll: { shape: 'shrub', h: 46, r: 20, leaf: '#78a84a', aut: '#d5a836', bark: '#7a5a3e', ever: false, acc: { autumn: '#9a6a34' } },
+    Quert: { shape: 'round', h: 52, r: 18, leaf: '#6aa24c', aut: '#c99a3a', bark: '#6e5442', ever: false, acc: { spring: '#f6c4d4', autumn: '#d23a2e' } },
+    Muin: { shape: 'vine', h: 44, r: 14, leaf: '#6b9a3e', aut: '#b0682e', bark: '#7a5a3e', ever: false, acc: { summer: '#6a3a7a', autumn: '#4e2a62' } },
+    Gort: { shape: 'ivy', h: 34, r: 15, leaf: '#2f5e2e', aut: '#2f5e2e', bark: '#7d7a70', ever: true, acc: { autumn: '#1d1d2a', winter: '#1d1d2a' } },
+    Ngetal: { shape: 'reed', h: 40, r: 13, leaf: '#8aa850', aut: '#b8a65a', bark: '#6a4a2a', ever: false, water: true },
+    Straif: { shape: 'shrub', h: 36, r: 17, leaf: '#3e5e34', aut: '#6a4a3a', bark: '#2e2622', ever: false, acc: { spring: '#ffffff', autumn: '#3a4a7a' } },
+    Ruis: { shape: 'shrub', h: 44, r: 19, leaf: '#5f8f45', aut: '#a08a3a', bark: '#6a5a4a', ever: false, acc: { summer: '#f4ecc8', autumn: '#2a1a30' } },
+    Ailm: { shape: 'conifer', h: 86, r: 18, leaf: '#2e5e3c', aut: '#2e5e3c', bark: '#7a4a2e', ever: true },
+    Onn: { shape: 'low', h: 22, r: 18, leaf: '#4f7a36', aut: '#4f7a36', bark: '#5a4a2a', ever: true, acc: { spring: '#f4c21a', summer: '#f4c21a', autumn: '#e8b818', winter: '#e8b818' } },
+    Ur: { shape: 'low', h: 16, r: 17, leaf: '#6a7a4e', aut: '#7a6a4e', bark: '#5a4a3a', ever: true, acc: { summer: '#b45aa8', autumn: '#9a4a90' } },
+    Eadha: { shape: 'slender', h: 70, r: 15, leaf: '#9cc45e', aut: '#f0c432', bark: '#c9c6b4', ever: false },
+    Ioho: { shape: 'conifer', h: 64, r: 24, leaf: '#203f2a', aut: '#203f2a', bark: '#6a3a26', ever: true, acc: { autumn: '#d23a3a' } }
+  };
+  // Luas arbóreas (as mesmas datas da Roda das árvores) e festas do Sol
+  const MONTH_START = { Beith: [12, 24], Luis: [1, 21], Nion: [2, 18], Fearn: [3, 18], Saille: [4, 15], Huath: [5, 13], Duir: [6, 10], Tinne: [7, 8], Coll: [8, 5], Muin: [9, 2], Gort: [9, 30], Ngetal: [10, 28], Ruis: [11, 25] };
+  const FEAST_START = {
+    Onn: [3, 20, L('no equinócio da primavera (Alban Eilir)', 'at the spring equinox (Alban Eilir)')],
+    Ur: [6, 21, L('no solstício de verão (Alban Hefin)', 'at the summer solstice (Alban Hefin)')],
+    Eadha: [9, 22, L('no equinócio do outono (Alban Elfed)', 'at the autumn equinox (Alban Elfed)')],
+    Quert: [9, 22, L('no equinócio do outono, com as maçãs de Avalon', 'at the autumn equinox, with the apples of Avalon')],
+    Ioho: [10, 31, L('em Samhain, quando o véu fica fino', 'at Samhain, when the veil grows thin')],
+    Straif: [10, 31, L('na escuridão de Samhain', 'in the darkness of Samhain')],
+    Ailm: [12, 21, L('no solstício de inverno (Alban Arthan)', 'at the winter solstice (Alban Arthan)')]
+  };
+  const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  const today0 = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  /** Início (24 dez) do ano arbóreo que contém a data d. */
+  function cycleStart(d) { const s = new Date(d.getFullYear(), 11, 24); return d >= s ? s : new Date(d.getFullYear() - 1, 11, 24); }
+  /** Data em que a árvore chega no ano arbóreo atual. */
+  function arrival(name, d = new Date()) {
+    const c0 = cycleStart(today0(d)), y = c0.getFullYear();
+    if (name === 'Beith') return c0;
+    const [m, day] = MONTH_START[name] || FEAST_START[name] || [12, 24];
+    return new Date(y + 1, m - 1, day);
+  }
+  function currentMonthTree(d = new Date()) {
+    const t = today0(d);
+    let best = 'Beith', bt = 0;
+    Object.keys(MONTH_START).forEach(n => { const a = arrival(n, d); if (a <= t && a >= bt) { best = n; bt = a; } });
+    return best;
+  }
+  const arrivalText = name => {
+    const a = arrival(name);
+    const f = FEAST_START[name];
+    const date = `${a.getDate()} ${MESES[a.getMonth()]}`;
+    return f ? `${tr('Chega')} ${tr(f[2])} · ${date}` : `${tr('Chega com a sua lua arbórea')} · ${date}`;
+  };
+  reg('Chega', 'Arrives');
+  reg('Chega com a sua lua arbórea', 'Arrives with its tree moon');
+
+  /* ——— Outros elementos ——— */
+  const THINGS = {
+    menhir: { name: L('Menir', 'Standing stone'), desc: L('Uma pedra de pé, marcada com o Awen. Guarda a memória do lugar.', 'A standing stone, carved with the Awen. It keeps the memory of the place.') },
+    circle: { name: L('Círculo de pedras', 'Stone circle'), desc: L('O nemeton: oito pedras à volta de um centro livre, onde pode pôr o fogo ou o altar.', 'The nemeton: eight stones around a free centre, where you can place the fire or the altar.') },
+    dolmen: { name: L('Dólmen', 'Dolmen'), desc: L('Duas pedras de pé e uma laje: a porta dos antepassados.', 'Two upright stones and a capstone: the door of the ancestors.') },
+    fire: { name: L('Fogueira', 'Fire'), desc: L('O fogo do centro. À noite ilumina o bosque à sua volta.', 'The fire at the centre. At night it lights the grove around it.') },
+    shrooms: { name: L('Cogumelos', 'Mushrooms'), desc: L('Um anel de fadas, à sombra das árvores.', 'A fairy ring, in the shade of the trees.') }
+  };
+  const GROUNDS = {
+    g: { name: L('Relva', 'Grass'), desc: L('Volta a pôr relva.', 'Puts grass back.') },
+    w: { name: L('Água', 'Water'), desc: L('Uma fonte ou um lago: as águas que levam ao Outro Mundo.', 'A spring or a pool: the waters that lead to the Otherworld.') },
+    p: { name: L('Caminho', 'Path'), desc: L('Terra batida e pedras soltas, para chegar ao centro.', 'Packed earth and loose stones, to reach the centre.') },
+    f: { name: L('Flores', 'Flowers'), desc: L('Flores silvestres, conforme a estação.', 'Wild flowers, as the season allows.') }
+  };
+
+  /* ——— Estação e luz ——— */
+  const SEASONS = { winter: L('Inverno', 'Winter'), spring: L('Primavera', 'Spring'), summer: L('Verão', 'Summer'), autumn: L('Outono', 'Autumn') };
+  const SEASON_SPAN = {
+    winter: L('de Samhain a Imbolc', 'from Samhain to Imbolc'), spring: L('de Imbolc a Beltane', 'from Imbolc to Beltane'),
+    summer: L('de Beltane a Lughnasadh', 'from Beltane to Lughnasadh'), autumn: L('de Lughnasadh a Samhain', 'from Lughnasadh to Samhain')
+  };
+  /** Estações celtas: começam nas festas do meio (1 nov, 1 fev, 1 mai, 1 ago). */
+  function seasonOf(d = new Date()) {
+    const m = d.getMonth();
+    return m >= 10 || m === 0 ? 'winter' : m <= 3 ? 'spring' : m <= 6 ? 'summer' : 'autumn';
+  }
+  function sunTimes(d = new Date()) {
+    let lat = 39.05, lon = -8;
+    try { lat = parseFloat(localStorage.getItem('druid_lat') || '39.05'); lon = parseFloat(localStorage.getItem('druid_lon') || '-8'); } catch { /* nada */ }
+    const doy = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
+    const dec = 23.44 * Math.sin((360 / 365) * (doy - 81) * Math.PI / 180) * Math.PI / 180;
+    const cosH = Math.max(-1, Math.min(1, -Math.tan(lat * Math.PI / 180) * Math.tan(dec)));
+    const half = Math.acos(cosH) * 180 / Math.PI / 15;
+    const B = (360 / 365) * (doy - 81) * Math.PI / 180;
+    const eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+    const noon = 12 - lon / 15 - d.getTimezoneOffset() / 60 - eot / 60;
+    return [noon - half, noon + half];
+  }
+  const LIGHTS = { day: L('Dia', 'Day'), dawn: L('Alvorada', 'Dawn'), dusk: L('Crepúsculo', 'Dusk'), night: L('Noite', 'Night') };
+  function lightOf(d = new Date()) {
+    const [rise, set] = sunTimes(d), h = d.getHours() + d.getMinutes() / 60;
+    if (h < rise - 0.6 || h > set + 0.6) return 'night';
+    if (h < rise + 0.8) return 'dawn';
+    if (h > set - 0.8) return 'dusk';
+    return 'day';
+  }
+
+  /* ——— Estado guardado ——— */
+  const S = { g: '.'.repeat(N * N).replace(/\./g, 'g'), o: [], rot: 0, season: 'auto', light: 'auto', free: false, seen: [] };
+  let undo = [];
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return false;
+      const d = JSON.parse(raw);
+      if (typeof d.g === 'string' && d.g.length === N * N) S.g = d.g;
+      if (Array.isArray(d.o)) S.o = d.o.filter(o => Array.isArray(o) && o.length === 3 && (TREES[o[0]] || THINGS[o[0]]));
+      ['rot', 'season', 'light', 'free', 'seen'].forEach(k => { if (d[k] !== undefined) S[k] = d[k]; });
+      S.rot = ((S.rot | 0) % 4 + 4) % 4;
+      if (!Array.isArray(S.seen)) S.seen = [];
+      return true;
+    } catch { return false; }
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ v: 1, ...S })); } catch { /* sem armazenamento */ } }
+  function snapshot() { undo.push(JSON.stringify({ g: S.g, o: S.o })); if (undo.length > 60) undo.shift(); }
+  const gAt = (x, y) => S.g[y * N + x];
+  function setG(x, y, c) { const i = y * N + x; S.g = S.g.slice(0, i) + c + S.g.slice(i + 1); }
+
+  /* ——— Árvores que já chegaram ——— */
+  function arrived(name) { return arrival(name) <= today0(); }
+  function unlocked(name) { return S.free || S.seen.includes(name) || arrived(name); }
+  let newcomers = [];
+  function updateSeen() {
+    newcomers = [];
+    Object.keys(TREES).forEach(n => { if (arrived(n) && !S.seen.includes(n)) { S.seen.push(n); newcomers.push(n); } });
+  }
+
+  /* ——— Ocupação: cada objeto ocupa uma casa; o círculo ocupa as 8 à volta do centro ——— */
+  const RING = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]];
+  const cellsOf = o => o[0] === 'circle' ? RING.map(([dx, dy]) => [o[1] + dx, o[2] + dy]) : [[o[1], o[2]]];
+  const inside = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
+  function objAt(x, y) { return S.o.find(o => cellsOf(o).some(([a, b]) => a === x && b === y)) || null; }
+
+  /* ——— Primeiro bosque: um círculo com fogo, um caminho, um lago e as árvores que já chegaram ——— */
+  function starter() {
+    S.o = [['circle', 4, 4], ['fire', 4, 4], ['menhir', 7, 6], ['shrooms', 1, 6]];
+    [[4, 6], [4, 7], [4, 8], [3, 8]].forEach(([x, y]) => setG(x, y, 'p'));
+    [[6, 1], [7, 1], [6, 2], [7, 2], [8, 2]].forEach(([x, y]) => setG(x, y, 'w'));
+    [[1, 4], [2, 7], [6, 7], [0, 2]].forEach(([x, y]) => setG(x, y, 'f'));
+    const spots = [[1, 2], [6, 4], [2, 1], [3, 0], [0, 5], [7, 4]];
+    const order = Object.keys(MONTH_START).filter(arrived).sort((a, b) => arrival(b) - arrival(a));
+    order.slice(0, spots.length).forEach((n, i) => S.o.push([n, spots[i][0], spots[i][1]]));
+    if (arrived('Ngetal')) S.o.push(['Ngetal', 8, 1]);
+  }
+
+  /* ============================================================
+     Desenho
+     ============================================================ */
+  // Rodar a vista: casa guardada (x,y) → casa vista (u,v) e o contrário
+  const view = (x, y, r = S.rot) => r === 0 ? [x, y] : r === 1 ? [N - 1 - y, x] : r === 2 ? [N - 1 - x, N - 1 - y] : [y, N - 1 - x];
+  const unview = (u, v, r = S.rot) => r === 0 ? [u, v] : r === 1 ? [v, N - 1 - u] : r === 2 ? [N - 1 - u, N - 1 - v] : [N - 1 - v, u];
+  const OX = LW / 2, OY = TOP;
+  /** Vértice de cima da casa vista (u,v). */
+  const iso = (u, v) => [OX + (u - v) * TW / 2, OY + (u + v) * TH / 2];
+  const centre = (x, y) => { const [u, v] = view(x, y); const [sx, sy] = iso(u, v); return [sx, sy + TH / 2]; };
+
+  function diamond(ctx, sx, sy, inset = 0) {
+    ctx.beginPath();
+    ctx.moveTo(sx, sy + inset); ctx.lineTo(sx + TW / 2 - inset * 2, sy + TH / 2);
+    ctx.lineTo(sx, sy + TH - inset); ctx.lineTo(sx - TW / 2 + inset * 2, sy + TH / 2); ctx.closePath();
+  }
+  const GRASS = { spring: '#7db556', summer: '#8fb04a', autumn: '#a39a4e', winter: '#8fa093' };
+  const SOIL = '#6b4a30';
+
+  function drawGround(ctx, env) {
+    // Base de terra (dois lados da ilha)
+    const [tx, ty] = iso(0, 0), [rx, ry] = iso(N, 0), [bx, by] = iso(N, N), [lx, ly] = iso(0, N);
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,.16)';
+    ctx.beginPath(); ctx.ellipse(bx, by + DEPTH + 4, TW * N * .44, 12, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = shade(SOIL, -.12);
+    ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(bx, by); ctx.lineTo(bx, by + DEPTH); ctx.lineTo(lx, ly + DEPTH); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = shade(SOIL, -.32);
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(rx, ry); ctx.lineTo(rx, ry + DEPTH); ctx.lineTo(bx, by + DEPTH); ctx.closePath(); ctx.fill();
+    // Camadas de terra
+    ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(lx, ly + DEPTH * .55); ctx.lineTo(bx, by + DEPTH * .55); ctx.lineTo(rx, ry + DEPTH * .55); ctx.stroke();
+    ctx.restore();
+    void tx; void ty;
+    const grass = GRASS[env.season];
+    for (let v = 0; v < N; v++) for (let u = 0; u < N; u++) {
+      const [x, y] = unview(u, v), c = gAt(x, y), [sx, sy] = iso(u, v);
+      const r = rng(x * 31 + y * 17 + 7);
+      let base = shade(grass, (r() - .5) * .08);
+      if (c === 'w') base = env.season === 'winter' ? '#7fa6c2' : '#3f7fb4';
+      if (c === 'p') base = shade('#b89a6a', (r() - .5) * .06);
+      diamond(ctx, sx, sy); ctx.fillStyle = base; ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,.07)'; ctx.lineWidth = 1; ctx.stroke();
+      if (c === 'w') {
+        // margem e reflexos
+        diamond(ctx, sx, sy, 3); ctx.fillStyle = env.season === 'winter' ? '#a9c8dc' : '#5594c6'; ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1.2;
+        for (let i = 0; i < 2; i++) {
+          const ox = sx + (r() - .5) * 24, oy = sy + TH / 2 + (r() - .5) * 10;
+          ctx.beginPath(); ctx.moveTo(ox - 6, oy); ctx.quadraticCurveTo(ox, oy - 2, ox + 6, oy); ctx.stroke();
+        }
+      } else if (c === 'p') {
+        for (let i = 0; i < 4; i++) {
+          const ox = sx + (r() - .5) * 30, oy = sy + TH / 2 + (r() - .5) * 12;
+          ctx.fillStyle = r() > .5 ? '#9c8a72' : '#c9b48c';
+          ctx.beginPath(); ctx.ellipse(ox, oy, 3 + r() * 2, 1.6 + r(), 0, 0, Math.PI * 2); ctx.fill();
+        }
+      } else {
+        // tufos de relva e flores
+        const flowers = c === 'f';
+        const n = flowers ? 9 : 3;
+        for (let i = 0; i < n; i++) {
+          const a = r(), b = r();
+          const ox = sx + (a - b) * TW / 2 * .8, oy = sy + (a + b) * TH / 2 * .8 + TH * .1;
+          if (flowers) {
+            const cols = { spring: ['#fff6d8', '#f3c3d8', '#f6d65a'], summer: ['#e5484d', '#f6d65a', '#b38ce0'], autumn: ['#e08a3a', '#c75a8a'], winter: ['#ffffff'] }[env.season];
+            ctx.fillStyle = cols[i % cols.length];
+            ctx.beginPath(); ctx.arc(ox, oy, 1.9, 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.strokeStyle = shade(grass, env.season === 'winter' ? .25 : -.2); ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(ox - 2, oy); ctx.lineTo(ox - 3, oy - 3); ctx.moveTo(ox, oy); ctx.lineTo(ox, oy - 4); ctx.moveTo(ox + 2, oy); ctx.lineTo(ox + 3, oy - 3); ctx.stroke();
+          }
+        }
+        if (env.season === 'winter' && !flowers) {
+          ctx.fillStyle = 'rgba(255,255,255,.55)';
+          for (let i = 0; i < 4; i++) { const a = r(), b = r(); ctx.beginPath(); ctx.arc(sx + (a - b) * TW * .4, sy + (a + b) * TH * .4 + 3, 1.2, 0, Math.PI * 2); ctx.fill(); }
+        }
+      }
+    }
+  }
+
+  /* ——— Peças de desenho ——— */
+  function blob(ctx, x, y, r, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+  function cluster(ctx, cx, cy, rx, ry, col, seed, n = 7) {
+    const r = rng(seed), pts = [];
+    for (let i = 0; i < n; i++) {
+      const a = r() * Math.PI * 2, d = Math.sqrt(r()) * .55;
+      pts.push([cx + Math.cos(a) * rx * d, cy + Math.sin(a) * ry * d, Math.min(rx, ry) * (.5 + r() * .25)]);
+    }
+    pts.sort((a, b) => a[1] - b[1]);
+    pts.forEach(([x, y, br]) => blob(ctx, x + 1.5, y + 2.5, br, shade(col, -.3)));
+    pts.forEach(([x, y, br]) => blob(ctx, x, y, br, col));
+    pts.forEach(([x, y, br]) => { if (y < cy + ry * .15) blob(ctx, x - br * .25, y - br * .3, br * .5, shade(col, .16)); });
+    return pts;
+  }
+  function trunk(ctx, x, y, h, w, col) {
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.moveTo(x - w / 2 - 1, y); ctx.lineTo(x - w / 2 + .6, y - h); ctx.lineTo(x + w / 2 - .6, y - h); ctx.lineTo(x + w / 2 + 1, y); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(x + w * .1, y - h, w * .4, h);
+  }
+  function branches(ctx, x, y, len, ang, depth, col, w) {
+    if (depth === 0) return;
+    const x2 = x + Math.sin(ang) * len, y2 = y - Math.cos(ang) * len;
+    ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke();
+    branches(ctx, x2, y2, len * .7, ang - .5, depth - 1, col, w * .65);
+    branches(ctx, x2, y2, len * .7, ang + .45, depth - 1, col, w * .65);
+  }
+  function dots(ctx, pts, col, seed, n = 6) {
+    if (!col || !pts.length) return;
+    const r = rng(seed + 99);
+    for (let i = 0; i < n; i++) {
+      const [x, y, br] = pts[Math.floor(r() * pts.length)];
+      blob(ctx, x + (r() - .5) * br * 1.2, y + (r() - .5) * br * 1.1, 1.9, col);
+    }
+  }
+
+  function drawTree(ctx, name, x, y, env, seed) {
+    const T = TREES[name], s = env.season;
+    const bare = !T.ever && s === 'winter';
+    const leaf = T.ever ? (s === 'winter' ? shade(T.leaf, -.08) : T.leaf) : s === 'autumn' ? T.aut : s === 'spring' ? shade(T.leaf, .14) : T.leaf;
+    const acc = T.acc ? T.acc[s] : null;
+    const { h, r } = T;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,.2)';
+    ctx.beginPath(); ctx.ellipse(x + 3, y + 1, r * .95, r * .42, 0, 0, Math.PI * 2); ctx.fill();
+    let pts = [];
+    switch (T.shape) {
+      case 'round':
+      case 'slender':
+      case 'weeping': {
+        const slender = T.shape === 'slender';
+        const th = slender ? h * .72 : h * .5;
+        trunk(ctx, x, y, th, slender ? 3.6 : 5, T.bark);
+        if (name === 'Beith') { ctx.fillStyle = '#3a3330'; for (let i = 1; i < 5; i++) ctx.fillRect(x - 1.5, y - th * i / 5, 3, 1.2); }
+        const cy = y - h * (slender ? .7 : .66);
+        if (bare) branches(ctx, x, y - th * .8, h * .22, 0, 3, shade(T.bark, -.15), 2.4);
+        else {
+          pts = cluster(ctx, x, cy, slender ? r * .8 : r, slender ? r * 1.55 : r * .95, leaf, seed, slender ? 8 : 9);
+          if (T.shape === 'weeping') {
+            ctx.strokeStyle = shade(leaf, -.08); ctx.lineWidth = 1.4;
+            const rr = rng(seed + 5);
+            for (let i = 0; i < 12; i++) {
+              const ax = x + (rr() - .5) * r * 1.9, ay = cy - r * .1 + rr() * r * .3;
+              ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(ax + (ax - x) * .15, ay + r * .6, ax + (ax - x) * .1, ay + r * 1.05); ctx.stroke();
+            }
+          }
+          if (name === 'Eadha' || name === 'Beith') dots(ctx, pts, shade(leaf, .35), seed, 8);
+        }
+        break;
+      }
+      case 'conifer': {
+        trunk(ctx, x, y, h * .22, 5, T.bark);
+        const tiers = name === 'Tinne' ? 3 : 4;
+        for (let i = 0; i < tiers; i++) {
+          const f = i / tiers, w = r * (1.05 - f * .55), by = y - h * (.15 + f * .62), ty = by - h * .42;
+          ctx.fillStyle = shade(leaf, -.18 + f * .1);
+          ctx.beginPath(); ctx.moveTo(x - w, by); ctx.lineTo(x, ty); ctx.lineTo(x + w, by); ctx.quadraticCurveTo(x, by + 6, x - w, by); ctx.fill();
+          ctx.fillStyle = shade(leaf, .1 + f * .1);
+          ctx.beginPath(); ctx.moveTo(x - w * .9, by - 1); ctx.lineTo(x, ty); ctx.lineTo(x - w * .05, by + 3); ctx.fill();
+          pts.push([x - w * .4, by - 5, 4], [x + w * .4, by - 4, 4]);
+        }
+        if (s === 'winter') { ctx.fillStyle = 'rgba(255,255,255,.7)'; pts.forEach(([px, py]) => { ctx.beginPath(); ctx.ellipse(px, py - 2, 3, 1.2, 0, 0, Math.PI * 2); ctx.fill(); }); }
+        break;
+      }
+      case 'shrub': {
+        const rr = rng(seed + 3);
+        for (let i = 0; i < 3; i++) trunk(ctx, x + (i - 1) * 4, y, h * .35, 2.4, T.bark);
+        if (bare) { branches(ctx, x - 3, y - h * .25, h * .3, -.4, 3, shade(T.bark, -.1), 1.8); branches(ctx, x + 3, y - h * .25, h * .3, .4, 3, shade(T.bark, -.1), 1.8); void rr; }
+        else pts = cluster(ctx, x, y - h * .58, r, r * .82, leaf, seed, 10);
+        break;
+      }
+      case 'low': {
+        pts = cluster(ctx, x, y - h * .55, r, h * .7, leaf, seed, 9);
+        if (s === 'winter') { ctx.fillStyle = 'rgba(255,255,255,.55)'; pts.forEach(([px, py, br]) => { ctx.beginPath(); ctx.ellipse(px, py - br * .6, br * .5, 1.2, 0, 0, Math.PI * 2); ctx.fill(); }); }
+        break;
+      }
+      case 'vine': {
+        ctx.fillStyle = shade(T.bark, -.1); ctx.fillRect(x - 13, y - h, 3, h); ctx.fillRect(x + 10, y - h + 4, 3, h - 4);
+        ctx.fillStyle = T.bark; ctx.fillRect(x - 15, y - h - 2, 30, 3);
+        if (bare) branches(ctx, x, y, h * .45, .15, 3, '#5a3e28', 2);
+        else pts = cluster(ctx, x, y - h * .82, r * 1.2, r * .55, leaf, seed, 8);
+        break;
+      }
+      case 'ivy': {
+        ctx.fillStyle = T.bark;
+        ctx.beginPath(); ctx.ellipse(x, y - h * .4, r * .9, h * .5, 0, 0, Math.PI * 2); ctx.fill();
+        pts = cluster(ctx, x - 2, y - h * .45, r * .95, h * .5, leaf, seed, 11);
+        break;
+      }
+      case 'reed': {
+        const rr = rng(seed + 11);
+        for (let i = 0; i < 14; i++) {
+          const ox = x + (rr() - .5) * r * 1.8, hh = h * (.6 + rr() * .4), bend = (rr() - .5) * 6;
+          ctx.strokeStyle = bare ? '#b8a46a' : shade(leaf, (rr() - .5) * .2); ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(ox, y + (rr() - .5) * 4); ctx.quadraticCurveTo(ox, y - hh * .6, ox + bend, y - hh); ctx.stroke();
+          if (i % 3 === 0) { ctx.fillStyle = '#6a4224'; ctx.beginPath(); ctx.ellipse(ox + bend, y - hh + 3, 1.8, 4.5, 0, 0, Math.PI * 2); ctx.fill(); }
+        }
+        break;
+      }
+    }
+    if (!bare || T.ever) dots(ctx, pts, acc, seed, T.shape === 'low' ? 12 : 8);
+    else if (acc && s === 'winter') dots(ctx, [[x, y - h * .6, r * .6]], acc, seed, 4);
+    if (bare && T.shape !== 'reed') {
+      // neve leve nos ramos
+      ctx.fillStyle = 'rgba(255,255,255,.6)';
+      ctx.beginPath(); ctx.ellipse(x, y - h * .62, r * .5, 1.4, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+    return [x - r - 6, y - h - r * .6 - 6, x + r + 6, y + 6];
+  }
+
+  function stone(ctx, x, y, w, h, seed, rune) {
+    const r = rng(seed);
+    const lean = (r() - .5) * 3;
+    ctx.fillStyle = 'rgba(0,0,0,.22)';
+    ctx.beginPath(); ctx.ellipse(x + 2, y + 1, w * .9, w * .38, 0, 0, Math.PI * 2); ctx.fill();
+    const body = '#4d5157';
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.moveTo(x - w / 2, y); ctx.lineTo(x - w / 2 + 1 + lean, y - h * .8);
+    ctx.quadraticCurveTo(x + lean, y - h - 3, x + w / 2 - 1 + lean, y - h * .78);
+    ctx.lineTo(x + w / 2, y); ctx.quadraticCurveTo(x, y + 3, x - w / 2, y); ctx.fill();
+    ctx.fillStyle = shade(body, -.28);
+    ctx.beginPath(); ctx.moveTo(x + w * .08, y + 1.5); ctx.lineTo(x + w * .08 + lean, y - h * .92); ctx.quadraticCurveTo(x + w * .4 + lean, y - h * .88, x + w / 2 - 1 + lean, y - h * .78); ctx.lineTo(x + w / 2, y); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.09)';
+    ctx.fillRect(x - w / 2 + 2 + lean * .5, y - h * .75, 2, h * .55);
+    if (rune) {
+      // Awen /|\ gravado a dourado
+      ctx.strokeStyle = '#e6b84a'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+      const cx = x - w * .18 + lean * .6, top = y - h * .7, bot = y - h * .28;
+      ctx.beginPath();
+      ctx.moveTo(cx - 4, bot); ctx.lineTo(cx - 1.5, top);
+      ctx.moveTo(cx, bot); ctx.lineTo(cx, top - 1);
+      ctx.moveTo(cx + 4, bot); ctx.lineTo(cx + 1.5, top);
+      ctx.stroke();
+      [cx - 2, cx, cx + 2].forEach(px => blob(ctx, px, top - 4, .9, '#e6b84a'));
+    }
+    return [x - w / 2 - 3, y - h - 6, x + w / 2 + 3, y + 4];
+  }
+
+  function drawThing(ctx, kind, x, y, env, seed, t) {
+    switch (kind) {
+      case 'menhir': return stone(ctx, x, y, 15, 44, seed, true);
+      case 'dolmen': {
+        stone(ctx, x - 12, y - 2, 9, 22, seed);
+        stone(ctx, x + 12, y + 2, 9, 22, seed + 1);
+        ctx.fillStyle = '#5a5e64';
+        ctx.beginPath(); ctx.moveTo(x - 22, y - 22); ctx.lineTo(x + 2, y - 30); ctx.lineTo(x + 24, y - 20); ctx.lineTo(x, y - 13); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#3e4146';
+        ctx.beginPath(); ctx.moveTo(x - 22, y - 22); ctx.lineTo(x, y - 13); ctx.lineTo(x + 24, y - 20); ctx.lineTo(x + 24, y - 16); ctx.lineTo(x, y - 9); ctx.lineTo(x - 22, y - 18); ctx.closePath(); ctx.fill();
+        return [x - 26, y - 36, x + 26, y + 6];
+      }
+      case 'circlestone': return stone(ctx, x, y, 11, 24, seed);
+      case 'shrooms': {
+        const r = rng(seed);
+        for (let i = 0; i < 5; i++) {
+          const a = i / 5 * Math.PI * 2 + r(), ox = x + Math.cos(a) * 10, oy = y + Math.sin(a) * 5, s = 3 + r() * 2;
+          ctx.fillStyle = '#efe6d2'; ctx.fillRect(ox - 1, oy - s * 1.4, 2, s * 1.4);
+          ctx.fillStyle = '#c8302a'; ctx.beginPath(); ctx.ellipse(ox, oy - s * 1.4, s, s * .7, 0, Math.PI, 0); ctx.fill();
+          ctx.fillStyle = '#fff'; blob(ctx, ox - s * .3, oy - s * 1.7, .8, '#fff'); blob(ctx, ox + s * .35, oy - s * 1.6, .7, '#fff');
+        }
+        return [x - 16, y - 14, x + 16, y + 8];
+      }
+      case 'fire': {
+        ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, y + 1, 14, 6, 0, 0, Math.PI * 2); ctx.fill();
+        for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; blob(ctx, x + Math.cos(a) * 12, y + Math.sin(a) * 5.5, 2.6, i % 2 ? '#6b6e73' : '#83868b'); }
+        ctx.strokeStyle = '#5a3a22'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(x - 8, y + 2); ctx.lineTo(x + 7, y - 3); ctx.moveTo(x - 7, y - 3); ctx.lineTo(x + 8, y + 2); ctx.stroke();
+        flames(ctx, x, y, t);
+        return [x - 16, y - 30, x + 16, y + 8];
+      }
+    }
+    return [x - 10, y - 10, x + 10, y + 10];
+  }
+  function flames(ctx, x, y, t) {
+    const f = k => 1 + Math.sin(t / 140 + k) * .12 + Math.sin(t / 67 + k * 2) * .06;
+    const tongue = (w, h, col, dx) => {
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.moveTo(x - w + dx, y - 2);
+      ctx.quadraticCurveTo(x - w * .9 + dx, y - h * .55, x + dx + Math.sin(t / 110) * 1.5, y - h);
+      ctx.quadraticCurveTo(x + w * .9 + dx, y - h * .55, x + w + dx, y - 2); ctx.closePath(); ctx.fill();
+    };
+    tongue(8, 24 * f(0), '#e2561e', 0);
+    tongue(4.5, 16 * f(1), '#f39a1e', -3);
+    tongue(4.5, 15 * f(2), '#f39a1e', 3.5);
+    tongue(3, 9 * f(3), '#ffe38a', 0);
+  }
+
+  /* ——— Cena inteira ——— */
+  let hits = [], cursor = null, hover = null, selected = null, tool = { kind: 'look' };
+  function env() {
+    const d = new Date();
+    return { season: S.season === 'auto' ? seasonOf(d) : S.season, light: S.light === 'auto' ? lightOf(d) : S.light };
+  }
+  function drawScene(ctx, E, t, opts = {}) {
+    hits = [];
+    drawGround(ctx, E);
+    // Objetos, do fundo para a frente
+    const items = [];
+    S.o.forEach((o, idx) => {
+      if (o[0] === 'circle') RING.forEach(([dx, dy], k) => { const x = o[1] + dx, y = o[2] + dy; if (inside(x, y)) items.push({ o, idx, x, y, kind: 'circlestone', seed: idx * 13 + k }); });
+      else items.push({ o, idx, x: o[1], y: o[2], kind: o[0], seed: o[1] * 37 + o[2] * 11 + 5 });
+    });
+    items.forEach(it => { const [u, v] = view(it.x, it.y); it.depth = u + v + (it.kind === 'fire' || it.kind === 'shrooms' ? -.01 : 0); });
+    items.sort((a, b) => a.depth - b.depth);
+    // Marcas na relva (por baixo dos objetos)
+    const mark = (x, y, col, w = 2) => { const [u, v] = view(x, y), [sx, sy] = iso(u, v); diamond(ctx, sx, sy, 1); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); };
+    if (!opts.clean) {
+      if (selected) cellsOf(selected).filter(([x, y]) => inside(x, y)).forEach(([x, y]) => mark(x, y, '#f5c84a', 2.4));
+      const tgt = cursor || hover;
+      if (tgt) mark(tgt[0], tgt[1], tool.kind === 'erase' ? '#ff8a7a' : 'rgba(255,255,255,.85)', 2);
+    }
+    const fires = [];
+    items.forEach(it => {
+      const [cx, cy] = centre(it.x, it.y);
+      let box;
+      if (TREES[it.kind]) box = drawTree(ctx, it.kind, cx, cy, E, it.seed);
+      else box = drawThing(ctx, it.kind, cx, cy, E, it.seed, t);
+      if (it.kind === 'fire') fires.push([cx, cy]);
+      hits.push({ box, o: it.o });
+    });
+    // Pré-visualização do que vai ser posto (rato)
+    if (!opts.clean && hover && (tool.kind === 'tree' || tool.kind === 'thing') && !cursor) {
+      const [cx, cy] = centre(hover[0], hover[1]);
+      ctx.save(); ctx.globalAlpha = .45;
+      if (tool.kind === 'tree') drawTree(ctx, tool.id, cx, cy, E, 1);
+      else if (tool.id === 'circle') RING.forEach(([dx, dy], k) => { if (inside(hover[0] + dx, hover[1] + dy)) { const [a, b] = centre(hover[0] + dx, hover[1] + dy); stone(ctx, a, b, 11, 24, k); } });
+      else drawThing(ctx, tool.id, cx, cy, E, 1, t);
+      ctx.restore();
+      hits.length = items.length;
+    }
+    // Luz
+    const tint = { dawn: 'rgba(255,170,120,.16)', dusk: 'rgba(160,70,120,.24)', night: 'rgba(14,24,62,.46)' }[E.light];
+    if (tint) {
+      ctx.save(); ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = tint; ctx.fillRect(0, 0, LW, LH); ctx.restore();
+    }
+    if (E.light === 'night' || E.light === 'dusk') {
+      ctx.save(); ctx.globalCompositeOperation = 'source-atop';
+      fires.forEach(([x, y]) => {
+        const g = ctx.createRadialGradient(x, y - 8, 4, x, y - 8, 110);
+        g.addColorStop(0, 'rgba(255,170,70,.5)'); g.addColorStop(1, 'rgba(255,140,40,0)');
+        ctx.fillStyle = g; ctx.fillRect(x - 120, y - 130, 240, 240);
+      });
+      ctx.restore();
+      fires.forEach(([x, y]) => flames(ctx, x, y, t));
+    }
+  }
+
+  /* ============================================================
+     Interface
+     ============================================================ */
+  reg('O meu bosque sagrado', 'My sacred grove');
+  reg('Bosque', 'Grove');
+  reg('Bosque sagrado', 'Sacred grove');
+  const T_INTRO = L('Plante o seu nemeton: as árvores do Ogham, pedras, um círculo, água e fogo. As árvores chegam com a Roda do Ano, uma a cada lua arbórea, e o bosque muda com as estações e a hora do dia.',
+    'Plant your nemeton: the Ogham trees, stones, a circle, water and fire. The trees arrive with the Wheel of the Year, one with each tree moon, and the grove changes with the seasons and the time of day.');
+  const T_PRIVATE = L('O bosque fica só neste aparelho.', 'The grove stays on this device only.');
+  const GROUPS = [['trees', L('Árvores', 'Trees')], ['stones', L('Pedra & fogo', 'Stone & fire')], ['ground', L('Chão', 'Ground')]];
+  [
+    ['Ver', 'Look'], ['Apagar', 'Erase'], ['Desfazer', 'Undo'], ['Rodar', 'Rotate'], ['Aproximar', 'Zoom in'], ['Afastar', 'Zoom out'],
+    ['Guardar imagem', 'Save image'], ['Estação', 'Season'], ['Luz', 'Light'], ['Pela Roda do Ano', 'By the Wheel of the Year'], ['Pela hora', 'By the time of day'],
+    ['Todas as árvores', 'All trees'], ['Recomeçar o bosque', 'Start the grove again'], ['Tem a certeza? Tocar outra vez para apagar tudo', 'Are you sure? Tap again to clear everything'],
+    ['Abrir a ficha', 'Open the card'], ['Ver na Roda das árvores', 'See on the Tree wheel'], ['Lua arbórea atual', 'Current tree moon'],
+    ['Ainda não chegou', 'Not here yet'], ['Ferramenta', 'Tool'], ['Tirar do bosque', 'Remove from the grove'],
+    ['Toque numa casa para pôr', 'Tap a square to place'], ['Toque numa árvore ou pedra para a ver', 'Tap a tree or stone to see it'],
+    ['Toque no que quer tirar', 'Tap what you want to remove'], ['Esta planta não cresce dentro de água.', 'This plant does not grow in water.'],
+    ['O círculo precisa de espaço à volta (3 × 3) e sem água.', 'The circle needs space around it (3 × 3) and no water.'],
+    ['Só o junco cresce na água.', 'Only the reed grows in the water.'], ['Bosque guardado como imagem.', 'Grove saved as an image.'],
+    ['Chegou ao seu bosque', 'Has arrived in your grove'], ['Chegaram ao seu bosque', 'Have arrived in your grove'],
+    ['Liberta já as 20 árvores, sem esperar pela Roda.', 'Frees all 20 trees now, without waiting for the Wheel.'],
+    ['Nada a desfazer.', 'Nothing to undo.'], ['Bosque sagrado em vista isométrica', 'Sacred grove in isometric view'],
+    ['árvores', 'trees'], ['árvore', 'tree'], ['pedras e fogo', 'stones and fire'], ['Teclado: setas para mover, Enter para pôr.', 'Keyboard: arrows to move, Enter to place.']
+  ].forEach(([p, e]) => reg(p, e));
+
+  let zoom = 1, canvas, ctx, raf = 0, group = 'trees', clearArm = 0;
+  function ensureSection() {
+    let sec = $('tab-bosque');
+    if (!sec) {
+      const host = $('tab-grounding');
+      if (!host) return null;
+      sec = document.createElement('section');
+      sec.id = 'tab-bosque'; sec.className = 'tab-content hidden space-y-5';
+      host.after(sec);
+    }
+    return sec;
+  }
+  function build() {
+    const sec = ensureSection();
+    if (!sec || $('bq-canvas')) return;
+    sec.insertAdjacentHTML('beforeend', `
+      <div class="theme-card border rounded-2xl p-4 lg:p-6 space-y-4 bq-card">
+        <div>
+          <h2 class="font-cinzel text-2xl font-bold theme-title">O meu bosque sagrado</h2>
+          <p class="text-sm theme-muted mt-1">${esc(T_INTRO)}</p>
+        </div>
+        <div class="bq-layout">
+          <div class="bq-stage">
+            <div class="bq-toolbar" role="toolbar" aria-label="Bosque">
+              <button type="button" class="bq-tb" id="bq-undo" title="Desfazer" aria-label="Desfazer">${ico('redo')}<span>Desfazer</span></button>
+              <button type="button" class="bq-tb" id="bq-rot" title="Rodar" aria-label="Rodar">${ico('compass')}<span>Rodar</span></button>
+              <button type="button" class="bq-tb bq-tb-ic" id="bq-zout" title="Afastar" aria-label="Afastar"><span aria-hidden="true">−</span></button>
+              <button type="button" class="bq-tb bq-tb-ic" id="bq-zin" title="Aproximar" aria-label="Aproximar"><span aria-hidden="true">+</span></button>
+              <button type="button" class="bq-tb" id="bq-png" title="Guardar imagem" aria-label="Guardar imagem">${ico('download')}<span>Guardar imagem</span></button>
+            </div>
+            <div class="bq-scroll" id="bq-scroll">
+              <canvas id="bq-canvas" class="bq-canvas" tabindex="0" role="img" aria-label="Bosque sagrado em vista isométrica"></canvas>
+            </div>
+            <p class="bq-status theme-muted" id="bq-status"></p>
+            <p class="bq-msg" id="bq-msg" aria-live="polite"></p>
+            <div id="bq-info" class="bq-info" aria-live="polite"></div>
+          </div>
+          <aside class="bq-panel">
+            <div class="bq-tools" role="radiogroup" aria-label="Ferramenta">
+              <button type="button" class="bq-tool" data-tool="look" role="radio">${ico('search')}<span>Ver</span></button>
+              <button type="button" class="bq-tool" data-tool="erase" role="radio">${ico('close')}<span>Apagar</span></button>
+            </div>
+            <div class="bq-groups" role="tablist" aria-label="Bosque">
+              ${GROUPS.map(([k, l]) => `<button type="button" role="tab" data-group="${k}">${esc(l)}</button>`).join('')}
+            </div>
+            <p class="bq-hint theme-muted" id="bq-hint"></p>
+            <div class="bq-items" id="bq-items" role="radiogroup" aria-label="Bosque"></div>
+            <div class="bq-settings">
+              <label><span>Estação</span>
+                <select id="bq-season" class="theme-inner border rounded-lg">
+                  <option value="auto">Pela Roda do Ano</option>
+                  ${Object.entries(SEASONS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}
+                </select></label>
+              <label><span>Luz</span>
+                <select id="bq-light" class="theme-inner border rounded-lg">
+                  <option value="auto">Pela hora</option>
+                  ${Object.entries(LIGHTS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}
+                </select></label>
+              <label class="bq-check"><input type="checkbox" id="bq-free"> <span><strong>Todas as árvores</strong><br><small class="theme-muted">Liberta já as 20 árvores, sem esperar pela Roda.</small></span></label>
+              <button type="button" class="btn-link bq-clear" id="bq-clear">Recomeçar o bosque</button>
+            </div>
+            <p class="text-xs theme-muted">${esc(T_PRIVATE)} <span class="bq-kbd">Teclado: setas para mover, Enter para pôr.</span></p>
+          </aside>
+        </div>
+      </div>`);
+    canvas = $('bq-canvas'); ctx = canvas.getContext('2d');
+    $('bq-season').value = S.season; $('bq-light').value = S.light; $('bq-free').checked = !!S.free;
+    $('bq-season').addEventListener('change', e => { S.season = e.target.value; save(); draw(); });
+    $('bq-light').addEventListener('change', e => { S.light = e.target.value; save(); draw(); });
+    $('bq-free').addEventListener('change', e => { S.free = e.target.checked; save(); renderItems(); });
+    $('bq-undo').addEventListener('click', doUndo);
+    $('bq-rot').addEventListener('click', () => { S.rot = (S.rot + 1) % 4; save(); draw(); });
+    $('bq-zin').addEventListener('click', () => setZoom(zoom + .5));
+    $('bq-zout').addEventListener('click', () => setZoom(zoom - .5));
+    $('bq-png').addEventListener('click', exportPNG);
+    $('bq-clear').addEventListener('click', clearAll);
+    sec.querySelectorAll('.bq-tool').forEach(b => b.addEventListener('click', () => setTool({ kind: b.dataset.tool })));
+    sec.querySelectorAll('.bq-groups [data-group]').forEach(b => b.addEventListener('click', () => { group = b.dataset.group; renderItems(); }));
+    bindCanvas();
+    if ('ResizeObserver' in window) new ResizeObserver(() => size()).observe($('bq-scroll'));
+    renderItems();
+    setTool(tool);
+  }
+
+  /* ——— Ícones das peças (desenhados uma vez por estação) ——— */
+  let icons = {};
+  function iconFor(kind, id) {
+    const k = kind + ':' + id;
+    if (icons[k]) return icons[k];
+    const c = document.createElement('canvas'), px = 120;
+    c.width = c.height = px;
+    const g = c.getContext('2d'), E = { season: 'summer', light: 'day' }; // ícones sempre em verão, para se reconhecerem
+    const big = id === 'circle';
+    g.scale(px / (big ? 150 : 96), px / (big ? 150 : 96));
+    const cx = big ? 75 : 48, cy = big ? 100 : 74;
+    if (kind === 'ground') {
+      g.translate(cx, cy - TH / 2 - 10);
+      const saved = S.g; void saved;
+      const col = { g: GRASS[E.season], w: '#3f7fb4', p: '#b89a6a', f: GRASS[E.season] }[id];
+      for (const [dx, dy] of [[0, 0]]) {
+        g.save(); g.translate(dx, dy); g.scale(1.25, 1.25);
+        diamond(g, 0, 0); g.fillStyle = col; g.fill();
+        if (id === 'w') { diamond(g, 0, 0, 3); g.fillStyle = '#5594c6'; g.fill(); }
+        if (id === 'f') ['#f3c3d8', '#f6d65a', '#fff6d8', '#e5484d', '#b38ce0'].forEach((cc, i) => blob(g, -14 + i * 7, 14 + (i % 2) * 4, 2.4, cc));
+        if (id === 'p') [[-8, 14], [4, 18], [10, 12]].forEach(([a, b]) => { g.fillStyle = '#9c8a72'; g.beginPath(); g.ellipse(a, b, 4, 2, 0, 0, 7); g.fill(); });
+        g.restore();
+      }
+    } else {
+      g.save(); g.translate(cx, cy); diamond(g, 0, -TH / 2); g.fillStyle = GRASS[E.season]; g.globalAlpha = .55; g.fill(); g.restore();
+      if (kind === 'tree') drawTree(g, id, cx, cy, E, 3);
+      else if (id === 'circle') RING.forEach(([dx, dy], i) => stone(g, cx + (dx - dy) * 22, cy + (dx + dy) * 11, 11, 24, i));
+      else drawThing(g, id, cx, cy, E, 3, 0);
+    }
+    icons[k] = c.toDataURL();
+    return icons[k];
+  }
+
+  function renderItems() {
+    const host = $('bq-items');
+    if (!host) return;
+    document.querySelectorAll('.bq-groups [data-group]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.group === group)));
+    const cur = currentMonthTree();
+    const sel = (kind, id) => tool.kind === kind && tool.id === id;
+    let html = '';
+    if (group === 'trees') {
+      html = OGHAM().filter(o => TREES[o.name]).map(o => {
+        const open = unlocked(o.name), tname = String(o.tree || '').replace(/\s*\(.*\)\s*$/, '');
+        return `<button type="button" class="bq-item${open ? '' : ' is-locked'}${o.name === cur ? ' is-current' : ''}" role="radio" aria-checked="${sel('tree', o.name)}" data-kind="tree" data-id="${o.name}"
+            aria-label="${esc(`${o.name}, ${tname}${open ? '' : ` (${tr('Ainda não chegou')})`}`)}">
+          <img src="${iconFor('tree', o.name)}" alt="" width="60" height="60">
+          <span class="bq-glyph" aria-hidden="true">${esc(o.symbol)}</span>
+          <span class="bq-name">${esc(o.name)}</span><span class="bq-sub">${esc(tname)}</span>
+          ${open ? '' : `<span class="bq-lock" aria-hidden="true">${ico('lock')}</span>`}
+        </button>`;
+      }).join('');
+    } else if (group === 'stones') {
+      html = Object.entries(THINGS).map(([id, th]) => `<button type="button" class="bq-item" role="radio" aria-checked="${sel('thing', id)}" data-kind="thing" data-id="${id}">
+          <img src="${iconFor('thing', id)}" alt="" width="60" height="60"><span class="bq-name">${esc(th.name)}</span></button>`).join('');
+    } else {
+      html = Object.entries(GROUNDS).map(([id, th]) => `<button type="button" class="bq-item" role="radio" aria-checked="${sel('ground', id)}" data-kind="ground" data-id="${id}">
+          <img src="${iconFor('ground', id)}" alt="" width="60" height="60"><span class="bq-name">${esc(th.name)}</span></button>`).join('');
+    }
+    host.innerHTML = html;
+    host.querySelectorAll('.bq-item').forEach(b => b.addEventListener('click', () => {
+      const kind = b.dataset.kind, id = b.dataset.id;
+      if (kind === 'tree' && !unlocked(id)) { showInfo({ tree: id, locked: true }); return; }
+      setTool({ kind, id });
+    }));
+  }
+  function setTool(tl) {
+    tool = tl;
+    document.querySelectorAll('.bq-tool').forEach(b => b.setAttribute('aria-checked', String(b.dataset.tool === tool.kind)));
+    document.querySelectorAll('.bq-item').forEach(b => b.setAttribute('aria-checked', String(b.dataset.kind === tool.kind && b.dataset.id === tool.id)));
+    const h = $('bq-hint');
+    if (h) h.textContent = tr(tool.kind === 'look' ? 'Toque numa árvore ou pedra para a ver' : tool.kind === 'erase' ? 'Toque no que quer tirar' : 'Toque numa casa para pôr');
+    if (canvas) canvas.classList.toggle('is-placing', tool.kind !== 'look');
+    draw();
+  }
+
+  /* ——— Ficha curta de uma peça ——— */
+  function showInfo(sel) {
+    const box = $('bq-info');
+    if (!box) return;
+    if (!sel) { box.innerHTML = ''; return; }
+    if (sel.tree) {
+      const o = OGHAM().find(x => x.name === sel.tree);
+      if (!o) return;
+      const tname = String(o.tree || '').replace(/\s*\(.*\)\s*$/, '');
+      const isCur = currentMonthTree() === o.name && MONTH_START[o.name];
+      box.innerHTML = `<article class="bq-card-tree theme-inner border rounded-xl">
+        <span class="bq-big-glyph theme-glyph" aria-hidden="true">${esc(o.symbol)}</span>
+        <div>
+          <p class="eyebrow">${isCur ? 'Lua arbórea atual' : esc(o.aicme || '')}</p>
+          <h3 class="font-cinzel text-lg font-bold theme-title">${esc(o.name)} · ${esc(tname)}</h3>
+          <p class="text-sm theme-muted">${esc(o.meaning)}</p>
+          ${sel.locked ? `<p class="bq-arrive">${ico('lock')}<span>${esc(arrivalText(o.name))}</span></p>` : ''}
+          <div class="bq-actions">
+            <button type="button" class="btn-sec theme-title" data-act="card">Abrir a ficha</button>
+            ${MONTH_START[o.name] ? `<button type="button" class="btn-link" data-act="wheel">Ver na Roda das árvores</button>` : ''}
+            ${sel.obj ? `<button type="button" class="btn-link bq-remove" data-act="remove">Tirar do bosque</button>` : ''}
+          </div>
+        </div>
+      </article>`;
+    } else {
+      const th = THINGS[sel.thing];
+      box.innerHTML = `<article class="bq-card-tree theme-inner border rounded-xl">
+        <img src="${iconFor('thing', sel.thing)}" alt="" width="56" height="56">
+        <div>
+          <h3 class="font-cinzel text-lg font-bold theme-title">${esc(th.name)}</h3>
+          <p class="text-sm theme-muted">${esc(th.desc)}</p>
+          ${sel.obj ? `<div class="bq-actions"><button type="button" class="btn-link bq-remove" data-act="remove">Tirar do bosque</button></div>` : ''}
+        </div>
+      </article>`;
+    }
+    box.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => {
+      const a = b.dataset.act;
+      if (a === 'card' && typeof window.openTreeInGuide === 'function') window.openTreeInGuide(sel.tree);
+      if (a === 'wheel' && typeof window.openTreeMonth === 'function') window.openTreeMonth(sel.tree);
+      if (a === 'remove' && sel.obj) { snapshot(); S.o = S.o.filter(o => o !== sel.obj); selected = null; save(); showInfo(null); draw(); }
+    }));
+  }
+  let msgT = 0;
+  function msg(text) {
+    const m = $('bq-msg');
+    if (!m) return;
+    m.textContent = tr(text);
+    clearTimeout(msgT); msgT = setTimeout(() => { m.textContent = ''; }, 4000);
+  }
+
+  /* ——— Ações na grelha ——— */
+  function place(x, y) {
+    if (!inside(x, y)) return;
+    if (tool.kind === 'ground') {
+      const o = objAt(x, y);
+      if (tool.id === 'w' && o && o[0] !== 'Ngetal') { msg('Só o junco cresce na água.'); return; }
+      if (gAt(x, y) === tool.id) return;
+      snapshot(); setG(x, y, tool.id);
+    } else if (tool.kind === 'tree' || tool.kind === 'thing') {
+      const id = tool.id;
+      if (id === 'circle') {
+        const cells = RING.map(([dx, dy]) => [x + dx, y + dy]);
+        if (cells.some(([a, b]) => !inside(a, b) || gAt(a, b) === 'w')) { msg('O círculo precisa de espaço à volta (3 × 3) e sem água.'); return; }
+        snapshot();
+        S.o = S.o.filter(o => !cellsOf(o).some(([a, b]) => cells.some(([c, d]) => a === c && b === d)) || (o[0] !== 'circle' && o[1] === x && o[2] === y));
+        S.o.push(['circle', x, y]);
+      } else {
+        if (gAt(x, y) === 'w' && !(TREES[id] && TREES[id].water)) { msg('Esta planta não cresce dentro de água.'); return; }
+        const cur = S.o.find(o => o[0] !== 'circle' && o[1] === x && o[2] === y);
+        const ring = S.o.find(o => o[0] === 'circle' && cellsOf(o).some(([a, b]) => a === x && b === y));
+        if (cur && cur[0] === id) return;
+        snapshot();
+        S.o = S.o.filter(o => o !== cur && o !== ring);
+        S.o.push([id, x, y]);
+      }
+    }
+    save(); draw(); describe();
+  }
+  function hitObject(lx, ly) {
+    for (let i = hits.length - 1; i >= 0; i--) {
+      const [a, b, c, d] = hits[i].box;
+      if (lx >= a && lx <= c && ly >= b && ly <= d) return hits[i].o;
+    }
+    return null;
+  }
+  function tileAt(lx, ly) {
+    const dx = (lx - OX) / (TW / 2), dy = (ly - OY) / (TH / 2);
+    const u = Math.floor((dx + dy) / 2), v = Math.floor((dy - dx) / 2);
+    if (u < 0 || v < 0 || u >= N || v >= N) return null;
+    return unview(u, v);
+  }
+  function act(lx, ly) {
+    const tile = tileAt(lx, ly);
+    if (tool.kind === 'look') {
+      const o = hitObject(lx, ly) || (tile && objAt(tile[0], tile[1]));
+      selected = o;
+      if (!o) showInfo(null);
+      else if (TREES[o[0]]) showInfo({ tree: o[0], obj: o });
+      else showInfo({ thing: o[0], obj: o });
+      draw();
+    } else if (tool.kind === 'erase') {
+      const o = hitObject(lx, ly) || (tile && objAt(tile[0], tile[1]));
+      if (o) { snapshot(); S.o = S.o.filter(x => x !== o); if (selected === o) { selected = null; showInfo(null); } }
+      else if (tile && gAt(tile[0], tile[1]) !== 'g') { snapshot(); setG(tile[0], tile[1], 'g'); }
+      else return;
+      save(); draw(); describe();
+    } else if (tile) place(tile[0], tile[1]);
+  }
+  function doUndo() {
+    const last = undo.pop();
+    if (!last) { msg('Nada a desfazer.'); return; }
+    const d = JSON.parse(last);
+    S.g = d.g; S.o = d.o; selected = null; showInfo(null);
+    save(); draw(); describe();
+  }
+  function clearAll() {
+    const b = $('bq-clear');
+    if (Date.now() - clearArm > 4000) {
+      clearArm = Date.now();
+      b.textContent = tr('Tem a certeza? Tocar outra vez para apagar tudo');
+      setTimeout(() => { if (Date.now() - clearArm >= 4000) b.textContent = tr('Recomeçar o bosque'); }, 4100);
+      return;
+    }
+    clearArm = 0; b.textContent = tr('Recomeçar o bosque');
+    snapshot(); S.g = 'g'.repeat(N * N); S.o = []; selected = null; showInfo(null);
+    save(); draw(); describe();
+  }
+
+  /* ——— Rato, toque e teclado ——— */
+  function local(e) {
+    const r = canvas.getBoundingClientRect();
+    return [(e.clientX - r.left) * LW / r.width, (e.clientY - r.top) * LH / r.height];
+  }
+  function bindCanvas() {
+    let down = null, lastPaint = null;
+    canvas.addEventListener('pointerdown', e => {
+      down = { x: e.clientX, y: e.clientY, type: e.pointerType };
+      cursor = null;
+      if (e.pointerType === 'mouse' && tool.kind === 'ground') { const [lx, ly] = local(e); const t = tileAt(lx, ly); if (t) { place(t[0], t[1]); lastPaint = t.join(); } }
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse') return;
+      const [lx, ly] = local(e), t = tileAt(lx, ly);
+      if (down && tool.kind === 'ground' && t && t.join() !== lastPaint) {
+        // Pintar o chão a arrastar: um só «Desfazer» para o traço todo
+        const keep = undo.length;
+        place(t[0], t[1]);
+        if (undo.length > keep) undo.pop();
+        lastPaint = t.join();
+      }
+      const k = t ? t.join() : '';
+      if (k !== (hover ? hover.join() : '')) { hover = t; draw(); }
+    });
+    canvas.addEventListener('pointerleave', () => { hover = null; draw(); });
+    canvas.addEventListener('pointerup', e => {
+      if (!down) return;
+      const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+      const painted = down.type === 'mouse' && tool.kind === 'ground';
+      down = null; lastPaint = null;
+      if (moved < 10 && !painted) { const [lx, ly] = local(e); act(lx, ly); }
+    });
+    canvas.addEventListener('pointercancel', () => { down = null; lastPaint = null; });
+    canvas.addEventListener('keydown', e => {
+      const keys = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+      if (keys[e.key]) {
+        e.preventDefault();
+        // As setas movem-se na vista (como se vê no ecrã)
+        const [u, v] = cursor ? view(cursor[0], cursor[1]) : [4, 4];
+        const [du, dv] = keys[e.key];
+        const nu = Math.max(0, Math.min(N - 1, u + du)), nv = Math.max(0, Math.min(N - 1, v + dv));
+        cursor = unview(nu, nv); draw();
+      } else if ((e.key === 'Enter' || e.key === ' ') && cursor) {
+        e.preventDefault();
+        const [cx, cy] = centre(cursor[0], cursor[1]);
+        act(cx, cy);
+      } else if (e.key === 'Escape') { cursor = null; draw(); }
+    });
+    canvas.addEventListener('blur', () => { cursor = null; draw(); });
+  }
+
+  /* ——— Tamanho, zoom e desenho ——— */
+  function size() {
+    if (!canvas) return;
+    const host = $('bq-scroll');
+    const w = host.clientWidth;
+    if (!w) return;
+    const cssW = Math.round(w * zoom), cssH = Math.round(cssW * LH / LW);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    canvas.style.width = cssW + 'px'; canvas.style.height = cssH + 'px';
+    const pw = Math.round(cssW * dpr), ph = Math.round(cssH * dpr);
+    if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+    draw();
+  }
+  function setZoom(z) {
+    const host = $('bq-scroll');
+    const fx = host.scrollWidth > host.clientWidth ? (host.scrollLeft + host.clientWidth / 2) / host.scrollWidth : .5;
+    const fy = host.scrollHeight > host.clientHeight ? (host.scrollTop + host.clientHeight / 2) / host.scrollHeight : .55;
+    zoom = Math.max(1, Math.min(2.5, z));
+    size();
+    host.scrollLeft = fx * host.scrollWidth - host.clientWidth / 2;
+    host.scrollTop = fy * host.scrollHeight - host.clientHeight / 2;
+    $('bq-zout').disabled = zoom <= 1; $('bq-zin').disabled = zoom >= 2.5;
+  }
+  let lastT = 0;
+  function draw(t = performance.now()) {
+    if (!ctx || !canvas.width) return;
+    lastT = t;
+    ctx.setTransform(canvas.width / LW, 0, 0, canvas.height / LH, 0, 0);
+    ctx.clearRect(0, 0, LW, LH);
+    const E = env();
+    drawScene(ctx, E, t);
+    status(E);
+    loop();
+  }
+  function visible() { const s = $('tab-bosque'); return s && !s.classList.contains('hidden') && document.visibilityState !== 'hidden'; }
+  function loop() {
+    if (raf || reduceMotion() || !S.o.some(o => o[0] === 'fire') || !visible()) return;
+    raf = requestAnimationFrame(function step(t) {
+      raf = 0;
+      if (t - lastT > 60) draw(t); else loop();
+    });
+  }
+  function status(E) {
+    const el = $('bq-status');
+    if (!el) return;
+    const nT = S.o.filter(o => TREES[o[0]]).length, nS = S.o.length - nT;
+    const season = `${tr(SEASONS[E.season])}${S.season === 'auto' ? ` (${tr(SEASON_SPAN[E.season])})` : ''}`;
+    const txt = `${season} · ${tr(LIGHTS[E.light])} · ${nT} ${tr(nT === 1 ? 'árvore' : 'árvores')} · ${nS} ${tr('pedras e fogo')}`;
+    if (el.textContent !== txt) el.textContent = txt;
+  }
+  function describe() {
+    if (!canvas) return;
+    const names = [...new Set(S.o.filter(o => TREES[o[0]]).map(o => o[0]))];
+    canvas.setAttribute('aria-label', `${tr('Bosque sagrado em vista isométrica')}: ${names.join(', ') || '—'}`);
+  }
+
+  /* ——— Guardar como imagem ——— */
+  function exportPNG() {
+    const c = document.createElement('canvas'), k = 2;
+    c.width = LW * k; c.height = LH * k;
+    const g = c.getContext('2d');
+    const bgc = getComputedStyle(document.body).getPropertyValue('--bg-card').trim() || '#121a2c';
+    g.fillStyle = bgc; g.fillRect(0, 0, c.width, c.height);
+    g.setTransform(k, 0, 0, k, 0, 0);
+    const layer = document.createElement('canvas'); layer.width = c.width; layer.height = c.height;
+    const lg = layer.getContext('2d'); lg.setTransform(k, 0, 0, k, 0, 0);
+    const keep = hits;
+    drawScene(lg, env(), performance.now(), { clean: true });
+    hits = keep;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(layer, 0, 0);
+    c.toBlob(async blob => {
+      if (!blob) return;
+      const file = new File([blob], 'bosque-sagrado.png', { type: 'image/png' });
+      try {
+        if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer: coarse)').matches) { await navigator.share({ files: [file], title: tr('O meu bosque sagrado') }); return; }
+      } catch (e) { if (e && e.name === 'AbortError') return; }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'bosque-sagrado.png';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      msg('Bosque guardado como imagem.');
+    }, 'image/png');
+  }
+
+  /* ——— Arranque ——— */
+  function open() {
+    build();
+    updateSeen();
+    if (newcomers.length && S.o.length) {
+      const names = newcomers.join(', ');
+      msg(`${tr(newcomers.length === 1 ? 'Chegou ao seu bosque' : 'Chegaram ao seu bosque')}: ${names}`);
+    }
+    newcomers = [];
+    save();
+    renderItems();
+    requestAnimationFrame(() => { size(); describe(); });
+  }
+  function init() {
+    const fresh = !load();
+    updateSeen(); newcomers = [];
+    if (fresh) starter();
+    ensureSection();
+    build();
+    const prev = window.switchTab;
+    if (typeof prev === 'function') {
+      window.switchTab = function (id) {
+        const r = prev.apply(this, arguments);
+        if (id === 'bosque') open();
+        return r;
+      };
+    }
+    document.addEventListener('visibilitychange', () => { if (visible()) draw(); });
+    setInterval(() => { if (visible()) draw(); }, 5 * 60 * 1000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+
+  window.DruidGrove = { TREES, arrival, unlocked, seasonOf, lightOf, state: S, tileAt, centre: (x, y) => centre(x, y), act: (lx, ly) => act(lx, ly), setTool: t => setTool(t) };
+})();

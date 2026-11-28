@@ -6,7 +6,7 @@
      guardadas na primeira utilização, para a instalação ser leve.
    - APIs externas (tempo, localização, IA, QR): sempre pela rede.
    Ao mudar a lista PRECACHE ou o código, suba VERSION. */
-const VERSION = 'v40';
+const VERSION = 'v41';
 const CORE = `caminho-core-${VERSION}`;
 const RUNTIME = 'caminho-runtime-v1';
 const ON_DEMAND = /\/img\/plantas\//;
@@ -62,6 +62,7 @@ const PRECACHE = [
   './js/35-chakras-som.js',
   './js/36-tarot-avancado.js',
   './js/37-elementos.js',
+  './js/38-bosque.js',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
