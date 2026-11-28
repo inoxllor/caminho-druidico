@@ -25,12 +25,12 @@
   window.finishOnboard = () => { set('druid_onboarded', '1'); if (dlg.open) dlg.close(); if (typeof switchTab === 'function') switchTab('today'); };
   window.onboardLocate = () => {
     const st = $('ob-loc-status');
-    if (!('geolocation' in navigator)) { st.textContent = 'Este dispositivo não permite obter a localização.'; return; }
+    if (!('geolocation' in navigator)) { st.textContent = 'Este dispositivo não permite obter a localização. Escolha a cidade à mão, abaixo.'; return; }
     st.textContent = 'A pedir a localização…';
     try { if (typeof refreshWeatherAndElement === 'function') refreshWeatherAndElement(true); } catch {}
     navigator.geolocation.getCurrentPosition(
       () => { st.textContent = 'Localização ativa. Os ciclos já refletem o seu lugar.'; $('ob-loc').disabled = true; },
-      () => { st.textContent = 'Sem permissão. Pode ativar mais tarde em Ciclos › Atualizar GPS & Clima.'; },
+      () => { st.textContent = 'Sem permissão. Pode escolher a cidade à mão, abaixo, ou ativar o GPS mais tarde em Ciclos.'; },
       { timeout: 10000, maximumAge: 3600000 });
   };
   dlg.addEventListener('cancel', () => set('druid_onboarded', '1'));

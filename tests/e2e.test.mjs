@@ -315,6 +315,38 @@ test('Saber › Elementos, calendário de Graves, marcas de origem e estados vaz
   await ctx.close();
 });
 
+test('estados vazios: GPS, tempo e bússola dizem porquê e dão uma ação', async () => {
+  const { ctx, page, errors } = await open(base);
+  await page.evaluate(() => switchTab('astro'));
+  // Sem localização: nada de «—°C», dois botões (GPS e escolha à mão)
+  assert.equal(await page.isVisible('#weather-temp'), false);
+  assert.deepEqual(await page.$$eval('#weather-actions .es-btn', b => b.map(x => x.textContent)),
+    ['Ativar GPS', 'Escolher cidade ou coordenadas']);
+  assert.equal(await page.textContent('#weather-loc-badge'), 'Escolher lugar');
+  // Escolher as coordenadas à mão (funciona sem rede)
+  await page.click('#weather-actions .es-btn:nth-child(2)');
+  assert.ok(await page.isVisible('#loc-dialog'));
+  await page.fill('#loc-lat', '91');
+  await page.fill('#loc-lon', '0');
+  await page.click('#loc-dialog form:last-of-type button[type=submit]');
+  assert.match(await page.textContent('#loc-status'), /inválidas/);
+  await page.fill('#loc-lat', '41,15');
+  await page.fill('#loc-lon', '-8.61');
+  await page.click('#loc-dialog form:last-of-type button[type=submit]');
+  assert.equal(await page.isVisible('#loc-dialog'), false);
+  assert.equal(await page.evaluate(() => localStorage.getItem('druid_lat')), '41.1500');
+  assert.equal(await page.textContent('#weather-loc-badge'), '41.15° N, 8.61° O');
+  // Bússola num computador: sem sensor, explicação e «Tentar de novo»
+  await page.evaluate(() => switchTab('compass'));
+  assert.equal(await page.isVisible('#heading-deg'), false);
+  await page.evaluate(() => initGeoAndCompass());
+  await page.waitForFunction(() => document.getElementById('heading-cardinal').textContent === 'Sem bússola', null, { timeout: 5000 });
+  assert.match(await page.textContent('#sensor-line'), /não tem bússola/);
+  assert.ok(await page.$('#sensor-line .es-btn'));
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('Prática › Bosque: pôr árvores, ver a ficha, guardar e respeitar a Roda', async () => {
   const { ctx, page, errors } = await open(base);
   await page.evaluate(() => switchTab('bosque'));

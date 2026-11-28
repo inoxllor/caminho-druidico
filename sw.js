@@ -66,6 +66,7 @@ const PRECACHE = [
   './js/38-bosque-desenho.js',
   './js/38-bosque-som.js',
   './js/38-bosque.js',
+  './js/39-estados-vazios.js',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',

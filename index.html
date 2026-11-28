@@ -352,13 +352,13 @@
                         <div class="theme-inner border rounded-xl p-4 lg:p-5 flex flex-col justify-between space-y-2">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <span class="text-[11px] uppercase tracking-widest theme-accent font-semibold">Meteorologia &amp; Ressonância</span> <span class="src-tag src-calc" title="Calculado ou medido: astronomia (algoritmos de Jean Meeus) e meteorologia (Open-Meteo)."><span aria-hidden="true">⊙</span> Calculado</span>
-                                <span id="weather-loc-badge" class="text-[11px] theme-muted px-2 py-0.5 rounded theme-card border">Sem localização</span>
+                                <button type="button" id="weather-loc-badge" onclick="openLocationPicker()" class="loc-badge text-[11px] theme-muted px-2 py-0.5 rounded theme-card border is-empty" title="Escolher cidade ou coordenadas">Escolher lugar</button>
                             </div>
                             <div class="flex flex-wrap items-baseline gap-2.5">
-                                <span id="weather-temp" class="font-cinzel text-2xl font-bold theme-info-hl">—°C</span>
+                                <span id="weather-temp" class="font-cinzel text-2xl font-bold theme-info-hl" hidden></span>
                                 <span id="weather-cond" class="text-sm font-semibold theme-title">Sem localização</span>
                             </div>
-                            <p id="weather-elem-assoc" class="text-xs sm:text-sm theme-muted leading-relaxed">Toque em «Atualizar GPS &amp; Clima» para ver o tempo onde está. O browser vai pedir autorização; o elemento do dia não precisa dela.</p>
+                            <p id="weather-elem-assoc" class="text-xs sm:text-sm theme-muted leading-relaxed">Para ver o tempo onde está, ative o GPS ou escolha a cidade à mão. O elemento do dia não precisa de localização.</p>
                         </div>
                     </div>
                 </div>
@@ -564,8 +564,9 @@
                         <p class="text-sm lg:text-[15px] theme-muted mt-1">O mostrador celta roda dinamicamente para orientar os pontos cardeais e os 4 elementos sagrados.</p>
                     </div>
 
-                    <div id="gps-info" class="theme-inner border rounded-lg p-3.5 text-sm theme-accent max-w-md mx-auto">
-                        Toque em «Ativar GPS & Giroscópio» para orientar o mostrador. Precisa de um telemóvel ou tablet com bússola; no computador, use os quatro quadrantes abaixo como guia.
+                    <div id="gps-info" class="theme-inner border rounded-lg p-3.5 text-sm theme-accent max-w-md mx-auto space-y-2" role="status" aria-live="polite">
+                        <p id="sensor-line">Toque em «Ativar GPS &amp; Giroscópio» para orientar o mostrador. Precisa de um telemóvel ou tablet com bússola; no computador, use os quatro quadrantes abaixo como guia.</p>
+                        <p id="gps-line" hidden></p>
                     </div>
 
                     <!-- BÚSSOLA ROTATIVA -->
@@ -595,8 +596,8 @@
 
                         <div class="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
                             <div class="bg-[var(--bg-card)]/95 px-4 py-2 rounded-xl border border-[var(--border-color)] text-center">
-                                <span id="heading-deg" class="text-lg font-bold theme-title tracking-wider block">—</span>
-                                <span id="heading-cardinal" class="text-[11px] uppercase tracking-widest theme-accent block">Desligada</span>
+                                <span id="heading-deg" class="text-lg font-bold theme-title tracking-wider block" hidden></span>
+                                <span id="heading-cardinal" class="text-[11px] uppercase tracking-widest theme-accent block">Bússola desligada</span>
                             </div>
                         </div>
                     </div>
@@ -1666,4 +1667,5 @@ Verso 3..." class="w-full h-72 lg:h-80 theme-inner border rounded-xl p-5 theme-t
 <script src="js/38-bosque-desenho.js"></script>
 <script src="js/38-bosque-som.js"></script>
 <script src="js/38-bosque.js"></script>
+<script src="js/39-estados-vazios.js"></script>
 </body></html>
