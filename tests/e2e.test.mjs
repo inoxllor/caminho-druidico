@@ -973,7 +973,7 @@ test('fluxo: percurso de 2 minutos, oráculo → Diário, elemento da Liturgia e
 test('tríades: tradicionais com origem, na Tríade do dia e em Saber', async () => {
   const { ctx, page, errors } = await open(base);
   const n = await page.evaluate(() => TRIADS_DATA.length);
-  assert.ok(n >= 25, `só ${n} tríades`);
+  assert.equal(n, 108);
   await page.evaluate(() => switchTab('triads'));
   assert.match(await page.textContent('#triad-count'), /tríades: \d+ irlandesas, \d+ galesas/);
   await page.evaluate(() => drawRandomTriad());
