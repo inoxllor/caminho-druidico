@@ -1052,14 +1052,28 @@
                         </div>
                     </div>
 
-                    <div id="pin-settings-box" class="hidden theme-inner border rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+                    <div id="pin-settings-box" class="hidden theme-inner border rounded-xl p-4 space-y-3 text-sm">
                         <div class="space-y-0.5">
                             <strong class="theme-title block">Proteção por PIN Local</strong>
-                            <span class="theme-muted text-xs">O PIN cifra o Diário e o Caderno bárdico neste dispositivo (AES-256). Use pelo menos 4 caracteres; uma frase é mais segura. Se esquecer o PIN, o texto não pode ser recuperado: faça antes uma cópia de segurança.</span>
+                            <span class="theme-muted text-xs">O PIN cifra o Diário e o Caderno bárdico neste dispositivo (AES-256). Use pelo menos 4 caracteres; uma frase é mais segura.</span>
                         </div>
-                        <div class="flex items-center gap-2">
+                        <div class="pin-warn tone-danger border rounded-lg p-3 space-y-2" role="note">
+                            <p class="font-semibold">Se esquecer o PIN, ninguém consegue recuperar o que escreveu. Nem nós.</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" onclick="exportBackupJSON()" class="theme-card border px-3 py-1.5 rounded-lg cursor-pointer theme-title font-semibold">Fazer cópia de segurança agora</button>
+                                <span class="text-xs theme-muted">Guarda um ficheiro com tudo, ainda por cifrar.</span>
+                            </div>
+                            <label class="flex items-start gap-2 cursor-pointer">
+                                <input type="checkbox" id="pin-ack" class="mt-0.5 shrink-0">
+                                <span>Percebo que, se esquecer o PIN, perco as notas do diário e do caderno.</span>
+                            </label>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label class="sr-only" for="new-pin-input">Novo PIN</label>
                             <input type="password" id="new-pin-input" maxlength="64" autocomplete="new-password" placeholder="Novo PIN" class="w-36 text-center theme-card border rounded-lg px-2.5 py-1.5 theme-title">
-                            <button onclick="saveNewJournalPin()" class="bg-[var(--btn-primary)] text-[var(--on-primary)] font-bold px-3 py-1.5 rounded-lg cursor-pointer">Ativar</button>
+                            <label class="sr-only" for="new-pin-repeat">Repetir o PIN</label>
+                            <input type="password" id="new-pin-repeat" maxlength="64" autocomplete="new-password" placeholder="Repetir o PIN" class="w-36 text-center theme-card border rounded-lg px-2.5 py-1.5 theme-title">
+                            <button id="pin-activate" onclick="saveNewJournalPin()" class="bg-[var(--btn-primary)] text-[var(--on-primary)] font-bold px-3 py-1.5 rounded-lg cursor-pointer">Ativar</button>
                             <button onclick="removeJournalPin()" class="border px-3 py-1.5 rounded-lg cursor-pointer tone-danger">Remover</button>
                         </div>
                     </div>

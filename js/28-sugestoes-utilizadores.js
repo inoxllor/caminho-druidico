@@ -131,12 +131,17 @@ window.saveNewJournalPin = async function () {
   const inp = $('new-pin-input');
   const pin = inp ? inp.value.trim() : '';
   if (pin.length < 4) { toast('Use pelo menos 4 caracteres.'); return; }
+  const rep = $('new-pin-repeat'), ack = $('pin-ack');
+  if (rep && rep.value.trim() !== pin) { toast('Os dois PIN não são iguais.'); rep.focus(); return; }
+  if (ack && !ack.checked) { toast('Confirme que percebeu: sem o PIN, as notas não se recuperam.'); ack.focus(); return; }
   if (!hasCrypto()) { toast('Este navegador não permite cifrar. Abra o site em https.'); return; }
   if (locked()) { toast('Desbloqueie o diário antes de mudar o PIN.'); return; }
   salt = crypto.getRandomValues(new Uint8Array(16));
   key = await derive(pin, salt);
   await encryptSave();
   if (inp) inp.value = '';
+  if (rep) rep.value = '';
+  if (ack) ack.checked = false;
   const box = $('pin-settings-box'); if (box) box.classList.add('hidden');
   stamp();
   toast('Diário cifrado com o PIN. Guarde-o bem: sem ele o texto não se recupera.');

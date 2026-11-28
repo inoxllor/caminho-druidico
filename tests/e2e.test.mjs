@@ -296,7 +296,10 @@ test('sugestões: diário cifrado, texto maior, ano na Roda, colheita e graus', 
   // Diário cifrado com o PIN: nada fica em claro e só abre com o PIN certo
   await page.fill('#journal-input', 'Segredo do bosque');
   await page.evaluate(() => autoSaveJournal());
-  await page.evaluate(async () => { document.getElementById('new-pin-input').value = '4321'; await saveNewJournalPin(); });
+  // Sem confirmar o aviso, ou com os dois PIN diferentes, não cifra
+  assert.equal(await page.evaluate(async () => { document.getElementById('new-pin-input').value = '4321'; document.getElementById('new-pin-repeat').value = '4321'; await saveNewJournalPin(); return localStorage.getItem('druid_journal_enc'); }), null);
+  assert.equal(await page.evaluate(async () => { document.getElementById('new-pin-repeat').value = '1234'; document.getElementById('pin-ack').checked = true; await saveNewJournalPin(); return localStorage.getItem('druid_journal_enc'); }), null);
+  await page.evaluate(async () => { document.getElementById('new-pin-input').value = '4321'; document.getElementById('new-pin-repeat').value = '4321'; document.getElementById('pin-ack').checked = true; await saveNewJournalPin(); });
   await page.waitForFunction(() => !!localStorage.getItem('druid_journal_enc'));
   assert.deepEqual(await page.evaluate(() => [localStorage.getItem('druid_journal'), localStorage.getItem('druid_journal_pin')]), [null, null]);
   assert.ok(!(await page.evaluate(() => localStorage.getItem('druid_journal_enc'))).includes('Segredo'));
@@ -397,7 +400,7 @@ test('constelações e antepassados: aviso, círculo, tiragem e ritual no diári
   await page.click('#anc-view button:has-text("Tirar")');
   assert.equal(await page.$$eval('#anc-reading .oc-card .oc-stave', l => l.length), 5);
   // Ritual de Samhain registado no diário cifrado
-  await page.evaluate(async () => { switchTab('journal'); document.getElementById('new-pin-input').value = '4321'; await saveNewJournalPin(); });
+  await page.evaluate(async () => { switchTab('journal'); document.getElementById('new-pin-input').value = '4321'; document.getElementById('new-pin-repeat').value = '4321'; document.getElementById('pin-ack').checked = true; await saveNewJournalPin(); });
   await page.waitForFunction(() => !!localStorage.getItem('druid_journal_enc'));
   await page.evaluate(() => ancView('ritual'));
   assert.equal(await page.$$eval('.anc-steps > li', l => l.length), 8);

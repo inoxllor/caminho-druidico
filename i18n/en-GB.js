@@ -2870,6 +2870,13 @@ window.I18N_EN = {
 "Recebo com gratidão:":"I receive with gratitude:",
 "Devolvo com respeito:":"I give back with respect:",
 "O que senti:":"What I felt:",
-"O Caminho Druídico é um projeto independente: não tem ligação à OBOD nem a qualquer outra ordem, e não foi revisto nem aprovado por elas.":"Caminho Druídico is an independent project: it has no connection with OBOD or any other order, and has not been reviewed or endorsed by them."
-
+"O Caminho Druídico é um projeto independente: não tem ligação à OBOD nem a qualquer outra ordem, e não foi revisto nem aprovado por elas.":"Caminho Druídico is an independent project: it has no connection with OBOD or any other order, and has not been reviewed or endorsed by them.",
+"O PIN cifra o Diário e o Caderno bárdico neste dispositivo (AES-256). Use pelo menos 4 caracteres; uma frase é mais segura.":"The PIN encrypts the Journal and the Bardic notebook on this device (AES-256). Use at least 4 characters; a phrase is safer.",
+"Se esquecer o PIN, ninguém consegue recuperar o que escreveu. Nem nós.":"If you forget the PIN, nobody can recover what you wrote. Not even us.",
+"Fazer cópia de segurança agora":"Make a backup now",
+"Guarda um ficheiro com tudo, ainda por cifrar.":"Saves a file with everything, not yet encrypted.",
+"Percebo que, se esquecer o PIN, perco as notas do diário e do caderno.":"I understand that if I forget the PIN, I lose my journal and notebook entries.",
+"Repetir o PIN":"Repeat the PIN",
+"Os dois PIN não são iguais.":"The two PINs do not match.",
+"Confirme que percebeu: sem o PIN, as notas não se recuperam.":"Please confirm you understand: without the PIN, your notes cannot be recovered."
 };
