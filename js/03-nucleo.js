@@ -576,7 +576,19 @@ function initGeoAndCompass() {
         return arr[Math.round(deg / 45) % 8];
     };
 
+    // Sem eventos do sensor em 3 s: dizer que o aparelho não tem bússola (não parecer avaria)
+    let gotHeading = false;
+    const labelWait = document.getElementById('heading-cardinal');
+    if (labelWait) labelWait.textContent = 'À espera do sensor…';
+    setTimeout(() => {
+        if (gotHeading) return;
+        if (labelWait) labelWait.textContent = 'Sem bússola';
+        if (gpsInfoEl) gpsInfoEl.textContent = 'Este aparelho não tem bússola (é normal num computador). Use os quatro quadrantes abaixo: o Norte é a Terra, o Este o Ar, o Sul o Fogo e o Oeste a Água.';
+    }, 3000);
+
     const handleOrientation = (e) => {
+        if (e.alpha == null && e.webkitCompassHeading == null) return;
+        gotHeading = true;
         const heading = e.webkitCompassHeading || (360 - (e.alpha || 0));
         const deg = Math.round(heading % 360);
         
@@ -592,13 +604,16 @@ function initGeoAndCompass() {
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
         DeviceOrientationEvent.requestPermission().then(res => {
             if (res === 'granted') window.addEventListener('deviceorientation', handleOrientation);
+            else { gotHeading = true; if (labelWait) labelWait.textContent = 'Sensores recusados'; if (gpsInfoEl) gpsInfoEl.textContent = 'Recusou o acesso aos sensores. Para usar a bússola, feche e volte a abrir o site e permita o acesso ao movimento.'; }
         }).catch(() => {
+            gotHeading = true;
+            if (labelWait) labelWait.textContent = 'Sensores recusados';
             showToast('Permissão de sensores recusada.');
         });
     } else {
         window.addEventListener('deviceorientationabsolute', handleOrientation);
         window.addEventListener('deviceorientation', handleOrientation);
-        showToast(isFileProtocol ? 'Modo de simulação local ativo na bússola.' : 'Bússola ativa!');
+        showToast(isFileProtocol ? 'Modo de simulação local ativo na bússola.' : 'A ligar a bússola…');
     }
 }
 
