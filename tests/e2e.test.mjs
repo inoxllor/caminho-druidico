@@ -206,6 +206,45 @@ test('ciclo lunar mostra a fase de hoje e o mapa do mês', async () => {
   await ctx.close();
 });
 
+test('Roda do Ano: o próximo festival muda com o dia, mesmo com a app aberta', async () => {
+  const ctx = await browser.newContext({ locale: 'pt-PT', timezoneId: 'Europe/Lisbon' });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.addInitScript(() => { try { localStorage.setItem('druid_onboarded', '1'); } catch { /* nada */ } });
+  await page.clock.setFixedTime(new Date('2026-10-30T12:00:00Z'));
+  await page.goto(base, { waitUntil: 'load' });
+  await page.waitForFunction(() => window.__nextFestId);
+  const wheel = () => page.evaluate(() => ({
+    next: [...document.querySelectorAll('.wheel-node.is-next')].map(g => +g.dataset.fest),
+    sel: currentFestivalId,
+    title: document.getElementById('fest-name-title').textContent,
+    badge: document.getElementById('fest-next-badge').textContent
+  }));
+  let w = await wheel();
+  assert.deepEqual(w.next, [8]);
+  assert.equal(w.sel, 8);
+  assert.match(w.badge, /em 1 dia$/);
+  // A app volta do segundo plano a 28 de novembro: Samhain já passou, vem o Yule
+  await page.clock.setFixedTime(new Date('2026-11-28T22:00:00Z'));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  w = await wheel();
+  assert.deepEqual(w.next, [1]);
+  assert.equal(w.sel, 1);
+  assert.match(w.title, /^Yule/);
+  assert.match(w.badge, /em 23 dias/);
+  assert.match(await page.textContent('#today-feature'), /Yule/);
+  // Escolha manual de outra festa fica; passa o Yule e o destaque vai para o Imbolc do ano seguinte
+  await page.evaluate(() => { switchTab('wheel'); selectFestival(5); });
+  await page.clock.setFixedTime(new Date('2026-12-22T10:00:00Z'));
+  await page.evaluate(() => switchTab('wheel'));
+  w = await wheel();
+  assert.deepEqual(w.next, [2]);
+  assert.equal(w.sel, 5);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('design global: portais, reinos, Hoje e mapa lunar compacto', async () => {
   const { ctx, page, errors } = await open(base);
   // Contador de dias escondido a zero
