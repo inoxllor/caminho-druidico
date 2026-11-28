@@ -452,7 +452,7 @@ test('constelações e antepassados: aviso, círculo, tiragem e ritual no diári
   await page.mouse.move(box.x + 60, box.y + 40, { steps: 6 }); await page.mouse.up();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('druid_ancestors')));
   assert.equal(saved.people.length, 2);
-  assert.ok(saved.people.find(p => p.name === 'Rosa' && p.dead && /atrás/.test(p.note)));
+  assert.ok(saved.people.find(p => p.name === 'Rosa' && p.dead && /atrás/.test(p.note)), 'pessoas guardadas: ' + JSON.stringify(saved.people));
   await page.evaluate(() => ancLayout('tree'));
   // Fica guardado depois de recarregar
   await page.reload({ waitUntil: 'load' });
