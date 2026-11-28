@@ -8834,25 +8834,79 @@ const stepsOf = m => (m.dynamic ? m.build() : m.steps);
 const totalSecs = m => stepsOf(m).reduce((t, [txt, s]) => t + s + Math.ceil(txt.split(/\s+/).length / 2.2), 0);
 const fmt = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
-/* ——— Voz ——— */
+/* ——— Voz ———
+   A narração segue o idioma escolhido em «Ambiente & ajustes»:
+   pt-PT (português de Portugal, não do Brasil) ou en-GB (inglês
+   britânico, não americano). As vozes chegam tarde em quase todos os
+   browsers (Chrome: «voiceschanged»; Safari iOS: às vezes só depois de
+   insistir), por isso a escolha repete-se até haver lista. Os nomes e
+   códigos variam: «pt-PT», «pt_PT» (Android) ou «por-PRT». */
 const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
-let voice = null;
+const VOICE_PREF = {
+  'pt-PT': {
+    lg: 'pt', rg: 'PT', near: [],
+    // Joana/Catarina (iOS, macOS), Helia/Duarte/Raquel/Fernanda (Windows, Edge), Google português de Portugal
+    hint: /joana|catarina|h[eé]lia|duarte|raquel|fernanda|cristiano|in[eê]s|portugal|european/i
+  },
+  'en-GB': {
+    lg: 'en', rg: 'GB', near: ['IE', 'AU', 'NZ', 'ZA', 'IN'],
+    // Daniel/Kate/Serena/Arthur/Martha (iOS, macOS), Hazel/George/Susan/Libby/Ryan/Sonia (Windows, Edge), Google UK English
+    hint: /daniel|kate|serena|arthur|martha|stephanie|oliver|hazel|george|susan|libby|ryan|sonia|maisie|thomas|google uk|uk english|british|united kingdom/i
+  }
+};
+const LANG3 = { por: 'pt', eng: 'en' }, REGION3 = { PRT: 'PT', BRA: 'BR', GBR: 'GB', USA: 'US', IRL: 'IE', AUS: 'AU' };
+// Vozes «engraçadas» do Safari/macOS, que nunca servem para meditar
+const NOVELTY = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox/i;
+function voiceLang(v) {
+  const [l = '', r = ''] = String(v.lang || '').replace('_', '-').split('-');
+  const lg = LANG3[l.toLowerCase()] || l.toLowerCase(), rg = r.toUpperCase();
+  return { lg, rg: REGION3[rg] || rg };
+}
+const targetLang = () => (window.APP_LANG === 'en-GB' ? 'en-GB' : 'pt-PT');
+// Pontuação: região certa > só idioma (sem região) > região próxima > outra região
+function voiceScore(v) {
+  const P = VOICE_PREF[targetLang()], { lg, rg } = voiceLang(v);
+  if (lg !== P.lg || NOVELTY.test(v.name)) return -1;
+  let s = rg === P.rg ? 100 : !rg ? 50 : P.near.includes(rg) ? 40 - P.near.indexOf(rg) : 10;
+  if (P.hint.test(v.name)) s += 20;
+  if (v.localService) s += 5; // funciona sem rede (iOS e Android)
+  if (v.default) s += 3;
+  return s;
+}
+let voice = null, voiceExact = false;
 function pickVoice() {
   if (!synth) return null;
-  const vs = synth.getVoices();
-  // Voz no idioma da app (pt-PT ou en-GB)
-  const [lg, rg] = (window.APP_LANG || 'pt-PT').split('-');
-  voice = vs.find(v => new RegExp(`^${lg}[-_]${rg}`, 'i').test(v.lang)) || vs.find(v => new RegExp(`^${lg}`, 'i').test(v.lang)) || null;
+  let best = null, bestS = -1;
+  for (const v of synth.getVoices()) { const s = voiceScore(v); if (s > bestS) { best = v; bestS = s; } }
+  voice = best;
+  voiceExact = !!best && voiceLang(best).rg === VOICE_PREF[targetLang()].rg;
   updateVoiceNote();
   return voice;
 }
-if (synth) { pickVoice(); synth.addEventListener?.('voiceschanged', pickVoice); }
+if (synth) {
+  pickVoice();
+  synth.addEventListener?.('voiceschanged', pickVoice);
+  // Safari iOS nem sempre dispara «voiceschanged»: insistir uns segundos
+  let tries = 0;
+  const retry = () => { if (!synth.getVoices().length && ++tries < 20) setTimeout(retry, 300); else pickVoice(); };
+  if (!synth.getVoices().length) setTimeout(retry, 300);
+}
+// iOS só deixa falar a partir de um toque: «acordar» a voz dentro do clique
+let voicePrimed = false;
+function primeVoice() {
+  if (!synth || voicePrimed || !state.voiceOn) return;
+  voicePrimed = true;
+  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = targetLang(); synth.speak(u); } catch (e) { /* nada */ }
+}
 
 function speak(text) {
   return new Promise(resolve => {
     if (!synth || !state.voiceOn) return resolve();
+    if (!voice) pickVoice();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = voice ? voice.lang : (window.APP_LANG || 'pt-PT');
+    // Com voz: o mesmo código que ela anuncia (o Safari ignora a voz se não bater certo).
+    // Sem lista de vozes (alguns Android): o idioma basta para o sistema escolher.
+    u.lang = voice ? String(voice.lang).replace('_', '-') : targetLang();
     if (voice) u.voice = voice;
     u.rate = state.rate; u.pitch = 0.95;
     let done = false;
@@ -8994,7 +9048,10 @@ function updateVoiceNote() {
   if (!n) return;
   if (!synth) n.textContent = 'Este navegador não tem voz sintetizada: siga o texto no ecrã.';
   else if (!voice) n.textContent = 'Não foi encontrada uma voz em português neste dispositivo: a narração pode soar estrangeira. Pode desligá-la e seguir o texto.';
-  else n.textContent = `Voz: ${voice.name}`;
+  else if (targetLang() === 'en-GB') n.textContent = voiceExact ? `Voice: ${voice.name} (British English)`
+    : `No British English voice on this device, using ${voice.name} (${voice.lang}). You can add an English (UK) voice in the system text-to-speech settings.`;
+  else n.textContent = voiceExact ? `Voz: ${voice.name} (português de Portugal)`
+    : `Não há voz de português de Portugal neste dispositivo; a usar ${voice.name} (${voice.lang}). Pode juntar uma voz «Português (Portugal)» nas definições de texto para voz do sistema.`;
 }
 
 function renderCount() {
@@ -9058,6 +9115,7 @@ function renderPanel() {
     selectCard(b.dataset.id);
   }));
   $('gm-play').addEventListener('click', () => {
+    primeVoice();
     if (state.running) pause();
     else if (state.index > 0) resume();
     else start(state.current ? state.current.id : MEDITATIONS[0].id);
@@ -9093,7 +9151,7 @@ if (typeof prevSwitch === 'function') {
   };
 }
 
-window.GuidedMeditations = { list: MEDITATIONS, start, pause, resume, stop, oghamOfDay, state };
+window.GuidedMeditations = { list: MEDITATIONS, start, pause, resume, stop, oghamOfDay, state, pickVoice };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', renderPanel); else renderPanel();
 })();
 </script>
