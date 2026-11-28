@@ -853,6 +853,8 @@ test('site do Pages (JS junto e minificado) funciona com e sem rede', async () =
   const scripts = await page.evaluate(() => [...document.scripts].map(s => s.getAttribute('src')).filter(Boolean));
   assert.ok(scripts.some(s => s.startsWith('js/app.min.js?v=')), 'falta o bundle');
   assert.ok(!scripts.some(s => /js\/\d\d-/.test(s)), 'ainda há scripts soltos');
+  // CSS com versão no nome: o service worker serve-o logo da cópia guardada
+  assert.match(await page.getAttribute('link[rel=stylesheet][href*="app.css"]', 'href'), /^css\/app\.css\?v=[0-9a-f]{10}$/);
   await checkAllTabs(page);
   await page.evaluate(() => { switchTab('runes'); drawRunes(3); });
   await page.waitForFunction(() => document.getElementById('rune-card').innerText.length > 30);

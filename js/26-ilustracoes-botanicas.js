@@ -974,8 +974,15 @@ const PLATE_BASE = location.protocol === 'file:' ? 'https://inoxllor.github.io/c
 const plateSrc = key => `${PLATE_BASE}img/plantas/${key}.webp`;
 const commonsUrl = file => 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(file.replace(/ /g, '_'));
 
-function plateImg(key, alt, fallbackSvg, cls) {
-  return `<img class="${cls}" src="${plateSrc(key)}" alt="${esc(alt)}" loading="lazy" decoding="async" data-plate="${key}" data-fallback="${esc(fallbackSvg)}">`;
+// O desenho de reserva (sem rede e sem cópia) só é feito se a gravura falhar:
+// «fb» diz qual é (p. ex. «tree:Beith» ou «herb:lavanda:Lavanda»).
+function plateImg(key, alt, fb, cls) {
+  return `<img class="${cls}" src="${plateSrc(key)}" alt="${esc(alt)}" loading="lazy" decoding="async" data-plate="${key}" data-fb="${esc(fb)}">`;
+}
+function fallbackSVG(fb) {
+  const [kind, key, ...rest] = String(fb).split(':');
+  if (kind === 'tree') { const o = DATA().find(x => x.name === key); return o ? render('tree', key, treeLabel(o)) : ''; }
+  return render('herb', key, rest.join(':'));
 }
 
 /* ——— Ampliar a gravura ao tocar ——— */
@@ -1010,7 +1017,7 @@ function decorate() {
     const pk = 'tree-' + o.name, p = PLATES[pk];
     const fig = document.createElement('figure');
     fig.className = 'bot-plate';
-    fig.innerHTML = `<button type="button" class="bot-plate-btn" data-zoom="${pk}" data-title="${esc(tree)}" aria-label="Ampliar a gravura: ${esc(tree)}">${plateImg(pk, `Gravura botânica: ${tree} (${p[0]})`, render('tree', o.name, treeLabel(o)), 'bot-plate-img')}</button>
+    fig.innerHTML = `<button type="button" class="bot-plate-btn" data-zoom="${pk}" data-title="${esc(tree)}" aria-label="Ampliar a gravura: ${esc(tree)}">${plateImg(pk, `Gravura botânica: ${tree} (${p[0]})`, 'tree:' + o.name, 'bot-plate-img')}</button>
       <figcaption><b>${esc(tree)}</b> · <i>${esc(p[0])}</i><span>Gravura de ${esc(p[1].split(',')[0])}, domínio público</span></figcaption>`;
     const head = card.firstElementChild;
     card.insertBefore(fig, head ? head.nextSibling : card.firstChild);
@@ -1022,10 +1029,9 @@ function decorate() {
       box.innerHTML = herbs.map(n => {
         const k = herbKey(n), use = USES[k] || [], hp = HERB_PLATE[k];
         const label = k === 'teixo' ? 'Teixo (todas as partes)' : n;
-        const svg = render('herb', k, 'Desenho: ' + label);
         const art = hp
-          ? `<button type="button" class="bot-use-art" data-zoom="${hp}" data-title="${esc(label)}" aria-label="Ampliar a gravura: ${esc(label)}">${plateImg(hp, `Gravura: ${label}`, svg, 'bot-use-img')}</button>`
-          : `<span class="bot-use-art bot-use-svg theme-glyph">${svg}</span>`;
+          ? `<button type="button" class="bot-use-art" data-zoom="${hp}" data-title="${esc(label)}" aria-label="Ampliar a gravura: ${esc(label)}">${plateImg(hp, `Gravura: ${label}`, `herb:${k}:Desenho: ${label}`, 'bot-use-img')}</button>`
+          : `<span class="bot-use-art bot-use-svg theme-glyph">${render('herb', k, 'Desenho: ' + label)}</span>`;
         const latin = hp ? `<i class="bot-latin">${esc(PLATES[hp][0])}</i>` : '';
         return `<div class="bot-use" data-herb="${k}">${art}<div class="bot-use-txt"><b class="theme-title">${esc(label)}</b> ${latin}
           ${use[0] ? `<p>${esc(use[0])}</p>` : ''}${use[1] ? `<p class="bot-warn${riskOf(k) === 'alto' ? ' bot-warn-high' : ''}" role="note">${riskOf(k) ? `<span class="bot-risk">${riskOf(k) === 'alto' ? 'Risco alto' : 'Cuidado'}</span>` : '⚠ '}${esc(use[1])}</p>` : ''}</div></div>`;
@@ -1050,10 +1056,10 @@ document.addEventListener('click', e => {
 // Sem rede e sem cópia guardada: mostra o desenho em vez da gravura.
 document.addEventListener('error', e => {
   const img = e.target;
-  if (!(img instanceof HTMLImageElement) || !img.dataset.fallback) return;
+  if (!(img instanceof HTMLImageElement) || !(img.dataset.fb || img.dataset.fallback)) return;
   const span = document.createElement('span');
   span.className = 'bot-fallback theme-glyph';
-  span.innerHTML = img.dataset.fallback;
+  span.innerHTML = img.dataset.fb ? fallbackSVG(img.dataset.fb) : img.dataset.fallback;
   img.replaceWith(span);
 }, true);
 
