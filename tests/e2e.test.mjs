@@ -206,6 +206,45 @@ test('ciclo lunar mostra a fase de hoje e o mapa do mês', async () => {
   await ctx.close();
 });
 
+test('Roda do Ano: o próximo festival muda com o dia, mesmo com a app aberta', async () => {
+  const ctx = await browser.newContext({ locale: 'pt-PT', timezoneId: 'Europe/Lisbon' });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.addInitScript(() => { try { localStorage.setItem('druid_onboarded', '1'); } catch { /* nada */ } });
+  await page.clock.setFixedTime(new Date('2026-10-30T12:00:00Z'));
+  await page.goto(base, { waitUntil: 'load' });
+  await page.waitForFunction(() => window.__nextFestId);
+  const wheel = () => page.evaluate(() => ({
+    next: [...document.querySelectorAll('.wheel-node.is-next')].map(g => +g.dataset.fest),
+    sel: currentFestivalId,
+    title: document.getElementById('fest-name-title').textContent,
+    badge: document.getElementById('fest-next-badge').textContent
+  }));
+  let w = await wheel();
+  assert.deepEqual(w.next, [8]);
+  assert.equal(w.sel, 8);
+  assert.match(w.badge, /em 1 dia$/);
+  // A app volta do segundo plano a 28 de novembro: Samhain já passou, vem o Yule
+  await page.clock.setFixedTime(new Date('2026-11-28T22:00:00Z'));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  w = await wheel();
+  assert.deepEqual(w.next, [1]);
+  assert.equal(w.sel, 1);
+  assert.match(w.title, /^Yule/);
+  assert.match(w.badge, /em 23 dias/);
+  assert.match(await page.textContent('#today-feature'), /Yule/);
+  // Escolha manual de outra festa fica; passa o Yule e o destaque vai para o Imbolc do ano seguinte
+  await page.evaluate(() => { switchTab('wheel'); selectFestival(5); });
+  await page.clock.setFixedTime(new Date('2026-12-22T10:00:00Z'));
+  await page.evaluate(() => switchTab('wheel'));
+  w = await wheel();
+  assert.deepEqual(w.next, [2]);
+  assert.equal(w.sel, 5);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('design global: portais, reinos, Hoje e mapa lunar compacto', async () => {
   const { ctx, page, errors } = await open(base);
   // Contador de dias escondido a zero
@@ -272,6 +311,38 @@ test('Saber › Elementos, calendário de Graves, marcas de origem e estados vaz
   // Projeto independente da OBOD
   await page.evaluate(() => switchTab('obod'));
   assert.match(await page.textContent('#tab-obod .indep-note'), /não tem ligação à OBOD/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('estados vazios: GPS, tempo e bússola dizem porquê e dão uma ação', async () => {
+  const { ctx, page, errors } = await open(base);
+  await page.evaluate(() => switchTab('astro'));
+  // Sem localização: nada de «—°C», dois botões (GPS e escolha à mão)
+  assert.equal(await page.isVisible('#weather-temp'), false);
+  assert.deepEqual(await page.$$eval('#weather-actions .es-btn', b => b.map(x => x.textContent)),
+    ['Ativar GPS', 'Escolher cidade ou coordenadas']);
+  assert.equal(await page.textContent('#weather-loc-badge'), 'Escolher lugar');
+  // Escolher as coordenadas à mão (funciona sem rede)
+  await page.click('#weather-actions .es-btn:nth-child(2)');
+  assert.ok(await page.isVisible('#loc-dialog'));
+  await page.fill('#loc-lat', '91');
+  await page.fill('#loc-lon', '0');
+  await page.click('#loc-dialog form:last-of-type button[type=submit]');
+  assert.match(await page.textContent('#loc-status'), /inválidas/);
+  await page.fill('#loc-lat', '41,15');
+  await page.fill('#loc-lon', '-8.61');
+  await page.click('#loc-dialog form:last-of-type button[type=submit]');
+  assert.equal(await page.isVisible('#loc-dialog'), false);
+  assert.equal(await page.evaluate(() => localStorage.getItem('druid_lat')), '41.1500');
+  assert.equal(await page.textContent('#weather-loc-badge'), '41.15° N, 8.61° O');
+  // Bússola num computador: sem sensor, explicação e «Tentar de novo»
+  await page.evaluate(() => switchTab('compass'));
+  assert.equal(await page.isVisible('#heading-deg'), false);
+  await page.evaluate(() => initGeoAndCompass());
+  await page.waitForFunction(() => document.getElementById('heading-cardinal').textContent === 'Sem bússola', null, { timeout: 5000 });
+  assert.match(await page.textContent('#sensor-line'), /não tem bússola/);
+  assert.ok(await page.$('#sensor-line .es-btn'));
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -782,6 +853,8 @@ test('site do Pages (JS junto e minificado) funciona com e sem rede', async () =
   const scripts = await page.evaluate(() => [...document.scripts].map(s => s.getAttribute('src')).filter(Boolean));
   assert.ok(scripts.some(s => s.startsWith('js/app.min.js?v=')), 'falta o bundle');
   assert.ok(!scripts.some(s => /js\/\d\d-/.test(s)), 'ainda há scripts soltos');
+  // CSS com versão no nome: o service worker serve-o logo da cópia guardada
+  assert.match(await page.getAttribute('link[rel=stylesheet][href*="app.css"]', 'href'), /^css\/app\.css\?v=[0-9a-f]{10}$/);
   await checkAllTabs(page);
   await page.evaluate(() => { switchTab('runes'); drawRunes(3); });
   await page.waitForFunction(() => document.getElementById('rune-card').innerText.length > 30);

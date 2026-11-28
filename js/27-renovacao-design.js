@@ -50,10 +50,11 @@ function currentMonth(d = new Date()) {
 /* ——— Gravura (ou desenho, se não houver) de uma árvore ——— */
 function plateHTML(o, cls) {
   const b = bot(), key = 'tree-' + o.name;
-  const svg = b.tree ? b.tree(o.name) : '';
   if (b.plateSrc && b.plates && b.plates[key]) {
-    return `<img class="${cls}" src="${b.plateSrc(key)}" alt="Gravura botânica: ${escH(treeName(o))} (${escH(b.plates[key][0])})" loading="lazy" decoding="async" data-fallback="${escH(svg)}">`;
+    // O desenho de reserva só é feito se a gravura falhar (ver js/26)
+    return `<img class="${cls}" src="${b.plateSrc(key)}" alt="Gravura botânica: ${escH(treeName(o))} (${escH(b.plates[key][0])})" loading="lazy" decoding="async" data-fb="tree:${escH(o.name)}">`;
   }
+  const svg = b.tree ? b.tree(o.name) : '';
   return `<span class="${cls} bot-fallback theme-glyph">${svg}</span>`;
 }
 

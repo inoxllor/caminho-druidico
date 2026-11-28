@@ -2349,8 +2349,29 @@ html.bq-med-on { overflow: hidden; }
 .bq-tb-med { background: var(--btn-primary); border-color: var(--btn-primary); color: var(--btn-primary-text, #fff); }
 .bq-tb-med .ic { color: inherit; }
 
+/* ——— Estados vazios orientados (js/39): explicação + ação direta ——— */
+#weather-temp[hidden], #heading-deg[hidden], #gps-line[hidden] { display: none !important; }
+.es-text { display: block; }
+.es-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+#gps-info .es-actions { justify-content: center; }
+.es-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: .4rem 1rem; border-radius: .6rem; background: var(--bg-inner); border: 1px solid var(--border-color); color: var(--text-title); font-size: .875rem; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer; transition: border-color .15s ease, opacity .15s ease; }
+.es-btn:hover { border-color: var(--border-hover); }
+.es-btn.es-main { background: var(--btn-primary); border-color: var(--btn-primary); color: var(--on-primary); }
+.es-btn.es-main:hover { opacity: .92; }
+.es-btn:focus-visible, .loc-hit:focus-visible, .loc-badge:focus-visible { outline: 2px solid var(--text-accent); outline-offset: 2px; }
+.loc-badge { cursor: pointer; }
+.loc-badge.is-empty { color: var(--text-accent); border-style: dashed; }
+.loc-dialog { display: none; }
+.loc-dialog[open] { display: flex; flex-direction: column; gap: .9rem; }
+.loc-sec { display: flex; flex-direction: column; gap: .5rem; padding-top: .8rem; border-top: 1px solid var(--border-color); }
+.loc-results { display: flex; flex-direction: column; gap: .35rem; }
+.loc-results:empty { display: none; }
+.loc-hit { text-align: left; padding: .6rem .75rem; min-height: 44px; border-radius: .5rem; background: var(--bg-inner); border: 1px solid var(--border-color); color: var(--text-title); font-size: .85rem; cursor: pointer; }
+.loc-hit:hover { border-color: var(--border-hover); }
+#ob-loc-manual { margin-top: .5rem; }
+
 /* ============================================================
-   Fluxo e usabilidade (js/39-fluxo.js)
+   Fluxo e usabilidade (js/40-fluxo.js)
    ============================================================ */
 /* ——— Percurso de 2 minutos no «Hoje» ——— */
 .tm2-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .75rem; padding: .55rem .6rem .55rem .9rem; border: 1px solid color-mix(in srgb, var(--text-accent) 35%, var(--border-color)); border-radius: var(--r-lg); background: color-mix(in srgb, var(--text-accent) 7%, var(--bg-card)); }

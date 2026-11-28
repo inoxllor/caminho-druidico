@@ -126,27 +126,30 @@
         }
         if ($('daily-elem-desc')) $('daily-elem-desc').textContent = dayElem.quality;
 
-        // Sem dados: dizer porquê e o que fazer (não parecer avaria)
+        // Sem dados: dizer porquê e dar uma ação direta (js/39), em vez de traços
         const hasLoc = !!localStorage.getItem('druid_lat');
         const why = (weatherData && weatherData.state) || (hasLoc ? 'loading' : 'noloc');
         const EMPTY = {
-            noloc: ['Sem localização', 'Toque em «Atualizar GPS & Clima» para ver o tempo onde está. O browser vai pedir autorização; o elemento do dia não precisa dela.'],
-            loading: ['A obter o tempo…', 'Se demorar, verifique a ligação à rede.'],
-            denied: ['Localização recusada', 'Para ver o tempo, permita a localização deste site nas definições do browser e toque de novo em «Atualizar GPS & Clima».'],
-            offline: ['Sem rede: tempo indisponível', 'Volte a tentar quando tiver ligação. A Lua, o Sol e o elemento do dia funcionam sem rede.'],
-            error: ['O serviço do tempo não respondeu', 'Tente de novo daqui a pouco em «Atualizar GPS & Clima».']
+            noloc: ['Sem localização', 'Para ver o tempo onde está, ative o GPS ou escolha a cidade à mão. O elemento do dia não precisa de localização.', ['gps', 'manual']],
+            unsupported: ['Sem GPS', 'Este browser não dá a localização. Escolha a cidade ou as coordenadas à mão.', ['manualMain']],
+            loading: ['A obter o tempo…', 'Se demorar, verifique a ligação à rede.', []],
+            denied: ['Localização recusada', 'A localização foi recusada. Pode escolher a cidade à mão ou permitir a localização nas definições do browser.', ['manualMain', 'gpsAgain']],
+            offline: ['Sem rede: tempo indisponível', 'Volte a tentar quando tiver ligação. A Lua, o Sol e o elemento do dia funcionam sem rede.', ['retry']],
+            error: ['O serviço do tempo não respondeu', 'Tente de novo daqui a pouco em «Atualizar GPS & Clima».', ['retry']]
         };
-        let [weatherSummary, weatherAssoc] = EMPTY[why] || EMPTY.noloc;
-        let tempStr = '—°C';
+        let [weatherSummary, weatherAssoc, actions] = EMPTY[why] || EMPTY.noloc;
+        let tempStr = '';
         let wElemKey = dayElem.key;
+        const hasWeather = !!(weatherData && weatherData.current);
 
-        if (weatherData && weatherData.current) {
+        if (hasWeather) {
             const cw = weatherData.current;
             const temp = Math.round(cw.temperature_2m);
             const wind = Math.round(cw.wind_speed_10m || 0);
             const [condLabel, wKey, assocText] = classifyWeather(cw.weather_code, wind, temp);
             wElemKey = wKey;
             tempStr = `${temp}°C`;
+            actions = [];
             weatherSummary = `${condLabel} · Vento ${wind} km/h`;
             weatherAssoc = `Ressonância atmosférica de ${elemNames[wKey]}: ${assocText}`;
             if (weatherData.cachedAt) {
@@ -154,13 +157,27 @@
                 weatherSummary += ` · sem rede, dados das ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
             }
         }
+        const actHTML = typeof emptyActions === 'function' ? emptyActions(actions) : '';
 
-        if ($('weather-temp')) $('weather-temp').textContent = tempStr;
+        if ($('weather-temp')) { $('weather-temp').textContent = tempStr; $('weather-temp').hidden = !hasWeather; }
         if ($('weather-cond')) $('weather-cond').textContent = weatherSummary;
         if ($('weather-elem-assoc')) $('weather-elem-assoc').textContent = weatherAssoc;
+        let actBox = $('weather-actions');
+        if (!actBox && $('weather-elem-assoc')) {
+            actBox = document.createElement('div');
+            actBox.id = 'weather-actions';
+            $('weather-elem-assoc').after(actBox);
+        }
+        if (actBox) actBox.innerHTML = actHTML;
 
-        const locName = localStorage.getItem('druid_loc_label') || 'Sem localização';
-        if ($('weather-loc-badge')) $('weather-loc-badge').textContent = locName;
+        // Lugar: sempre um botão para o mudar (nunca só «Sem localização»)
+        const locName = localStorage.getItem('druid_loc_label');
+        const badge = $('weather-loc-badge');
+        if (badge) {
+            badge.textContent = locName || 'Escolher lugar';
+            badge.title = locName ? 'Mudar o lugar' : 'Escolher cidade ou coordenadas';
+            badge.classList.toggle('is-empty', !locName);
+        }
 
         // Atualizar card no painel "Hoje"
         const todayCard = $('today-element-weather');
@@ -172,9 +189,10 @@
                 <div class="flex-1 min-w-0">
                     <p class="text-sm theme-muted">Elemento do dia &amp; Clima</p>
                     <h3 class="text-base font-semibold theme-info-hl leading-snug">${dayElem.name}${weatherData && weatherData.current ? ` · ${tempStr} · ${weatherSummary.split(' · ')[0]}` : ''}</h3>
-                    <p class="text-xs sm:text-sm theme-muted leading-relaxed mt-1">${weatherAssoc}</p>
+                    <p class="text-xs sm:text-sm theme-muted leading-relaxed mt-1">${hasWeather ? weatherAssoc : `<span class="block font-semibold theme-title">${weatherSummary}</span><span>${weatherAssoc}</span>`}</p>
+                    ${actHTML}
                 </div>
-                <button type="button" onclick="switchTab('astro')" class="btn-sec theme-accent shrink-0">Ciclos</button>
+                ${hasWeather ? `<button type="button" onclick="switchTab('astro')" class="btn-sec theme-accent shrink-0">Ciclos</button>` : ''}
             `;
         }
     }
@@ -209,7 +227,8 @@
         if (askGps) {
             if (!('geolocation' in navigator)) {
                 showToast('Geolocalização não suportada.');
-                fetchLocalWeather(defaultLat, defaultLon);
+                if (localStorage.getItem('druid_lat')) fetchLocalWeather(defaultLat, defaultLon);
+                else renderElementAndWeather({ state: 'unsupported' });
                 return;
             }
 
@@ -252,6 +271,7 @@
                 } catch (e) {}
 
                 localStorage.setItem('druid_loc_label', locLabel);
+                localStorage.setItem('druid_loc_src', 'gps');
                 updateAstronomy();
                 updateAstronomyCharts();
                 fetchLocalWeather(latitude, longitude);
@@ -269,7 +289,12 @@
                 else renderElementAndWeather({ state: 'noloc' });
             }, geoOpts);
         } else if (localStorage.getItem('druid_lat')) {
-            // Só pede o tempo sozinho depois de a pessoa ter escolhido uma localização
+            // Só pede o tempo sozinho depois de a pessoa ter escolhido uma localização.
+            // Enquanto espera: o último tempo guardado ou «A obter o tempo…» (nunca «Sem localização»)
+            try {
+                const c = JSON.parse(localStorage.getItem('druid_weather_cache') || 'null');
+                renderElementAndWeather(c && c.data ? c.data : { state: 'loading' });
+            } catch { renderElementAndWeather({ state: 'loading' }); }
             fetchLocalWeather(defaultLat, defaultLon);
         } else {
             renderElementAndWeather({ state: 'noloc' });

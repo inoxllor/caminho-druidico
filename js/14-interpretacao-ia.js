@@ -71,7 +71,7 @@
     return null;
   }
 
-  window.collectReading = collectReading; // usado pelo atalho «Enviar para o Diário» (js/39)
+  window.collectReading = collectReading; // usado pelo atalho «Enviar para o Diário» (js/40)
 
   // ——— Local heuristic engine ———
   function localInterpret(reading) {
