@@ -370,6 +370,19 @@ test('Prática › Bosque: festas, peças novas, céu, animais, tamanho, vários
   assert.equal(await page.evaluate(() => DruidGrove.n), 12);
   assert.ok(await page.evaluate(() => DruidGrove.state.o.some(o => o[0] === 'clootie')));
   assert.match(await page.textContent('#bq-slot'), /Bosque do rio/);
+  // Bosque animado: desligar pára a animação (poupa bateria)
+  await page.uncheck('#bq-anim');
+  assert.equal(await page.evaluate(() => DruidGrove.wantsAnim()), false);
+  await page.check('#bq-anim');
+  // Meditar a partir da barra do bosque
+  await page.click('#bq-medbtn');
+  assert.ok(await page.isVisible('#bq-med'));
+  await page.keyboard.press('Escape');
+  // O altar do bosque abre o Altar
+  await page.evaluate(() => DruidGrove.showInfo({ thing: 'altar', obj: DruidGrove.state.o.find(o => o[0] === 'altar') }));
+  await page.click('#bq-info [data-act="altar"]');
+  assert.equal(await page.evaluate(() => document.body.dataset.tab), 'altar');
+  await page.evaluate(() => switchTab('bosque'));
   // Meditar junto ao fogo: o avatar abre a meditação com o bosque de fundo
   const av = await page.evaluate(() => DruidGrove.state.o.find(o => o[0] === 'avatar'));
   await page.evaluate(a => { DruidGrove.setTool({ kind: "look" }); const [x, y] = DruidGrove.centre(a[1], a[2]); DruidGrove.act(x, y - 10); }, av);
