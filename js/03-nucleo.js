@@ -496,80 +496,73 @@ function exportTarotPDF() {
 }
 
 // BÚSSOLA ROTATIVA DINÂMICA
+// Duas linhas de estado: o sensor (bússola) e o GPS (lugar), cada uma com
+// explicação e ação direta (js/39) em vez de traços que parecem dados em falta.
 function initGeoAndCompass() {
-    const isFileProtocol = window.location.protocol === 'file:';
-    const gpsInfoEl = document.getElementById('gps-info');
-    
-    if (!('geolocation' in navigator)) {
-        if (gpsInfoEl) gpsInfoEl.textContent = 'Geolocalização não suportada neste navegador.';
-        showToast('Geolocalização não suportada.');
-        return;
-    }
-
-    if (gpsInfoEl) gpsInfoEl.textContent = 'A obter sinal GPS de alta precisão...';
-    showToast('A procurar sinal GPS...');
-
-    const geoOptions = {
-        enableHighAccuracy: true,
-        timeout: 15000,
-        maximumAge: 0
+    const sensorEl = document.getElementById('sensor-line');
+    const gpsEl = document.getElementById('gps-line');
+    const note = (el, text, actions) => {
+        if (!el) return;
+        el.hidden = false;
+        if (typeof showEmptyNote === 'function') showEmptyNote(el, text, actions || []);
+        else el.textContent = text;
     };
+    const labelDeg = document.getElementById('heading-deg');
+    const labelCard = document.getElementById('heading-cardinal');
 
-    navigator.geolocation.getCurrentPosition(async pos => {
-        const { latitude, longitude, accuracy } = pos.coords;
-        
-        // Validação de coordenadas
-        if (typeof latitude !== 'number' || typeof longitude !== 'number' || 
-            isNaN(latitude) || isNaN(longitude) || 
-            latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
-            if (gpsInfoEl) gpsInfoEl.textContent = 'Erro: Coordenadas GPS inválidas.';
-            showToast('Coordenadas GPS inválidas detetadas.');
-            return;
-        }
+    if (!('geolocation' in navigator)) {
+        note(gpsEl, 'Este browser não dá a localização. Para o Sol e a Lua certos, escolha a cidade à mão.', ['manualMain']);
+    } else {
+        note(gpsEl, 'A obter sinal GPS…');
+        navigator.geolocation.getCurrentPosition(async pos => {
+            const { latitude, longitude, accuracy } = pos.coords;
+            if (typeof latitude !== 'number' || typeof longitude !== 'number' ||
+                isNaN(latitude) || isNaN(longitude) ||
+                latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+                note(gpsEl, 'Sem sinal de GPS. Tente de novo perto de uma janela ou escolha a cidade à mão.', ['compassGps', 'manual']);
+                return;
+            }
 
-        // Limpeza de cache anterior de localização e clima
-        localStorage.removeItem('druid_weather_cache');
-        localStorage.setItem('druid_lat', latitude.toFixed(4));
-        localStorage.setItem('druid_lon', longitude.toFixed(4));
+            // Limpeza de cache anterior de localização e clima
+            localStorage.removeItem('druid_weather_cache');
+            localStorage.setItem('druid_lat', latitude.toFixed(4));
+            localStorage.setItem('druid_lon', longitude.toFixed(4));
 
-        // Tentar geocodificação inversa para obter nome do local legível
-        let locLabel = `${Math.abs(latitude).toFixed(2)}° ${latitude >= 0 ? 'N' : 'S'}, ${Math.abs(longitude).toFixed(2)}° ${longitude >= 0 ? 'E' : 'O'}`;
-        try {
-            const revRes = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=10`, {
-                headers: { 'Accept-Language': 'pt' }
-            });
-            if (revRes.ok) {
-                const revData = await revRes.json();
-                if (revData && revData.address) {
-                    const city = revData.address.city || revData.address.town || revData.address.municipality || revData.address.village || revData.address.county;
-                    const country = revData.address.country_code ? revData.address.country_code.toUpperCase() : '';
-                    if (city) {
-                        locLabel = country ? `${city}, ${country}` : city;
+            // Tentar geocodificação inversa para obter nome do local legível
+            let locLabel = `${Math.abs(latitude).toFixed(2)}° ${latitude >= 0 ? 'N' : 'S'}, ${Math.abs(longitude).toFixed(2)}° ${longitude >= 0 ? 'E' : 'O'}`;
+            try {
+                const revRes = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=10`, {
+                    headers: { 'Accept-Language': 'pt' }
+                });
+                if (revRes.ok) {
+                    const revData = await revRes.json();
+                    if (revData && revData.address) {
+                        const city = revData.address.city || revData.address.town || revData.address.municipality || revData.address.village || revData.address.county;
+                        const country = revData.address.country_code ? revData.address.country_code.toUpperCase() : '';
+                        if (city) {
+                            locLabel = country ? `${city}, ${country}` : city;
+                        }
                     }
                 }
+            } catch (err) {
+                console.warn('Geocodificação inversa indisponível:', err);
             }
-        } catch (err) {
-            console.warn('Geocodificação inversa indisponível:', err);
-        }
 
-        localStorage.setItem('druid_loc_label', locLabel);
-        if (gpsInfoEl) gpsInfoEl.textContent = `GPS ativo (${locLabel}, precisão ~${Math.round(accuracy)}m)`;
-        showToast(`GPS sincronizado com sucesso (${locLabel})!`);
+            localStorage.setItem('druid_loc_label', locLabel);
+            localStorage.setItem('druid_loc_src', 'gps');
+            note(gpsEl, `GPS ativo (${locLabel}, precisão ~${Math.round(accuracy)}m)`);
+            showToast(`GPS sincronizado com sucesso (${locLabel})!`);
 
-        updateAstronomy();
-        if (typeof refreshWeatherAndElement === 'function') {
-            refreshWeatherAndElement(false);
-        }
-    }, err => {
-        console.warn('Erro de GPS:', err);
-        let errorMsg = 'Não foi possível obter a posição GPS.';
-        if (err.code === 1) errorMsg = 'Permissão de GPS recusada.';
-        else if (err.code === 2) errorMsg = 'Sinal GPS indisponível (timeout de 15s).';
-        else if (err.code === 3) errorMsg = 'Tempo limite esgotado ao procurar GPS.';
-        
-        if (gpsInfoEl) gpsInfoEl.textContent = isFileProtocol ? 'Modo local (file://): Bússola interativa ativa.' : errorMsg;
-        showToast(errorMsg);
-    }, geoOptions);
+            updateAstronomy();
+            if (typeof refreshWeatherAndElement === 'function') {
+                refreshWeatherAndElement(false);
+            }
+        }, err => {
+            console.warn('Erro de GPS:', err);
+            if (err && err.code === 1) note(gpsEl, 'O GPS foi recusado. A bússola funciona na mesma; para o Sol e a Lua certos, escolha a cidade à mão.', ['manualMain']);
+            else note(gpsEl, 'Sem sinal de GPS. Tente de novo perto de uma janela ou escolha a cidade à mão.', ['compassGps', 'manual']);
+        }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    }
 
     const getCardinal = (deg) => {
         const arr = ['Norte', 'Nordeste', 'Leste', 'Sudeste', 'Sul', 'Sudoeste', 'Oeste', 'Noroeste'];
@@ -578,43 +571,51 @@ function initGeoAndCompass() {
 
     // Sem eventos do sensor em 3 s: dizer que o aparelho não tem bússola (não parecer avaria)
     let gotHeading = false;
-    const labelWait = document.getElementById('heading-cardinal');
-    if (labelWait) labelWait.textContent = 'À espera do sensor…';
+    if (labelDeg) labelDeg.hidden = true;
+    if (labelCard) labelCard.textContent = 'À espera do sensor…';
+    note(sensorEl, 'À espera do sensor…');
     setTimeout(() => {
         if (gotHeading) return;
-        if (labelWait) labelWait.textContent = 'Sem bússola';
-        if (gpsInfoEl) gpsInfoEl.textContent = 'Este aparelho não tem bússola (é normal num computador). Use os quatro quadrantes abaixo: o Norte é a Terra, o Este o Ar, o Sul o Fogo e o Oeste a Água.';
+        gotHeading = true;
+        if (labelCard) labelCard.textContent = 'Sem bússola';
+        note(sensorEl, 'Este aparelho não tem bússola (é normal num computador). Use os quatro quadrantes abaixo: o Norte é a Terra, o Este o Ar, o Sul o Fogo e o Oeste a Água.', ['compass']);
     }, 3000);
 
+    let announced = false;
     const handleOrientation = (e) => {
         if (e.alpha == null && e.webkitCompassHeading == null) return;
         gotHeading = true;
+        if (!announced) { announced = true; note(sensorEl, 'Bússola ativa. Segure o aparelho na horizontal, longe de metais.'); }
         const heading = e.webkitCompassHeading || (360 - (e.alpha || 0));
         const deg = Math.round(heading % 360);
-        
+
         const dial = document.getElementById('compass-dial');
         if (dial) dial.style.transform = `rotate(${-deg}deg)`;
 
-        const labelDeg = document.getElementById('heading-deg');
-        const labelCard = document.getElementById('heading-cardinal');
-        if (labelDeg) labelDeg.textContent = `${deg}°`;
+        if (labelDeg) { labelDeg.hidden = false; labelDeg.textContent = `${deg}°`; }
         if (labelCard) labelCard.textContent = getCardinal(deg);
     };
 
+    const refused = () => {
+        gotHeading = true;
+        if (labelCard) labelCard.textContent = 'Sensores recusados';
+        note(sensorEl, 'Recusou o acesso ao movimento. Para usar a bússola, feche o separador, volte a abrir o site e toque em «Permitir».', ['compass']);
+    };
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
         DeviceOrientationEvent.requestPermission().then(res => {
             if (res === 'granted') window.addEventListener('deviceorientation', handleOrientation);
-            else { gotHeading = true; if (labelWait) labelWait.textContent = 'Sensores recusados'; if (gpsInfoEl) gpsInfoEl.textContent = 'Recusou o acesso aos sensores. Para usar a bússola, feche e volte a abrir o site e permita o acesso ao movimento.'; }
-        }).catch(() => {
-            gotHeading = true;
-            if (labelWait) labelWait.textContent = 'Sensores recusados';
-            showToast('Permissão de sensores recusada.');
-        });
+            else refused();
+        }).catch(refused);
     } else {
         window.addEventListener('deviceorientationabsolute', handleOrientation);
         window.addEventListener('deviceorientation', handleOrientation);
-        showToast(isFileProtocol ? 'Modo de simulação local ativo na bússola.' : 'A ligar a bússola…');
     }
+    // Voltar a tocar no botão não junta ouvintes repetidos
+    if (window.__compassHandler) {
+        window.removeEventListener('deviceorientation', window.__compassHandler);
+        window.removeEventListener('deviceorientationabsolute', window.__compassHandler);
+    }
+    window.__compassHandler = handleOrientation;
 }
 
 function toggleAltarElement(elemKey) {
