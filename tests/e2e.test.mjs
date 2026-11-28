@@ -13,7 +13,7 @@ import { createStaticServer } from '../tools/serve.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = new URL('..', import.meta.url).pathname;
 const TABS = ['today', 'oracle', 'runes', 'tarot', 'astro', 'wheel', 'treewheel', 'compass', 'altar', 'ritual', 'grove',
-  'journal', 'grounding', 'ancestors', 'herbal', 'runelore', 'library', 'obod', 'triads', 'orgs', 'about'];
+  'journal', 'grounding', 'bosque', 'ancestors', 'herbal', 'runelore', 'library', 'obod', 'triads', 'orgs', 'about'];
 // Erros de rede de serviços externos (fontes, meteorologia, mapas) não contam:
 // o ambiente de testes pode não ter acesso à internet.
 const EXTERNAL = /Failed to load resource|net::ERR_|fonts\.g|open-meteo|nominatim|qrserver|cdnjs/i;
@@ -216,7 +216,7 @@ test('design global: portais, reinos, Hoje e mapa lunar compacto', async () => {
   assert.deepEqual(await page.$$eval('.bottom-nav .bot-nav-item', els => els.map(e => e.dataset.realm)), dests);
   assert.equal(await page.$('#bot-nav-more'), null);
   // Os nomes antigos (portal-*) abrem a primeira secção do destino
-  for (const [r, first, n] of [['oraculos', 'oracle', 3], ['ciclos', 'astro', 3], ['pratica', 'journal', 3], ['saber', 'herbal', 4]]) {
+  for (const [r, first, n] of [['oraculos', 'oracle', 3], ['ciclos', 'astro', 3], ['pratica', 'journal', 4], ['saber', 'herbal', 4]]) {
     await page.evaluate(id => switchTab(id), 'portal-' + r);
     assert.equal(await page.evaluate(() => document.body.dataset.tab), first);
     assert.equal(await page.evaluate(() => document.body.dataset.realm), r);
@@ -272,6 +272,43 @@ test('Saber › Elementos, calendário de Graves, marcas de origem e estados vaz
   // Projeto independente da OBOD
   await page.evaluate(() => switchTab('obod'));
   assert.match(await page.textContent('#tab-obod .indep-note'), /não tem ligação à OBOD/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('Prática › Bosque: pôr árvores, ver a ficha, guardar e respeitar a Roda', async () => {
+  const { ctx, page, errors } = await open(base);
+  await page.evaluate(() => switchTab('bosque'));
+  assert.equal(await page.evaluate(() => document.body.dataset.realm), 'pratica');
+  assert.ok(await page.$('#bq-canvas'));
+  // As árvores chegam com a Roda: Beith a 24 dez, Ailm no solstício de inverno
+  assert.deepEqual(await page.evaluate(() => [DruidGrove.arrival('Beith', new Date(2027, 0, 5)).getDate(), DruidGrove.arrival('Ailm', new Date(2027, 0, 5)).getMonth()]), [24, 11]);
+  assert.deepEqual(await page.evaluate(() => [DruidGrove.seasonOf(new Date(2026, 10, 2)), DruidGrove.seasonOf(new Date(2026, 1, 2)), DruidGrove.seasonOf(new Date(2026, 4, 2)), DruidGrove.seasonOf(new Date(2026, 7, 2))]),
+    ['winter', 'spring', 'summer', 'autumn']);
+  // Pôr um carvalho (liberto) numa casa livre, ver a sua ficha e guardar
+  await page.check('#bq-free');
+  await page.evaluate(() => { DruidGrove.setTool({ kind: 'tree', id: 'Duir' }); const [x, y] = DruidGrove.centre(8, 8); DruidGrove.act(x, y); });
+  assert.ok(await page.evaluate(() => DruidGrove.state.o.some(o => o[0] === 'Duir' && o[1] === 8 && o[2] === 8)));
+  await page.evaluate(() => { DruidGrove.setTool({ kind: 'look' }); const [x, y] = DruidGrove.centre(8, 8); DruidGrove.act(x, y - 4); });
+  assert.match(await page.textContent('#bq-info'), /Carvalho/);
+  assert.ok(JSON.parse(await page.evaluate(() => localStorage.getItem('druid_bosque'))).o.some(o => o[0] === 'Duir'));
+  // Relevo: a mesma semente dá o mesmo terreno, fica guardado e a água fica no fundo
+  const [h1, h2] = await page.evaluate(() => { DruidGrove.relief(12345); const a = DruidGrove.state.h; DruidGrove.relief(999); DruidGrove.relief(12345); return [a, DruidGrove.state.h]; });
+  assert.equal(h1, h2);
+  assert.match(h1, /^[0-3]{81}$/);
+  assert.equal(await page.evaluate(() => DruidGrove.hAt(7, 1)), 0);
+  // Avatares: 45 personagens, 15 por grau; só há um no bosque; personalizar muda o retrato
+  assert.equal(await page.evaluate(() => DruidGrove.AVATARS.length), 45);
+  assert.deepEqual(await page.evaluate(() => ['bard', 'ovate', 'druid'].map(g => DruidGrove.AVATARS.filter(a => a.grade === g).length)), [15, 15, 15]);
+  await page.evaluate(() => DruidGrove.chooseAvatar(DruidGrove.AVATARS.find(a => a.name === 'Myrddin').i));
+  assert.match(await page.textContent('#bq-info'), /Myrddin/);
+  await page.click('#bq-info [data-act="custom"]');
+  await page.click('#bq-custom [data-k="item"][data-v="harp"]');
+  assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('druid_bosque'))).avCustom.item, 'harp');
+  assert.equal(await page.evaluate(() => DruidGrove.state.o.filter(o => o[0] === 'avatar').length), 1);
+  // Só o junco cresce na água
+  await page.evaluate(() => { DruidGrove.setTool({ kind: 'tree', id: 'Beith' }); const [x, y] = DruidGrove.centre(7, 1); DruidGrove.act(x, y); });
+  assert.ok(!(await page.evaluate(() => DruidGrove.state.o.some(o => o[0] === 'Beith' && o[1] === 7 && o[2] === 1))));
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -424,7 +461,7 @@ test('constelações e antepassados: aviso, círculo, tiragem e ritual no diári
   await page.mouse.move(box.x + 60, box.y + 40, { steps: 6 }); await page.mouse.up();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('druid_ancestors')));
   assert.equal(saved.people.length, 2);
-  assert.ok(saved.people.find(p => p.name === 'Rosa' && p.dead && /atrás/.test(p.note)));
+  assert.ok(saved.people.find(p => p.name === 'Rosa' && p.dead && /atrás/.test(p.note)), 'pessoas guardadas: ' + JSON.stringify(saved.people));
   await page.evaluate(() => ancLayout('tree'));
   // Fica guardado depois de recarregar
   await page.reload({ waitUntil: 'load' });

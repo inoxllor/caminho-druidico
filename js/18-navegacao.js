@@ -13,7 +13,7 @@
     { key: 'hoje', label: 'Hoje', icon: 'today', tabs: [['today', 'Hoje']] },
     { key: 'oraculos', label: 'Oráculos', icon: 'oracles', tabs: [['oracle', 'Ogham'], ['runes', 'Runas'], ['tarot', 'Tarot']] },
     { key: 'ciclos', label: 'Ciclos', icon: 'astro', tabs: [['astro', 'Lua & Sol'], ['wheel', 'Roda do Ano'], ['treewheel', 'Árvores']] },
-    { key: 'pratica', label: 'Prática', icon: 'journal', tabs: [['journal', 'Diário'], ['ritual', 'Rituais'], ['grounding', 'Meditação']] },
+    { key: 'pratica', label: 'Prática', icon: 'journal', tabs: [['journal', 'Diário'], ['ritual', 'Rituais'], ['grounding', 'Meditação'], ['bosque', 'Bosque']] },
     { key: 'saber', label: 'Saber', icon: 'library', tabs: [['herbal', 'Plantas'], ['elements', 'Elementos'], ['triads', 'Tríades'], ['library', 'Biblioteca']] }
   ];
   // Segunda linha: secções que pertencem a outra (a primeira é a própria)
@@ -26,7 +26,7 @@
   const NAMES = {
     today: 'Hoje', oracle: 'Ogham', runes: 'Runas', runelore: 'Runas: guia & treino', tarot: 'Tarot nórdico',
     astro: 'Lua & Sol', wheel: 'Roda do Ano', treewheel: 'Roda das árvores',
-    journal: 'Diário', ritual: 'Liturgia & rituais', altar: 'Altar', compass: 'Bússola', ancestors: 'Constelações & antepassados', grounding: 'Meditação & som',
+    journal: 'Diário', ritual: 'Liturgia & rituais', altar: 'Altar', compass: 'Bússola', ancestors: 'Constelações & antepassados', grounding: 'Meditação & som', bosque: 'Bosque sagrado',
     herbal: 'Árvores & ervas', elements: 'Elementos', triads: 'Tríades', library: 'Biblioteca', obod: 'Graus OBOD', orgs: 'Organizações', grove: 'Grove local',
     about: 'Sobre & apoio'
   };
