@@ -109,22 +109,22 @@
     avatar: { name: L('O meu avatar', 'My avatar'), desc: '' }
   };
 
-  /* ——— Avatares: 50 personagens, bardos (azul), ovates (verde) e druidas (branco), como nos graus da OBOD ——— */
+  /* ——— Avatares: 45 personagens (15 por grau), bardos (azul), ovates (verde) e druidas (branco), como nos graus da OBOD ——— */
   const GRADES = {
     bard: { name: L('Bardo', 'Bard'), robe: '#2f5fa8', trim: '#d9b44a', desc: L('Guardião da palavra, da música e da memória do povo.', 'Keeper of the word, of music and of the memory of the people.') },
     ovate: { name: L('Ovate', 'Ovate'), robe: '#3f7d3a', trim: '#c9b26a', desc: L('Conhece as ervas, a cura e os sinais do tempo; fala com os antepassados.', 'Knows the herbs, healing and the signs of time; speaks with the ancestors.') },
     druid: { name: L('Druida', 'Druid'), robe: '#ecebe4', trim: '#d9a92a', desc: L('Conselheiro, juiz e guardião do ritual e da sabedoria.', 'Counsellor, judge and keeper of ritual and wisdom.') }
   };
   const AV_NAMES = ['Taliesin', 'Amergin', 'Aine', 'Brigid', 'Cian', 'Deirdre', 'Eithne', 'Fionn', 'Gráinne', 'Niamh', 'Oisín', 'Ciarán', 'Dara', 'Emer', 'Fiachra', 'Bran', 'Cerys',
-    'Rhiannon', 'Gwion', 'Morgan', 'Elen', 'Nia', 'Owain', 'Rhys', 'Siân', 'Tegan', 'Ailbhe', 'Bláthnaid', 'Caoimhe', 'Clodagh', 'Éabha', 'Fiadh', 'Muirne', 'Orla',
-    'Saoirse', 'Aodhán', 'Bréanainn', 'Colm', 'Donncha', 'Énna', 'Feargal', 'Lorcan', 'Ruairí', 'Tadhg', 'Conall', 'Seren', 'Iolo', 'Myrddin', 'Cathbad', 'Mug Ruith'];
+    'Rhiannon', 'Gwion', 'Morgan', 'Elen', 'Nia', 'Owain', 'Rhys', 'Siân', 'Bláthnaid', 'Caoimhe', 'Clodagh', 'Muirne', 'Orla',
+    'Saoirse', 'Aodhán', 'Bréanainn', 'Colm', 'Énna', 'Feargal', 'Lorcan', 'Ruairí', 'Tadhg', 'Conall', 'Seren', 'Iolo', 'Myrddin', 'Cathbad', 'Mug Ruith'];
   const SKIN = ['#f4d6c0', '#e8b896', '#c98e66', '#9a6440', '#6b4128'];
   const HAIR = ['#2a1c14', '#5a3820', '#9a5a2a', '#c8a050', '#b8402a', '#d9d4cc'];
   const STYLES = ['short', 'long', 'braid', 'hood', 'bald', 'curly'];
   const ITEMS = { bard: ['harp', 'harp', 'book', 'horn'], ovate: ['herbs', 'raven', 'lantern', 'cauldron'], druid: ['staff', 'sickle', 'staff', 'mistletoe'] };
   const CROWNS = { bard: 'flowers', ovate: 'ivy', druid: 'oak' };
   const AVATARS = AV_NAMES.map((name, i) => {
-    const grade = i < 17 ? 'bard' : i < 34 ? 'ovate' : 'druid', r = rng(i * 97 + 31), k = i % 17;
+    const grade = i < 15 ? 'bard' : i < 30 ? 'ovate' : 'druid', r = rng(i * 97 + 31), k = i % 15;
     const elder = grade === 'druid' ? r() < .6 : r() < .25;
     const style = STYLES[Math.floor(r() * STYLES.length)];
     // Os nomes de lenda têm o seu atributo: Taliesin e Amergin com harpa, Myrddin com cajado, Cathbad com foice
@@ -181,7 +181,7 @@
   }
 
   /* ——— Estado guardado ——— */
-  const S = { g: '.'.repeat(N * N).replace(/\./g, 'g'), h: '1'.repeat(N * N), seed: 0, o: [], avatar: 0, rot: 0, season: 'auto', light: 'auto', free: false, seen: [] };
+  const S = { g: '.'.repeat(N * N).replace(/\./g, 'g'), h: '1'.repeat(N * N), seed: 0, o: [], avatar: 0, avCustom: {}, rot: 0, season: 'auto', light: 'auto', free: false, seen: [] };
   let undo = [];
   function load() {
     try {
@@ -191,7 +191,7 @@
       if (typeof d.g === 'string' && d.g.length === N * N) S.g = d.g;
       if (typeof d.h === 'string' && /^[0-3]{81}$/.test(d.h)) { S.h = d.h; S.seed = d.seed | 0; } 
       if (Array.isArray(d.o)) S.o = d.o.filter(o => Array.isArray(o) && o.length === 3 && (TREES[o[0]] || THINGS[o[0]]));
-      ['rot', 'season', 'light', 'free', 'seen', 'avatar'].forEach(k => { if (d[k] !== undefined) S[k] = d[k]; });
+      ['rot', 'season', 'light', 'free', 'seen', 'avatar', 'avCustom'].forEach(k => { if (d[k] !== undefined) S[k] = d[k]; });
       S.rot = ((S.rot | 0) % 4 + 4) % 4;
       if (!Array.isArray(S.seen)) S.seen = [];
       if (!(typeof d.h === 'string' && /^[0-3]{81}$/.test(d.h))) relief((Math.random() * 1e9) | 0); // bosques de antes do relevo
@@ -621,17 +621,28 @@
     ctx.restore();
     return [x - 14 * k, y - 52 * k, x + 18 * k, y + 5 * k];
   }
-  const avatarOf = () => AVATARS[Math.max(0, Math.min(AVATARS.length - 1, S.avatar | 0))];
-  const avatarCache = {};
-  function avatarImg(i) {
-    if (avatarCache[i]) return avatarCache[i];
+  const avatarBase = () => AVATARS[Math.max(0, Math.min(AVATARS.length - 1, S.avatar | 0))];
+  /** O avatar escolhido, com o que a pessoa personalizou por cima. */
+  const avatarOf = () => ({ ...avatarBase(), ...(S.avCustom || {}) });
+  function avatarImgCur() {
+    const a = avatarOf(), key = 'c:' + JSON.stringify(a);
+    if (avatarCache[key]) return avatarCache[key];
     const c = document.createElement('canvas'); c.width = 132; c.height = 150;
-    const g = c.getContext('2d'), a = AVATARS[i];
+    paintPortrait(c.getContext('2d'), a);
+    return (avatarCache[key] = c.toDataURL());
+  }
+  function paintPortrait(g, a) {
     const bg = g.createRadialGradient(66, 70, 10, 66, 80, 90);
     bg.addColorStop(0, shade(GRADES[a.grade].robe, .62)); bg.addColorStop(1, shade(GRADES[a.grade].robe, .3));
     g.fillStyle = bg; g.fillRect(0, 0, 132, 150);
     g.fillStyle = 'rgba(0,0,0,.08)'; g.beginPath(); g.ellipse(66, 136, 46, 12, 0, 0, Math.PI * 2); g.fill();
     drawPerson(g, 60, 136, a, 2.45);
+  }
+  const avatarCache = {};
+  function avatarImg(i) {
+    if (avatarCache[i]) return avatarCache[i];
+    const c = document.createElement('canvas'); c.width = 132; c.height = 150;
+    paintPortrait(c.getContext('2d'), AVATARS[i]);
     return (avatarCache[i] = c.toDataURL());
   }
 
@@ -707,7 +718,7 @@
   const GROUPS = [['trees', L('Árvores', 'Trees')], ['stones', L('Avatar & pedras', 'Avatar & stones')], ['ground', L('Chão', 'Ground')]];
   [
     ['Ver', 'Look'], ['Apagar', 'Erase'], ['Desfazer', 'Undo'], ['Rodar', 'Rotate'], ['Aproximar', 'Zoom in'], ['Afastar', 'Zoom out'],
-    ['Guardar imagem', 'Save image'], ['Escolher avatar', 'Choose avatar'], ['50 personagens', '50 characters'], ['Escolha o seu avatar', 'Choose your avatar'], ['Mudar de avatar', 'Change avatar'], ['O seu avatar', 'Your avatar'], ['Leva', 'Carries'], ['Bardos de azul, ovates de verde e druidas de branco, como nos três graus.', 'Bards in blue, ovates in green and druids in white, as in the three grades.'], ['Fechar', 'Close'], ['Novo relevo', 'New terrain'], ['O terreno não sobe nem desce mais aqui.', 'The ground cannot go higher or lower here.'], ['Aqui o chão tem de ficar plano.', 'The ground has to stay flat here.'], ['Estação', 'Season'], ['Luz', 'Light'], ['Pela Roda do Ano', 'By the Wheel of the Year'], ['Pela hora', 'By the time of day'],
+    ['Guardar imagem', 'Save image'], ['Escolher avatar', 'Choose avatar'], ['45 personagens', '45 characters'], ['Personalizar', 'Customise'], ['Grau', 'Grade'], ['Pele', 'Skin'], ['Cabelo', 'Hair'], ['Penteado', 'Hairstyle'], ['Barba', 'Beard'], ['Coroa', 'Crown'], ['Objeto', 'Object'], ['Repor como era', 'Reset'], ['Bardos de azul, ovates de verde e druidas de branco, como nos três graus. Depois pode personalizar.', 'Bards in blue, ovates in green and druids in white, as in the three grades. You can customise it afterwards.'], ['Escolha o seu avatar', 'Choose your avatar'], ['Mudar de avatar', 'Change avatar'], ['O seu avatar', 'Your avatar'], ['Leva', 'Carries'], ['Bardos de azul, ovates de verde e druidas de branco, como nos três graus.', 'Bards in blue, ovates in green and druids in white, as in the three grades.'], ['Fechar', 'Close'], ['Novo relevo', 'New terrain'], ['O terreno não sobe nem desce mais aqui.', 'The ground cannot go higher or lower here.'], ['Aqui o chão tem de ficar plano.', 'The ground has to stay flat here.'], ['Estação', 'Season'], ['Luz', 'Light'], ['Pela Roda do Ano', 'By the Wheel of the Year'], ['Pela hora', 'By the time of day'],
     ['Todas as árvores', 'All trees'], ['Recomeçar o bosque', 'Start the grove again'], ['Tem a certeza? Tocar outra vez para apagar tudo', 'Are you sure? Tap again to clear everything'],
     ['Abrir a ficha', 'Open the card'], ['Ver na Roda das árvores', 'See on the Tree wheel'], ['Lua arbórea atual', 'Current tree moon'],
     ['Ainda não chegou', 'Not here yet'], ['Ferramenta', 'Tool'], ['Tirar do bosque', 'Remove from the grove'],
@@ -869,10 +880,10 @@
     } else if (group === 'stones') {
       const av = avatarOf();
       html = `<button type="button" class="bq-item bq-item-av" role="radio" aria-checked="${sel('thing', 'avatar')}" data-kind="thing" data-id="avatar">
-          <img src="${avatarImg(av.i)}" alt="" width="60" height="60"><span class="bq-name">${esc(av.name)}</span><span class="bq-sub">${esc(tr(GRADES[av.grade].name))}</span></button>` +
+          <img src="${avatarImgCur()}" alt="" width="60" height="60"><span class="bq-name">${esc(av.name)}</span><span class="bq-sub">${esc(tr(GRADES[av.grade].name))}</span></button>` +
         Object.entries(THINGS).filter(([id]) => id !== 'avatar').map(([id, th]) => `<button type="button" class="bq-item" role="radio" aria-checked="${sel('thing', id)}" data-kind="thing" data-id="${id}">
           <img src="${iconFor('thing', id)}" alt="" width="60" height="60"><span class="bq-name">${esc(th.name)}</span></button>`).join('') +
-        `<button type="button" class="bq-item bq-item-pick" data-pick-avatar><span class="bq-pick-ic" aria-hidden="true">${ico('ancestors')}</span><span class="bq-name">Escolher avatar</span><span class="bq-sub">50 personagens</span></button>`;
+        `<button type="button" class="bq-item bq-item-pick" data-pick-avatar><span class="bq-pick-ic" aria-hidden="true">${ico('ancestors')}</span><span class="bq-name">Escolher avatar</span><span class="bq-sub">45 personagens</span></button>`;
     } else {
       html = Object.entries(GROUNDS).map(([id, th]) => `<button type="button" class="bq-item" role="radio" aria-checked="${sel('ground', id)}" data-kind="ground" data-id="${id}">
           <img src="${iconFor('ground', id)}" alt="" width="60" height="60"><span class="bq-name">${esc(th.name)}</span></button>`).join('');
@@ -922,15 +933,17 @@
     } else if (sel.thing === 'avatar') {
       const a = avatarOf(), G = GRADES[a.grade];
       box.innerHTML = `<article class="bq-card-tree theme-inner border rounded-xl">
-        <img src="${avatarImg(a.i)}" alt="" width="66" height="75" class="bq-av-portrait">
+        <img src="${avatarImgCur()}" alt="" width="66" height="75" class="bq-av-portrait" id="bq-av-cur">
         <div>
           <p class="eyebrow">${esc(tr(G.name))}</p>
           <h3 class="font-cinzel text-lg font-bold theme-title">${esc(a.name)}</h3>
-          <p class="text-sm theme-muted">${esc(tr(G.desc))} ${esc(tr('Leva'))} ${esc(tr(ITEM_NAMES[a.item]))}.</p>
-          <div class="bq-actions"><button type="button" class="btn-sec theme-title" data-act="avatar">Mudar de avatar</button>
+          <p class="text-sm theme-muted" id="bq-av-desc">${esc(tr(G.desc))} ${esc(tr('Leva'))} ${esc(tr(ITEM_NAMES[a.item]))}.</p>
+          <div class="bq-actions"><button type="button" class="btn-sec theme-title" data-act="custom" aria-expanded="false">Personalizar</button>
+          <button type="button" class="btn-link" data-act="avatar">Mudar de avatar</button>
           ${sel.obj ? `<button type="button" class="btn-link bq-remove" data-act="remove">Tirar do bosque</button>` : ''}</div>
         </div>
-      </article>`;
+      </article>
+      <div id="bq-custom" class="bq-custom theme-inner border rounded-xl" hidden></div>`;
     } else {
       const th = THINGS[sel.thing];
       box.innerHTML = `<article class="bq-card-tree theme-inner border rounded-xl">
@@ -946,6 +959,7 @@
       const a = b.dataset.act;
       if (a === 'card' && typeof window.openTreeInGuide === 'function') window.openTreeInGuide(sel.tree);
       if (a === 'avatar') openAvatars();
+      if (a === 'custom') { const c = $('bq-custom'); c.hidden = !c.hidden; b.setAttribute('aria-expanded', String(!c.hidden)); if (!c.hidden) renderCustom(); }
       if (a === 'wheel' && typeof window.openTreeMonth === 'function') window.openTreeMonth(sel.tree);
       if (a === 'remove' && sel.obj) { snapshot(); S.o = S.o.filter(o => o !== sel.obj); selected = null; save(); showInfo(null); draw(); }
     }));
@@ -958,7 +972,42 @@
     clearTimeout(msgT); msgT = setTimeout(() => { m.textContent = ''; }, 4000);
   }
 
-  /* ——— Galeria dos 50 avatares ——— */
+  /* ——— Personalizar o avatar ——— */
+  const STYLE_NAMES = { short: L('Curto', 'Short'), long: L('Comprido', 'Long'), braid: L('Trança', 'Braid'), curly: L('Encaracolado', 'Curly'), hood: L('Capuz', 'Hood'), bald: L('Careca', 'Bald') };
+  const CROWN_NAMES = { none: L('Nenhuma', 'None'), flowers: L('Flores', 'Flowers'), ivy: L('Hera', 'Ivy'), oak: L('Carvalho', 'Oak') };
+  const HAIR_ALL = [...HAIR.slice(0, 5), '#a8a29a', '#d9d4cc'];
+  function renderCustom() {
+    const box = $('bq-custom');
+    if (!box) return;
+    const a = avatarOf();
+    const sw = (k, list) => list.map(c => `<button type="button" class="bq-sw" style="--c:${c}" data-k="${k}" data-v="${c}" aria-pressed="${a[k] === c}" aria-label="${c}"></button>`).join('');
+    const chips = (k, obj, cur) => Object.entries(obj).map(([v, l]) => `<button type="button" class="bq-chip" data-k="${k}" data-v="${v}" aria-pressed="${cur === v}">${esc(tr(l))}</button>`).join('');
+    box.innerHTML = `
+      <div class="bq-crow"><span>Grau</span><div>${chips('grade', Object.fromEntries(Object.entries(GRADES).map(([k, g]) => [k, g.name])), a.grade)}</div></div>
+      <div class="bq-crow"><span>Pele</span><div>${sw('skin', SKIN)}</div></div>
+      <div class="bq-crow"><span>Cabelo</span><div>${sw('hair', HAIR_ALL)}</div></div>
+      <div class="bq-crow"><span>Penteado</span><div>${chips('style', STYLE_NAMES, a.style)}</div></div>
+      <div class="bq-crow"><span>Barba</span><div>${chips('beard', { no: L('Sem barba', 'No beard'), yes: L('Com barba', 'Beard') }, a.beard ? 'yes' : 'no')}</div></div>
+      <div class="bq-crow"><span>Coroa</span><div>${chips('crown', CROWN_NAMES, a.crown || 'none')}</div></div>
+      <div class="bq-crow"><span>Objeto</span><div>${chips('item', ITEM_NAMES, a.item)}</div></div>
+      <button type="button" class="btn-link" data-k="reset">Repor como era</button>`;
+    box.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => {
+      const k = b.dataset.k, v = b.dataset.v;
+      if (k === 'reset') S.avCustom = {};
+      else {
+        S.avCustom = { ...(S.avCustom || {}) };
+        S.avCustom[k] = k === 'beard' ? v === 'yes' : k === 'crown' ? (v === 'none' ? null : v) : v;
+      }
+      save(); renderCustom();
+      const img = $('bq-av-cur'); if (img) img.src = avatarImgCur();
+      const cur = avatarOf(), dsc = $('bq-av-desc');
+      if (dsc) dsc.textContent = `${tr(GRADES[cur.grade].desc)} ${tr('Leva')} ${tr(ITEM_NAMES[cur.item])}.`;
+      const eb = dsc && dsc.parentElement.querySelector('.eyebrow'); if (eb) eb.textContent = tr(GRADES[cur.grade].name);
+      renderItems(); draw();
+    }));
+  }
+
+  /* ——— Galeria dos 45 avatares ——— */
   let avFilter = 'all';
   function openAvatars() {
     let d = $('bq-av-dialog');
@@ -969,7 +1018,7 @@
           <h2 id="bq-av-title" class="font-cinzel text-xl font-bold theme-title">Escolha o seu avatar</h2>
           <button type="button" class="sd-close" aria-label="Fechar" data-close>${ico('close')}</button>
         </div>
-        <p class="text-sm theme-muted">Bardos de azul, ovates de verde e druidas de branco, como nos três graus.</p>
+        <p class="text-sm theme-muted">Bardos de azul, ovates de verde e druidas de branco, como nos três graus. Depois pode personalizar.</p>
         <div class="bq-groups bq-av-filter" role="tablist" aria-label="Graus">
           ${[['all', L('Todos', 'All')], ['bard', L('Bardos', 'Bards')], ['ovate', L('Ovates', 'Ovates')], ['druid', L('Druidas', 'Druids')]].map(([k, l]) => `<button type="button" role="tab" data-f="${k}">${esc(l)}</button>`).join('')}
         </div>
@@ -998,7 +1047,7 @@
   }
   function chooseAvatar(i) {
     snapshot();
-    S.avatar = i;
+    S.avatar = i; S.avCustom = {};
     if (!S.o.some(o => o[0] === 'avatar')) {
       // Põe-se à entrada do círculo, ou na primeira casa livre
       const spots = [[4, 6], [5, 6], [3, 6], [4, 7]];

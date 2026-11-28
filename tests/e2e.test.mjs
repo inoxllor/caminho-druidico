@@ -297,11 +297,14 @@ test('Prática › Bosque: pôr árvores, ver a ficha, guardar e respeitar a Rod
   assert.equal(h1, h2);
   assert.match(h1, /^[0-3]{81}$/);
   assert.equal(await page.evaluate(() => DruidGrove.hAt(7, 1)), 0);
-  // Avatares: 50 personagens dos três graus; só há um no bosque
-  assert.equal(await page.evaluate(() => DruidGrove.AVATARS.length), 50);
-  assert.deepEqual(await page.evaluate(() => ['bard', 'ovate', 'druid'].map(g => DruidGrove.AVATARS.filter(a => a.grade === g).length)), [17, 17, 16]);
-  await page.evaluate(() => DruidGrove.chooseAvatar(47));
+  // Avatares: 45 personagens, 15 por grau; só há um no bosque; personalizar muda o retrato
+  assert.equal(await page.evaluate(() => DruidGrove.AVATARS.length), 45);
+  assert.deepEqual(await page.evaluate(() => ['bard', 'ovate', 'druid'].map(g => DruidGrove.AVATARS.filter(a => a.grade === g).length)), [15, 15, 15]);
+  await page.evaluate(() => DruidGrove.chooseAvatar(DruidGrove.AVATARS.find(a => a.name === 'Myrddin').i));
   assert.match(await page.textContent('#bq-info'), /Myrddin/);
+  await page.click('#bq-info [data-act="custom"]');
+  await page.click('#bq-custom [data-k="item"][data-v="harp"]');
+  assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('druid_bosque'))).avCustom.item, 'harp');
   assert.equal(await page.evaluate(() => DruidGrove.state.o.filter(o => o[0] === 'avatar').length), 1);
   // Só o junco cresce na água
   await page.evaluate(() => { DruidGrove.setTool({ kind: 'tree', id: 'Beith' }); const [x, y] = DruidGrove.centre(7, 1); DruidGrove.act(x, y); });
