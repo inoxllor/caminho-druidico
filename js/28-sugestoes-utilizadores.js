@@ -221,6 +221,7 @@ window.snoozeBackup = () => { ls.set('druid_backup_snooze', String(Date.now() + 
    ============================================================ */
 const TAB_NAMES = { today: 'Hoje', treewheel: 'Roda das árvores', runelore: 'Runas: guia & treino', herbal: 'Árvores & ervas' };
 function tabName(id) {
+  if (window.DruidNav && DruidNav.label(id)) return DruidNav.label(id);
   if (TAB_NAMES[id]) return TAB_NAMES[id];
   if (String(id).startsWith('portal-')) { const p = ((window.DruidRealms || {}).PORTALS || {})[id.slice(7)]; if (p) return p.label; }
   const b = $('desk-nav-' + id);

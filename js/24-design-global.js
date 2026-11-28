@@ -52,36 +52,14 @@ const PORTALS = {
 };
 const REALM_OF = { today: 'hoje', orgs: 'comunidade', grove: 'comunidade', about: 'comunidade' };
 Object.entries(PORTALS).forEach(([r, p]) => { REALM_OF['portal-' + r] = r; p.items.forEach(([t]) => { REALM_OF[t] = r; }); });
+// A navegação única (js/18) decide a que destino pertence cada secção
+if (window.DruidNav) document.querySelectorAll('section.tab-content[id^="tab-"]').forEach(sec => {
+  const id = sec.id.slice(4), d = DruidNav.destOf(id);
+  if (d) REALM_OF[id] = d;
+});
 const REALM_LABEL = { hoje: 'Hoje', oraculos: 'Oráculos', ciclos: 'Ciclos', pratica: 'Prática', saber: 'Saber', comunidade: 'Comunidade' };
 
-/* ——— Páginas de entrada dos portais ——— */
-function buildPortals() {
-  const main = $('main');
-  if (!main) return;
-  Object.entries(PORTALS).forEach(([r, p]) => {
-    if ($('tab-portal-' + r)) return;
-    const sec = document.createElement('section');
-    sec.id = 'tab-portal-' + r;
-    sec.className = 'tab-content hidden space-y-6 portal-page';
-    sec.innerHTML = `
-      <div class="theme-card border rounded-2xl portal-hero text-center">
-        <div class="oracle-sigil" aria-hidden="true">${p.sigil}</div>
-        <p class="eyebrow">${escH(p.eyebrow)}</p>
-        <h2 class="font-cinzel text-2xl lg:text-3xl font-bold theme-title">${escH(p.label)}</h2>
-        <p class="oracle-sub">${escH(p.intro)}</p>
-      </div>
-      <div class="portal-grid">
-        ${p.items.map(([tab, icon, name, desc]) => `
-          <button type="button" class="portal-card" onclick="switchTab('${tab}')">
-            <span class="pc-ic" aria-hidden="true"><svg class="ic"><use href="#i-${icon}"></use></svg></span>
-            <span class="pc-name font-cinzel">${escH(name)}</span>
-            <span class="pc-desc">${escH(desc)}</span>
-            <span class="pc-go" aria-hidden="true">Entrar →</span>
-          </button>`).join('')}
-      </div>`;
-    main.appendChild(sec);
-  });
-}
+/* As páginas de entrada dos portais deram lugar ao seletor de cada destino (js/18). */
 
 /* ——— Reino de cada secção e cabeçalho comum ——— */
 function decorateSections() {
@@ -113,7 +91,8 @@ function decorateSections() {
 /* ——— Navegação: reino ativo e página atual no <body> ——— */
 const prevSwitch = window.switchTab;
 window.switchTab = function (id) {
-  const r = prevSwitch.apply(this, arguments);
+  if (window.DruidNav) id = DruidNav.resolve(id);
+  const r = prevSwitch.call(this, id);
   applyNavState(id);
   return r;
 };
@@ -121,8 +100,6 @@ function applyNavState(id) {
   const realm = REALM_OF[id] || 'hoje';
   document.body.dataset.tab = id;
   document.body.dataset.realm = realm;
-  document.querySelectorAll('.nav-portal').forEach(b => b.classList.toggle('realm-on', b.dataset.realm === realm));
-  if (String(id).startsWith('portal-')) { try { scrollTo({ top: 0 }); } catch (e) { /* nada */ } }
 }
 
 /* ——— Contador de dias: só aparece a partir de 1 ——— */
@@ -143,7 +120,7 @@ function markTopInfo() {
 
 window.DruidRealms = { PORTALS, REALM_OF };
 const init = () => {
-  buildPortals(); decorateSections(); watchStreak(); markTopInfo();
+  decorateSections(); watchStreak(); markTopInfo();
   const cur = [...document.querySelectorAll('.tab-content')].find(s => !s.classList.contains('hidden'));
   applyNavState(cur ? cur.id.slice(4) : 'today');
 };

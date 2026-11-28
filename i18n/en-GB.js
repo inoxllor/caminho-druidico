@@ -2908,5 +2908,18 @@ window.I18N_EN = {
 "é correspondência simbólica: um sentido dado pela tradição, não um dado.":"is a symbolic correspondence: a meaning given by tradition, not a measurement.",
 "Calendário arbóreo de Graves (Beth-Luis-Nion)":"Graves's tree calendar (Beth-Luis-Nion)",
 "Os solstícios e os equinócios são calculados para o ano.":"The solstices and equinoxes are calculated for the year.",
-"Samhain, Imbolc, Beltane e Lughnasadh seguem as datas tradicionais.":"Samhain, Imbolc, Beltane and Lughnasadh follow their traditional dates."
+"Samhain, Imbolc, Beltane e Lughnasadh seguem as datas tradicionais.":"Samhain, Imbolc, Beltane and Lughnasadh follow their traditional dates.",
+"Plantas":"Plants",
+"Lua & Sol":"Moon & Sun",
+"Rituais":"Rituals",
+"Liturgia":"Liturgy",
+"Aprender":"Learn",
+"Antepassados":"Ancestors",
+"Graus":"Grades",
+"Ordens":"Orders",
+"Meditação":"Meditation",
+"Elementos":"Elements",
+"Os elementos":"The elements",
+"Lua & Sol · Caminho Druídico":"Moon & Sun · Druidic Path",
+"Elementos · Caminho Druídico":"Elements · Druidic Path"
 };

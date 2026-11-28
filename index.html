@@ -78,34 +78,7 @@
             </div>
         </div>
         <nav class="flex-1 overflow-y-auto px-3 py-3" aria-label="Secções">
-            <button type="button" onclick="switchTab('today')" id="desk-nav-today" class="nav-item active" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-today"></use></svg>Hoje</button>
-            <button type="button" onclick="switchTab('portal-oraculos')" id="desk-nav-portal-oraculos" class="nav-group nav-portal" data-realm="oraculos">Oráculos<svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
-            <button type="button" onclick="switchTab('runes')" id="desk-nav-runes" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-runes"></use></svg>Runas</button>
-            <button type="button" onclick="switchTab('tarot')" id="desk-nav-tarot" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-tarot"></use></svg>Tarot nórdico</button>
-            <button type="button" onclick="switchTab('oracle')" id="desk-nav-oracle" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-ogham"></use></svg>Ogham</button>
-            <button type="button" onclick="switchTab('portal-ciclos')" id="desk-nav-portal-ciclos" class="nav-group nav-portal" data-realm="ciclos">Ciclos<svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
-            <button type="button" onclick="switchTab('astro')" id="desk-nav-astro" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-astro"></use></svg>Astronomia</button>
-            <button type="button" onclick="switchTab('wheel')" id="desk-nav-wheel" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-wheel"></use></svg>Roda do Ano</button>
-            <button type="button" onclick="switchTab('treewheel')" id="desk-nav-treewheel" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-treewheel"></use></svg>Roda das árvores</button>
-            <button type="button" onclick="switchTab('compass')" id="desk-nav-compass" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-compass"></use></svg>Bússola</button>
-            <button type="button" onclick="switchTab('portal-pratica')" id="desk-nav-portal-pratica" class="nav-group nav-portal" data-realm="pratica">Prática<svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
-            <button type="button" onclick="switchTab('altar')" id="desk-nav-altar" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-altar"></use></svg>Altar</button>
-            <button type="button" onclick="switchTab('ritual')" id="desk-nav-ritual" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-ritual"></use></svg>Liturgia & rituais</button>
-            <button type="button" onclick="switchTab('journal')" id="desk-nav-journal" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-journal"></use></svg>Diário</button>
-            <button type="button" onclick="switchTab('grounding')" id="desk-nav-grounding" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-sound"></use></svg>Meditação & som</button>
-            <button type="button" onclick="switchTab('ancestors')" id="desk-nav-ancestors" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-ancestors"></use></svg>Constelações & antepassados</button>
-            <button type="button" onclick="switchTab('portal-saber')" id="desk-nav-portal-saber" class="nav-group nav-portal" data-realm="saber">Saber<svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
-            <button type="button" onclick="switchTab('herbal')" id="desk-nav-herbal" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-herbal"></use></svg>Árvores & ervas</button>
-            <button type="button" onclick="switchTab('runelore')" id="desk-nav-runelore" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-runes"></use></svg>Runas: guia & treino</button>
-            <button type="button" onclick="switchTab('triads')" id="desk-nav-triads" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-triads"></use></svg>Tríades</button>
-            <button type="button" onclick="switchTab('library')" id="desk-nav-library" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-library"></use></svg>Biblioteca</button>
-            <button type="button" onclick="switchTab('obod')" id="desk-nav-obod" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-obod"></use></svg>Graus OBOD</button>
-            <button type="button" onclick="openGlossary()" id="desk-nav-glossary" class="nav-item theme-muted" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-library"></use></svg>Glossário</button>
-            <div class="nav-minor" aria-label="Comunidade">
-                <button type="button" onclick="switchTab('orgs')" id="desk-nav-orgs" class="nav-minor-item">Organizações</button>
-                <button type="button" onclick="switchTab('grove')" id="desk-nav-grove" class="nav-minor-item">Grove local</button>
-                <button type="button" onclick="switchTab('about')" id="desk-nav-about" class="nav-minor-item">Sobre & apoio</button>
-            </div>
+            <!-- Preenchido por js/18-navegacao.js (a única definição da navegação) -->
         </nav>
         <div class="p-3 border-t border-[var(--border-color)] zen-hide">
             <button type="button" onclick="openSettings()" class="nav-item theme-muted w-full" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-sliders"></use></svg>Ambiente & ajustes</button>
@@ -127,14 +100,8 @@
         </div>
     </header>
 
-    <!-- BARRA INFERIOR MOBILE: 4 destinos + Mais -->
-    <nav class="bottom-nav" aria-label="Navegação principal">
-        <button type="button" onclick="switchTab('today')" id="bot-nav-today" class="bot-nav-item active" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-today"></use></svg><span>Hoje</span></button>
-        <button type="button" onclick="openNavGroup('oracles')" id="bot-nav-oracles" class="bot-nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-oracles"></use></svg><span>Oráculos</span></button>
-        <button type="button" onclick="openNavGroup('cycles')" id="bot-nav-cycles" class="bot-nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-astro"></use></svg><span>Ciclos</span></button>
-        <button type="button" onclick="switchTab('journal')" id="bot-nav-journal" class="bot-nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-journal"></use></svg><span>Diário</span></button>
-        <button type="button" onclick="openMore()" id="bot-nav-more" class="bot-nav-item theme-muted" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg><span>Mais</span></button>
-    </nav>
+    <!-- BARRA INFERIOR MOBILE: os mesmos 5 destinos, preenchida por js/18-navegacao.js -->
+    <nav class="bottom-nav" aria-label="Navegação principal"></nav>
 
     <!-- PESQUISA GLOBAL -->
     <dialog id="settings-dialog" class="modal settings-dialog" aria-labelledby="settings-title">
@@ -154,6 +121,11 @@
         <select id="theme-selector-desktop" onchange="changeTheme(this.value)" class="w-full bg-[var(--bg-inner)] border border-[var(--border-color)] text-sm rounded-lg px-3 py-2 cursor-pointer"><option value="theme-night">Noite Mística</option><option value="theme-forest">Floresta Profunda</option><option value="theme-stone">Pedra Ancestral</option><option value="theme-autumn">Outono Dourado</option><option value="theme-mist">Neblina Mística</option><option value="theme-gold">Solstício Dourado</option><option value="theme-lantern">Lanterna Ritual (noturno)</option><option value="theme-parchment">Luz de Musgo (claro)</option></select>
         <p class="st-group">Apoiar</p>
         <a href="https://www.buymeacoffee.com/inoxllor" target="_blank" rel="noopener noreferrer" class="st-coffee"><span class="sc-cup" aria-hidden="true">☕</span><span><b>Oferecer um café</b><span>O projeto é gratuito e sem publicidade. Um café ajuda a mantê-lo vivo.</span></span><span class="sc-go" aria-hidden="true">↗</span></a>
+        <p class="st-group">Mais</p>
+        <div class="st-more">
+            <button type="button" onclick="closeSettings();switchTab('about')" class="btn-sec theme-title">Sobre &amp; apoio</button>
+            <button type="button" onclick="closeSettings();switchTab('grove')" class="btn-sec theme-title">Comunidade</button>
+        </div>
         <p class="text-xs theme-muted mt-4">Tudo fica guardado só neste aparelho. <button type="button" class="underline cursor-pointer" onclick="closeSettings();switchTab('about');setTimeout(()=>document.getElementById('privacy')?.scrollIntoView(),300)">Privacidade</button></p>
     </dialog>
     <dialog id="search-dialog" class="search-dialog" aria-labelledby="search-title">
@@ -168,27 +140,6 @@
     </dialog>
 
     <!-- FOLHA "MAIS" (mobile) -->
-    <dialog id="more-sheet" class="sheet" aria-labelledby="more-title">
-        <div class="flex items-center justify-between">
-            <h2 id="more-title" class="font-cinzel text-lg font-bold theme-title">Mais</h2>
-            <button type="button" class="icon-btn" onclick="closeMore()" aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
-        </div>
-        <button type="button" class="sheet-search" onclick="closeMore();openSearch()"><svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg><span>Pesquisar letras, runas, ervas, festas…</span></button>
-        <div class="realm-grid" role="group" aria-label="Os quatro portais">
-            <button type="button" class="realm-tile" data-realm="oraculos" onclick="switchTab('portal-oraculos')"><span class="rt-ic" aria-hidden="true"><svg class="ic"><use href="#i-oracles"></use></svg></span><span class="rt-name font-cinzel">Oráculos</span><span class="rt-sub">Ogham · Runas · Tarot</span></button>
-            <button type="button" class="realm-tile" data-realm="ciclos" onclick="switchTab('portal-ciclos')"><span class="rt-ic" aria-hidden="true"><svg class="ic"><use href="#i-astro"></use></svg></span><span class="rt-name font-cinzel">Ciclos</span><span class="rt-sub">Lua · Roda do Ano · Árvores</span></button>
-            <button type="button" class="realm-tile" data-realm="pratica" onclick="switchTab('portal-pratica')"><span class="rt-ic" aria-hidden="true"><svg class="ic"><use href="#i-altar"></use></svg></span><span class="rt-name font-cinzel">Prática</span><span class="rt-sub">Altar · Rituais · Meditação</span></button>
-            <button type="button" class="realm-tile" data-realm="saber" onclick="switchTab('portal-saber')"><span class="rt-ic" aria-hidden="true"><svg class="ic"><use href="#i-library"></use></svg></span><span class="rt-name font-cinzel">Saber</span><span class="rt-sub">Ervas · Runas · Tríades</span></button>
-        </div>
-        <div class="nav-group">Comunidade</div>
-        <div class="sheet-grid">
-            <button type="button" onclick="switchTab('orgs')" data-tab="orgs" class="sheet-item"><svg class="ic" aria-hidden="true"><use href="#i-orgs"></use></svg>Organizações</button>
-            <button type="button" onclick="switchTab('grove')" data-tab="grove" class="sheet-item"><svg class="ic" aria-hidden="true"><use href="#i-grove"></use></svg>Grove local</button>
-            <button type="button" onclick="switchTab('about')" data-tab="about" class="sheet-item"><svg class="ic" aria-hidden="true"><use href="#i-about"></use></svg>Sobre & apoio</button>
-        </div>
-        <button type="button" onclick="closeMore();openSettings()" class="sheet-search"><svg class="ic" aria-hidden="true"><use href="#i-sliders"></use></svg><span>Ambiente & ajustes: tema, texto, Lanterna, Zen</span></button>
-        <button type="button" onclick="closeMore();openGlossary()" class="sheet-search"><svg class="ic" aria-hidden="true"><use href="#i-library"></use></svg><span>Glossário: Awen, aett, aicme, Futhark…</span></button>
-    </dialog>
 
     <!-- CONTEÚDO PRINCIPAL -->
     <div class="flex-1 lg:pl-72 flex flex-col min-h-screen">
@@ -711,19 +662,11 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 gap-4">
                     <div class="theme-card border rounded-2xl p-4 lg:p-5 space-y-2">
                         <h3 class="font-cinzel text-base font-bold theme-title">Conselho da Lua</h3>
                         <p id="lunar-counsel" class="text-sm theme-title leading-relaxed">—</p>
                         <p id="lunar-counsel-phase" class="text-xs theme-muted"></p>
-                    </div>
-                    <div class="theme-card border rounded-2xl p-4 lg:p-5 space-y-3">
-                        <h3 class="font-cinzel text-base font-bold theme-title">Intenção da semana</h3>
-                        <p id="week-intention-display" class="text-sm theme-muted italic">Ainda não definiu uma intenção.</p>
-                        <div class="flex gap-2">
-                            <input id="week-intention-input" type="text" maxlength="160" placeholder="Ex: Cultivar escuta e paciência…" aria-label="Intenção da semana" class="flex-1 min-w-0 theme-inner border rounded-lg px-3 h44 text-sm">
-                            <button type="button" onclick="saveWeekIntention()" class="shrink-0 bg-[var(--btn-primary)] text-[var(--on-primary)] font-semibold text-sm px-4 h44 rounded-lg cursor-pointer">Guardar</button>
-                        </div>
                     </div>
                 </div>
 
@@ -760,23 +703,7 @@
                     </div>
                 </details>
 
-                <details id="festival-checklist-card" class="today-more theme-card border rounded-2xl" data-key="festival">
-                    <summary><span class="tm-ic" aria-hidden="true"><svg class="ic"><use href="#i-wheel"></use></svg></span><span class="tm-title">Preparação: <span id="fest-check-name">—</span></span><span class="tm-hint">Lista para a próxima festa</span></summary>
-                    <div class="tm-body space-y-3">
-                        <div id="fest-prep-steps" class="text-sm theme-muted space-y-1"></div>
-                        <div id="fest-offerings" class="text-xs theme-muted"></div>
-                        <ul id="festival-checklist" class="space-y-2 text-sm"></ul>
-                        <button type="button" onclick="switchTab('wheel')" class="btn-link">Abrir a Roda do Ano</button>
-                    </div>
-                </details>
 
-                <details class="today-more theme-card border rounded-2xl" data-key="stats">
-                    <summary><span class="tm-ic" aria-hidden="true"><svg class="ic"><use href="#i-astro"></use></svg></span><span class="tm-title">Estatísticas do mês</span><span class="tm-hint" id="tm-hint-stats">—</span></summary>
-                    <div class="tm-body space-y-3">
-                        <div id="month-stats-bars" class="space-y-2"></div>
-                        <p id="month-review-text" class="text-sm theme-muted"></p>
-                    </div>
-                </details>
                 </div>
             </section>
 
@@ -850,6 +777,14 @@
                         <p id="fest-ritual-desc" class="text-sm theme-muted italic pt-3 border-t border-[var(--border-color)]"></p>
                     </div>
                 </div>
+                <details id="festival-checklist-card" class="today-more theme-card border rounded-2xl" data-key="festival">
+                    <summary><span class="tm-ic" aria-hidden="true"><svg class="ic"><use href="#i-wheel"></use></svg></span><span class="tm-title">Preparação: <span id="fest-check-name">—</span></span><span class="tm-hint">Lista para a próxima festa</span></summary>
+                    <div class="tm-body space-y-3">
+                        <div id="fest-prep-steps" class="text-sm theme-muted space-y-1"></div>
+                        <div id="fest-offerings" class="text-xs theme-muted"></div>
+                        <ul id="festival-checklist" class="space-y-2 text-sm"></ul>
+                                            </div>
+                </details>
             </section>
 
             <!-- GRAUS & OBOD -->
@@ -1163,6 +1098,24 @@ Verso 3..." class="w-full h-72 lg:h-80 theme-inner border rounded-xl p-5 theme-t
                         <button onclick="clearJournal()" class="border text-sm py-2.5 px-4 rounded-lg transition cursor-pointer tone-danger">Limpar Diário</button>
                     </div>
                 </div>
+                <!-- Intenção da semana e estatísticas (vieram do Hoje, que é só para ler) -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 journal-extras">
+                    <div class="theme-card border rounded-2xl p-4 lg:p-5 space-y-3">
+                        <h3 class="font-cinzel text-base font-bold theme-title">Intenção da semana</h3>
+                        <p id="week-intention-display" class="text-sm theme-muted italic">Ainda não definiu uma intenção.</p>
+                        <div class="flex gap-2">
+                            <input id="week-intention-input" type="text" maxlength="160" placeholder="Ex: Cultivar escuta e paciência…" aria-label="Intenção da semana" class="flex-1 min-w-0 theme-inner border rounded-lg px-3 h44 text-sm">
+                            <button type="button" onclick="saveWeekIntention()" class="shrink-0 bg-[var(--btn-primary)] text-[var(--on-primary)] font-semibold text-sm px-4 h44 rounded-lg cursor-pointer">Guardar</button>
+                        </div>
+                    </div>
+                <details class="today-more journal-more theme-card border rounded-2xl" data-key="stats">
+                    <summary><span class="tm-ic" aria-hidden="true"><svg class="ic"><use href="#i-astro"></use></svg></span><span class="tm-title">Estatísticas do mês</span><span class="tm-hint" id="tm-hint-stats">—</span></summary>
+                    <div class="tm-body space-y-3">
+                        <div id="month-stats-bars" class="space-y-2"></div>
+                        <p id="month-review-text" class="text-sm theme-muted"></p>
+                    </div>
+                </details>
+                </div>
             </section>
 
             <!-- CONSTELAÇÕES & ANTEPASSADOS (js/34-antepassados.js) -->
@@ -1284,6 +1237,18 @@ Verso 3..." class="w-full h-72 lg:h-80 theme-inner border rounded-xl p-5 theme-t
             <!-- SOBRE & APOIO -->
 
             <!-- BIBLIOTECA DE SÍMBOLOS -->
+            <!-- ELEMENTOS (Saber): Terra, Água, Fogo, Ar e Espírito; conteúdo em js/37-elementos.js -->
+            <section id="tab-elements" class="tab-content hidden space-y-5">
+                <div class="theme-card border rounded-2xl p-5 lg:p-8 space-y-4">
+                    <div>
+                        <h2 class="font-cinzel text-2xl font-bold theme-title">Os elementos</h2>
+                        <p id="elements-intro" class="text-sm theme-muted mt-1"></p>
+                    </div>
+                    <p id="elements-origin" class="text-sm theme-muted"></p>
+                    <div id="elements-list" class="el-grid"></div>
+                </div>
+            </section>
+
             <section id="tab-library" class="tab-content hidden space-y-5">
                 <div class="theme-card border rounded-2xl p-5 lg:p-8 space-y-4">
                     <div>
@@ -1628,7 +1593,7 @@ Verso 3..." class="w-full h-72 lg:h-80 theme-inner border rounded-xl p-5 theme-t
 <script src="js/15-sincronizacao-lunar.js"></script>
 <script src="js/16-ritual-baralhar.js"></script>
 <script src="js/17-hoje-recolhiveis.js"></script>
-<script src="js/18-navegacao-grupos.js"></script>
+<script src="js/18-navegacao.js"></script>
 <dialog id="onboard" class="modal onboard" aria-labelledby="ob-title">
   <div class="ob-dots" aria-hidden="true"><i></i><i></i><i></i></div>
   <section class="ob-step" data-step="0">
@@ -1693,4 +1658,5 @@ Verso 3..." class="w-full h-72 lg:h-80 theme-inner border rounded-xl p-5 theme-t
 <script src="js/34-antepassados.js"></script>
 <script src="js/35-chakras-som.js"></script>
 <script src="js/36-tarot-avancado.js"></script>
+<script src="js/37-elementos.js"></script>
 </body></html>

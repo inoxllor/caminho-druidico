@@ -29,7 +29,7 @@ window.announce = function (text) {
 };
 
 /* ——— Foco no título ao mudar de secção ——— */
-const NAV = 'nav, .sidebar, .bottom-nav, #more-sheet, #search-dialog, .realm-tile, .portal-card';
+const NAV = 'nav, .sidebar, .bottom-nav, .subnav, .subnav-2, #search-dialog';
 const prevSwitch = window.switchTab;
 if (typeof prevSwitch === 'function') {
   window.switchTab = function (id, ...rest) {

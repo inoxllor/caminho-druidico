@@ -2202,3 +2202,34 @@ html.i18n-wait body { visibility: hidden; }
 .src-trad { color: var(--elem-fire, #b45309); border-color: color-mix(in srgb, currentColor 45%, transparent); background: color-mix(in srgb, currentColor 10%, transparent); }
 .src-mini { font-size: 10px; padding: .05em .4em; margin-left: .3em; }
 .src-legend { display: flex; flex-wrap: wrap; align-items: center; gap: .4em; }
+
+/* ——— Navegação única (js/18-navegacao.js): o mesmo seletor no PC e no telemóvel ——— */
+@media (min-width: 1024px) { .subnav { display: flex; max-width: 40rem; } }
+.subnav button { padding: 0 .5rem; line-height: 1.15; }
+.subnav-2 { display: flex; flex-wrap: wrap; gap: .4rem; margin: .1rem 0 .35rem; }
+.subnav-2 button { min-height: 36px; padding: 0 .85rem; border-radius: 999px; font-size: .8125rem; font-weight: 600; color: var(--text-muted); background: transparent; border: 1px solid var(--border-color); cursor: pointer; }
+.subnav-2 button:hover { border-color: var(--border-hover); color: var(--text-title); }
+.subnav-2 button[aria-selected="true"] { color: var(--text-title); border-color: var(--text-accent); background: color-mix(in srgb, var(--text-accent) 12%, transparent); }
+.nav-dest { font-size: 15px; padding: .7rem .75rem; margin-bottom: .15rem; }
+.st-more { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+/* ——— Saber › Elementos (js/37-elementos.js) ——— */
+.el-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+@media (min-width: 768px) { .el-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.el-card { padding: 1.1rem 1.2rem; border-top: 3px solid var(--el); display: flex; flex-direction: column; gap: .6rem; }
+.el-head { display: flex; align-items: center; gap: .7rem; }
+.el-ic { color: var(--el); display: inline-flex; width: 2.5rem; height: 2.5rem; align-items: center; justify-content: center; border-radius: .75rem; background: color-mix(in srgb, var(--el) 14%, transparent); }
+.el-quality { font-size: .95rem; line-height: 1.5; }
+.el-rows { display: grid; gap: .35rem; font-size: .875rem; }
+.el-rows > div { display: grid; grid-template-columns: 8.5rem 1fr; gap: .5rem; }
+.el-rows dt { color: var(--text-muted); font-weight: 600; }
+.el-rows dd { color: var(--text-title); }
+@media (max-width: 420px) { .el-rows > div { grid-template-columns: 1fr; gap: 0; } }
+.el-practice { font-size: .875rem; color: var(--text-muted); border-left: 3px solid var(--el); padding-left: .7rem; }
+.el-practice strong { color: var(--text-title); margin-right: .3rem; }
+.el-links { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+.el-glyph { font-family: 'Noto Sans Ogham', serif; font-size: 1.5em; line-height: 1; vertical-align: middle; color: var(--el); }
+
+/* Lua do cartão do Hoje: o desenho cabe sempre na sua caixa (não tapa o texto no telemóvel) */
+.tf-moon svg { width: 100%; height: 100%; }
+.tf-st { min-width: 0; }

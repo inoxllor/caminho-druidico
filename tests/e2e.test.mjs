@@ -70,7 +70,7 @@ test('acessibilidade e privacidade: pt-PT, fontes locais, anúncios e foco', asy
   await page.waitForFunction(() => /Passado: /.test(document.getElementById('sr-announce')?.textContent || ''));
   // Mudar de secção pela navegação põe o foco no título da secção
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.click('#desk-nav-tarot');
+  await page.click('#tab-runes .subnav [data-sub="tarot"]');
   await page.waitForFunction(() => document.activeElement && document.activeElement.closest('#tab-tarot') && /^H[12]$/.test(document.activeElement.tagName));
   assert.ok(await page.isVisible('#privacy') === false);
   await page.evaluate(() => switchTab('about'));
@@ -210,16 +210,34 @@ test('design global: portais, reinos, Hoje e mapa lunar compacto', async () => {
   const { ctx, page, errors } = await open(base);
   // Contador de dias escondido a zero
   assert.equal(await page.evaluate(() => document.getElementById('streak-badge').hidden), true);
-  // Quatro portais com página de entrada e cartões que levam às secções
-  for (const [r, n] of [['oraculos', 3], ['ciclos', 4], ['pratica', 5], ['saber', 5]]) {
+  // Navegação única: os mesmos 5 destinos no PC e no telemóvel, sem «Mais»
+  const dests = ['hoje', 'oraculos', 'ciclos', 'pratica', 'saber'];
+  assert.deepEqual(await page.$$eval('.sidebar .nav-dest', els => els.map(e => e.dataset.realm)), dests);
+  assert.deepEqual(await page.$$eval('.bottom-nav .bot-nav-item', els => els.map(e => e.dataset.realm)), dests);
+  assert.equal(await page.$('#bot-nav-more'), null);
+  // Os nomes antigos (portal-*) abrem a primeira secção do destino
+  for (const [r, first, n] of [['oraculos', 'oracle', 3], ['ciclos', 'astro', 3], ['pratica', 'journal', 3], ['saber', 'herbal', 4]]) {
     await page.evaluate(id => switchTab(id), 'portal-' + r);
+    assert.equal(await page.evaluate(() => document.body.dataset.tab), first);
     assert.equal(await page.evaluate(() => document.body.dataset.realm), r);
-    assert.equal(await page.$$eval(`#tab-portal-${r}:not(.hidden) .portal-card`, els => els.length), n);
+    assert.equal(await page.$$eval(`#tab-${first} .subnav [data-sub]`, els => els.length), n);
+    assert.equal(await page.getAttribute(`#bot-nav-${r}`, 'aria-current'), 'page');
   }
-  await page.evaluate(() => switchTab('portal-oraculos'));
-  await page.click('#tab-portal-oraculos .portal-card:nth-child(2)');
+  // Seletor no topo; o destino volta à última secção usada
+  await page.evaluate(() => switchTab('oracle'));
+  await page.click('#tab-oracle .subnav [data-sub="runes"]');
   assert.equal(await page.evaluate(() => document.body.dataset.tab), 'runes');
-  assert.equal(await page.evaluate(() => document.body.dataset.realm), 'oraculos');
+  await page.evaluate(() => switchTab('today'));
+  await page.evaluate(() => openDest('oraculos'));
+  assert.equal(await page.evaluate(() => document.body.dataset.tab), 'runes');
+  // Secções-filhas: a Bússola e o Altar estão em Prática › Rituais
+  await page.evaluate(() => switchTab('compass'));
+  assert.equal(await page.evaluate(() => document.body.dataset.realm), 'pratica');
+  assert.equal(await page.getAttribute('#tab-compass .subnav [data-sub="ritual"]', 'aria-selected'), 'true');
+  assert.equal(await page.getAttribute('#tab-compass .subnav-2 [data-sub="compass"]', 'aria-selected'), 'true');
+  // Hoje só para ler: sem formulários
+  assert.equal(await page.$$eval('#tab-today input, #tab-today textarea, #tab-today select', els => els.length), 0);
+  assert.ok(await page.$('#tab-journal #week-intention-input'));
   // Cabeçalho comum nas secções que não são oráculos
   await page.evaluate(() => switchTab('triads'));
   assert.equal(await page.textContent('#tab-triads .sec-eyebrow'), 'Saber');
@@ -235,12 +253,35 @@ test('design global: portais, reinos, Hoje e mapa lunar compacto', async () => {
   await ctx.close();
 });
 
+test('Saber › Elementos, calendário de Graves, marcas de origem e estados vazios', async () => {
+  const { ctx, page, errors } = await open(base);
+  // Calendário arbóreo de Graves: Nion antes de Fearn e Saille, Ruis no fim (Straif não tem mês)
+  assert.deepEqual(await page.evaluate(() => [[1, 20], [2, 20], [3, 20], [4, 20], [10, 28], [11, 23]].map(([m, d]) => getCelticTree(new Date(2026, m, d)).name)),
+    ['Nion', 'Fearn', 'Saille', 'Huath', 'Ruis', 'Ruis']);
+  // Elementos no Saber, com a marca ✦ Tradição
+  await page.evaluate(() => switchTab('elements'));
+  assert.equal(await page.evaluate(() => document.body.dataset.realm), 'saber');
+  assert.equal(await page.$$eval('#elements-list .el-card', els => els.length), 5);
+  assert.match(await page.textContent('#el-water'), /Oeste/);
+  assert.ok(await page.$('#tab-elements .src-trad'));
+  // Ciclos: legenda Calculado/Tradição e motivo quando não há localização
+  await page.evaluate(() => switchTab('astro'));
+  assert.ok(await page.$('#tab-astro .src-legend .src-calc'));
+  assert.equal(await page.textContent('#weather-cond'), 'Sem localização');
+  assert.doesNotMatch(await page.textContent('#daily-elem-desc'), /A calcular/);
+  // Projeto independente da OBOD
+  await page.evaluate(() => switchTab('obod'));
+  assert.match(await page.textContent('#tab-obod .indep-note'), /não tem ligação à OBOD/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('runas no Saber: guia completo e treino', async () => {
   const { ctx, page, errors } = await open(base);
   await page.evaluate(() => switchTab('runes'));
   await page.click('#rune-mode-gallery');
   assert.equal(await page.evaluate(() => document.body.dataset.tab), 'runelore');
-  assert.equal(await page.evaluate(() => document.body.dataset.realm), 'saber');
+  assert.equal(await page.evaluate(() => document.body.dataset.realm), 'oraculos');
   assert.equal(await page.$$eval('#rune-gallery-grid .rl-card', els => els.length), 24);
   await page.fill('#rune-search', 'teixo');
   assert.equal(await page.$$eval('#rune-gallery-grid .rl-card', els => els.length), 1);
@@ -281,8 +322,9 @@ test('renovação: Hoje com cartão principal, roda das árvores, pesquisa, Mais
   await page.waitForFunction(() => document.querySelector('.sd-item .sd-title')?.textContent === 'Fehu');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.body.dataset.tab === 'runelore');
-  // Mais: os quatro portais
-  assert.equal(await page.$$eval('#more-sheet .realm-tile', els => els.length), 4);
+  // Sem «Mais»: Sobre e Comunidade ficam nos Ajustes
+  assert.equal(await page.$('#more-sheet'), null);
+  assert.ok(await page.$('#settings-dialog .st-more'));
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -350,9 +392,9 @@ test('sugestões: diário cifrado, texto maior, ano na Roda, colheita e graus', 
 
 test('constelações e antepassados: aviso, círculo, tiragem e ritual no diário cifrado', async () => {
   const { ctx, page, errors } = await open(base);
-  // Entra pelo portal Prática
-  await page.evaluate(() => switchTab('portal-pratica'));
-  await page.click('#tab-portal-pratica .portal-card:has-text("Constelações")');
+  // Entra por Prática › Rituais › Antepassados
+  await page.evaluate(() => switchTab('ritual'));
+  await page.click('#tab-ritual .subnav-2 [data-sub="ancestors"]');
   assert.ok(await page.isVisible('#tab-ancestors'));
   assert.equal(await page.title(), 'Constelações & antepassados · Caminho Druídico');
   // Aviso de cuidado com contactos de ajuda, antes das ferramentas
