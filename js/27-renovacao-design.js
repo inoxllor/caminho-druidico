@@ -21,8 +21,8 @@ const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'O
 
 /* ——— As 13 luas arbóreas (as mesmas datas de getCelticTree) ——— */
 const MONTHS = [
-  ['Beith', 12, 24], ['Luis', 1, 21], ['Fearn', 2, 18], ['Saille', 3, 18], ['Nion', 4, 15], ['Huath', 5, 13], ['Duir', 6, 10],
-  ['Tinne', 7, 8], ['Coll', 8, 5], ['Muin', 9, 2], ['Gort', 9, 30], ['Ngetal', 10, 28], ['Straif', 11, 25]
+  ['Beith', 12, 24], ['Luis', 1, 21], ['Nion', 2, 18], ['Fearn', 3, 18], ['Saille', 4, 15], ['Huath', 5, 13], ['Duir', 6, 10],
+  ['Tinne', 7, 8], ['Coll', 8, 5], ['Muin', 9, 2], ['Gort', 9, 30], ['Ngetal', 10, 28], ['Ruis', 11, 25]
 ];
 /** Início (24 Dez) do ciclo arbóreo que contém a data d. */
 function cycleStart(d = new Date()) {

@@ -2192,3 +2192,6 @@ html.i18n-wait body { visibility: hidden; }
 .tc-corr-list dd { margin: 0; color: var(--text-title); line-height: 1.45; }
 @media (max-width: 420px) { .tc-corr-list { grid-template-columns: 1fr; gap: .1rem; } .tc-corr-list dd { margin-bottom: .45rem; } }
 @media (max-width: 767px) { .spread-grid-adv > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+
+/* Aviso de projeto independente (sem ligação à OBOD nem a outras ordens) */
+.indep-note { font-style: italic; max-width: 36rem; margin: .5rem auto 0; text-align: center; }

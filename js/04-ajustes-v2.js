@@ -5,9 +5,9 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 function getCelticTree(d) {
     const md = (d.getMonth() + 1) * 100 + d.getDate();
-    const ranges = [[1224, 1231, 'Beith'], [101, 120, 'Beith'], [121, 217, 'Luis'], [218, 317, 'Fearn'], [318, 414, 'Saille'],
-        [415, 512, 'Nion'], [513, 609, 'Huath'], [610, 707, 'Duir'], [708, 804, 'Tinne'], [805, 901, 'Coll'],
-        [902, 929, 'Muin'], [930, 1027, 'Gort'], [1028, 1124, 'Ngetal'], [1125, 1223, 'Straif']];
+    const ranges = [[1224, 1231, 'Beith'], [101, 120, 'Beith'], [121, 217, 'Luis'], [218, 317, 'Nion'], [318, 414, 'Fearn'],
+        [415, 512, 'Saille'], [513, 609, 'Huath'], [610, 707, 'Duir'], [708, 804, 'Tinne'], [805, 901, 'Coll'],
+        [902, 929, 'Muin'], [930, 1027, 'Gort'], [1028, 1124, 'Ngetal'], [1125, 1223, 'Ruis']];
     const hit = ranges.find(r => md >= r[0] && md <= r[1]);
     return OGHAM_DATA.find(o => o.name === (hit ? hit[2] : 'Beith')) || OGHAM_DATA[0];
 }

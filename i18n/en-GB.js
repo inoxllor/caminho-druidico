@@ -538,7 +538,7 @@ window.I18N_EN = {
 "ÁS • HIDROMEL":"ACE • MEAD",
 "ÁS • LANÇAS":"ACE • SPEARS",
 "As 13 luas do calendário arbóreo celta, com o mês atual e as Luas Cheias do ano.":"The 13 moons of the Celtic tree calendar, with the current month and the year's Full Moons.",
-"As 13 luas do calendário arbóreo celta, de Beith a Straif. O mês atual está em destaque, o ponteiro marca o dia de hoje e as pequenas luas mostram as Luas Cheias do ano. Toque num mês para abrir a árvore.":"The 13 moons of the Celtic tree calendar, from Beith to Straif. The current month is highlighted, the pointer marks today and the small moons show the year's Full Moons. Tap a month to open its tree.",
+"As 13 luas do calendário arbóreo celta, de Beith a Ruis, segundo Robert Graves (A Deusa Branca, 1948): é uma criação moderna, não um calendário dos antigos celtas. Graves deixa o 23 de dezembro como «dia sem nome»; aqui conta com Ruis. O mês atual está em destaque, o ponteiro marca o dia de hoje e as pequenas luas mostram as Luas Cheias do ano. Toque num mês para abrir a árvore.":"The 13 moons of the Celtic tree calendar, from Beith to Ruis, after Robert Graves (The White Goddess, 1948): a modern creation, not a calendar of the ancient Celts. Graves leaves 23 December as the “nameless day”; here it counts with Ruis. The current month is highlighted, the pointer marks today and the small moons show the year's Full Moons. Tap a month to open its tree.",
 "As 20 letras das árvores sagradas celtas. Conselho ligado à natureza e às estações.":"The 20 letters of the sacred Celtic trees. Advice tied to nature and the seasons.",
 "As 24 runas":"The 24 runes",
 "As 24 runas do Elder Futhark, com o significado direito e o invertido. Nove delas são simétricas e não se invertem; para essas mostra-se a sombra da runa.":"The 24 runes of the Elder Futhark, with their upright and reversed meanings. Nine of them are symmetrical and cannot be reversed; for those, the rune's shadow is shown.",
@@ -1172,6 +1172,7 @@ window.I18N_EN = {
 "Filtrar baralho":"Filter the deck",
 "Filtrar por grau da OBOD":"Filter by OBOD grade",
 "Fim de Ciclo / Solstício":"End of Cycle / Solstice",
+"Sem mês no calendário de Graves":"No month in Graves's calendar",
 "Fim de um ciclo e renascimento, regeneração profunda e sabedoria da Anciã.":"The end of a cycle and rebirth, deep regeneration and the wisdom of the Crone.",
 "fim do inverno e primavera":"late winter and spring",
 "fim do inverno e primavera ·":"late winter and spring ·",
@@ -1274,7 +1275,7 @@ window.I18N_EN = {
 "Geocodificação inversa indisponível:":"Reverse geocoding unavailable:",
 "Geolocalização não suportada neste navegador.":"Geolocation is not supported in this browser.",
 "Geolocalização não suportada.":"Geolocation not supported.",
-"Gerador de Haikus & Inspiração Poética (OBOD)":"Haiku Generator & Poetic Inspiration (OBOD)",
+"Gerador de Haikus & Inspiração Poética":"Haiku Generator & Poetic Inspiration",
 "Gerar Haiku / Poema":"Generate Haiku / Poem",
 "Gerar pacote Grove":"Create Grove package",
 "Gibosa Crescente":"Waxing Gibbous",
@@ -2455,7 +2456,7 @@ window.I18N_EN = {
 "Straif · Abrunheiro (Blackthorn)":"Straif · Blackthorn",
 "Straif (Abrunheiro)":"Straif (Blackthorn)",
 "Straif • Abrunheiro (Blackthorn)":"Straif • Blackthorn",
-"Straif, Abrunheiro, 25 Nov – 23 Dez (mês atual)":"Straif, Blackthorn, 25 Nov – 23 Dec (current month)",
+"Ruis, Sabugueiro, 25 Nov – 23 Dez (mês atual)":"Ruis, Elder, 25 Nov – 23 Dec (current month)",
 "Substância de algumas plantas (absinto, artemísia, sálvia) que em excesso é tóxica para o sistema nervoso.":"A substance in some plants (wormwood, mugwort, sage) that in excess is toxic to the nervous system.",
 "Sudeste":"South-east",
 "Sudoeste":"South-west",
@@ -2868,5 +2869,7 @@ window.I18N_EN = {
 "Nomes honrados:":"Names honoured:",
 "Recebo com gratidão:":"I receive with gratitude:",
 "Devolvo com respeito:":"I give back with respect:",
-"O que senti:":"What I felt:"
+"O que senti:":"What I felt:",
+"O Caminho Druídico é um projeto independente: não tem ligação à OBOD nem a qualquer outra ordem, e não foi revisto nem aprovado por elas.":"Caminho Druídico is an independent project: it has no connection with OBOD or any other order, and has not been reviewed or endorsed by them."
+
 };
