@@ -116,7 +116,7 @@ function renderFestivalChecklist() {
   if (!nameEl || !list) return;
   nameEl.textContent = `${n.name}${n.days === 0 ? ' (hoje)' : ' · em ' + n.days + 'd'}`;
   const items = FEST_CHECKS[n.name] || ['Preparar o altar', 'Reflectir sobre o tema do festival', 'Registar intenções no diário', 'Honrar os elementos'];
-  const key = `druid_fest_check_${n.name}_${new Date().getFullYear()}`;
+  const key = `druid_fest_check_${n.name}_${n.date.getFullYear()}`; // ano da festa (Imbolc vista em dezembro já é do ano seguinte)
   let done = {};
   try { done = JSON.parse(localStorage.getItem(key) || '{}'); } catch {}
   list.innerHTML = items.map((label, i) => `
