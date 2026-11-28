@@ -339,6 +339,20 @@ test('Prática › Bosque: festas, peças novas, céu, animais, tamanho, vários
   await page.evaluate(d => { DruidGrove.setTool({ kind: 'look' }); const [x, y] = DruidGrove.centre(d.x, d.y); DruidGrove.act(x, y - 14); }, deer);
   assert.match(await page.textContent('#bq-info'), /Veado branco/);
   await page.evaluate(() => DruidGrove.forceAnimals(null));
+  // Chão novo (musgo, folhas, pedras), caminho que se liga, arco-íris, aurora e nevoeiro sem erros
+  await page.evaluate(() => { DruidGrove.setTool({ kind: 'ground', id: 'm' }); const [x, y] = DruidGrove.centre(8, 0); DruidGrove.act(x, y); });
+  assert.equal(await page.evaluate(() => DruidGrove.gAt(8, 0)), 'm');
+  assert.ok(await page.evaluate(() => ['m', 'l', 's'].every(k => DruidGrove.GROUNDS[k])));
+  await page.evaluate(() => { DruidGrove.setGround(5, 0, 'l'); DruidGrove.setGround(4, 0, 's'); DruidGrove.setGround(3, 2, 'p'); DruidGrove.setGround(3, 3, 'p'); });
+  await page.evaluate(() => { Object.assign(DruidGrove.FX, { rainbow: true, mist: true }); DruidGrove.setTool({ kind: 'look' }); });
+  await page.selectOption('#bq-light', 'day');
+  assert.equal(await page.evaluate(() => DruidGrove.rainbowNow()), true);
+  await page.evaluate(() => { DruidGrove.FX.aurora = true; });
+  await page.selectOption('#bq-light', 'night');
+  assert.equal(await page.evaluate(() => DruidGrove.auroraNow()), true);
+  await page.waitForTimeout(250);
+  await page.evaluate(() => Object.assign(DruidGrove.FX, { rainbow: null, aurora: null, mist: null }));
+  await page.selectOption('#bq-light', 'auto');
   // Bosque grande: 12 × 12, as peças ficam onde estavam
   const before = await page.evaluate(() => DruidGrove.state.o.length);
   await page.selectOption('#bq-size', '12');
