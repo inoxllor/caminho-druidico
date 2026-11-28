@@ -1,15 +1,21 @@
 /* Service worker do Caminho Druídico: permite usar a app sem rede.
-   - Ficheiros da app (HTML, CSS, JS, ícones): com rede, vêm sempre da rede
-     (assim uma atualização nunca mistura ficheiros novos com antigos);
-     sem rede, vêm da cópia guardada na instalação.
+   - Ficheiros com versão no nome (?v=…, como o js/app.min.js do Pages) e
+     fontes: vêm logo da cópia guardada, porque um ficheiro novo tem sempre
+     um nome novo. É isto que faz a app abrir de imediato.
+   - Restantes ficheiros da app (HTML, ícones, JS soltos): vêm da rede, mas
+     se a rede não responder em 3 s usa-se a cópia guardada (a rede continua
+     a atualizar a cópia por trás). Uma atualização nunca mistura ficheiros
+     novos com antigos: a página guardada aponta para os ficheiros guardados.
    - Fontes e bibliotecas de CDN e gravuras das ervas (img/plantas):
      guardadas na primeira utilização, para a instalação ser leve.
    - APIs externas (tempo, localização, IA, QR): sempre pela rede.
    Ao mudar a lista PRECACHE ou o código, suba VERSION. */
-const VERSION = 'v45';
+const VERSION = 'v46';
 const CORE = `caminho-core-${VERSION}`;
 const RUNTIME = 'caminho-runtime-v1';
 const ON_DEMAND = /\/img\/plantas\//;
+const IMMUTABLE = /\/fonts\//;
+const NET_WAIT = 3000; // ms à espera da rede antes de usar a cópia
 
 const PRECACHE = [
   './',
@@ -96,28 +102,39 @@ self.addEventListener('message', event => {
   if (event.data === 'version') event.ports[0]?.postMessage(VERSION);
 });
 
-async function networkFirstPage(request) {
+// Rede primeiro, mas sem ficar preso a uma rede lenta: passados NET_WAIT ms
+// usa a cópia guardada (se houver) e a resposta da rede, quando chegar,
+// atualiza a cópia para a próxima vez.
+async function networkFirst(event, fallback) {
+  const { request } = event;
   const cache = await caches.open(CORE);
+  const net = fetch(request, { cache: 'no-cache' });
+  event.waitUntil(net.then(res => res.ok && cache.put(request, res.clone())).catch(() => {}));
+  const cached = () => cache.match(request, { ignoreSearch: true });
+  let timer;
+  const slow = new Promise(resolve => { timer = setTimeout(resolve, NET_WAIT); })
+    .then(cached).then(c => c || net);
   try {
-    const res = await fetch(request, { cache: 'no-cache' });
-    if (res.ok) cache.put(request, res.clone());
-    return res;
+    return await Promise.race([net, slow]);
   } catch {
-    return (await cache.match(request, { ignoreSearch: true })) ||
-           (await cache.match('./index.html')) ||
-           new Response('<h1>Sem ligação</h1>', { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
-  }
+    return (await cached()) || fallback();
+  } finally { clearTimeout(timer); }
 }
+const offlinePage = async () => (await (await caches.open(CORE)).match('./index.html')) ||
+  new Response('<h1>Sem ligação</h1>', { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+const emptyAsset = () => new Response('', { status: 504 });
 
-async function networkFirstAsset(request) {
+// Ficheiros que nunca mudam com o mesmo nome: cópia guardada primeiro.
+async function cacheFirstCore(request) {
   const cache = await caches.open(CORE);
+  const cached = await cache.match(request);
+  if (cached) return cached;
   try {
-    // «no-cache»: confirma com o servidor em vez de usar a cache HTTP do navegador
-    const res = await fetch(request, { cache: 'no-cache' });
+    const res = await fetch(request);
     if (res.ok) cache.put(request, res.clone());
     return res;
   } catch {
-    return (await cache.match(request, { ignoreSearch: true })) || new Response('', { status: 504 });
+    return (await cache.match(request, { ignoreSearch: true })) || emptyAsset();
   }
 }
 
@@ -136,11 +153,13 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
 
   if (request.mode === 'navigate' && url.origin === self.location.origin) {
-    event.respondWith(networkFirstPage(request));
+    event.respondWith(networkFirst(event, offlinePage));
   } else if (url.origin === self.location.origin && ON_DEMAND.test(url.pathname)) {
     event.respondWith(cacheFirst(request));
+  } else if (url.origin === self.location.origin && (/[?&]v=/.test(url.search) || IMMUTABLE.test(url.pathname))) {
+    event.respondWith(cacheFirstCore(request));
   } else if (url.origin === self.location.origin) {
-    event.respondWith(networkFirstAsset(request));
+    event.respondWith(networkFirst(event, emptyAsset));
   } else if (CACHEABLE_HOSTS.includes(url.hostname)) {
     event.respondWith(cacheFirst(request));
   }

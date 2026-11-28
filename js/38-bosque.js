@@ -313,7 +313,82 @@
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(xm, ym); ctx.lineTo(x2, y2); ctx.closePath(); ctx.fill();
     }
   }
+  /** O interior de uma casa de água: margem, céu e árvores refletidos, ondulação e brilho. */
+  function waterTile(ctx, x, y, sx, sy, env, t, r) {
+    // margem, céu refletido, árvores refletidas e ondulação que se mexe
+    const ice = env.season === 'winter';
+    diamond(ctx, sx, sy, 3);
+    const wg = ctx.createLinearGradient(sx, sy, sx, sy + TH);
+    const deep = env.light === 'night' ? '#1d3656' : ice ? '#8fb3cc' : '#4a8bc0', light = env.light === 'night' ? '#2c4c72' : ice ? '#b8d3e3' : '#79b0d8';
+    wg.addColorStop(0, light); wg.addColorStop(1, deep);
+    ctx.fillStyle = wg; ctx.fill();
+    reflections(ctx, x, y, sx, sy, env, t);
+    ctx.save(); diamond(ctx, sx, sy, 3); ctx.clip();
+    ctx.lineWidth = 1.1;
+    for (let i = 0; i < 3; i++) {
+      const ph = t == null ? 0 : t / 1400 + i * 2.1 + x * .7 + y * 1.3;
+      const ox = sx + (r() - .5) * 26 + Math.sin(ph) * 4, oy = sy + TH / 2 + (r() - .5) * 10;
+      const a = t == null ? .45 : .25 + .3 * (.5 + .5 * Math.sin(ph * 1.3));
+      ctx.strokeStyle = `rgba(255,255,255,${a})`;
+      ctx.beginPath(); ctx.moveTo(ox - 6, oy); ctx.quadraticCurveTo(ox, oy - 2, ox + 6, oy); ctx.stroke();
+    }
+    // brilho que desliza na água
+    if (t != null && env.light !== 'night') {
+      const k = (t / 5200 + x * .17 + y * .11) % 1;
+      ctx.fillStyle = `rgba(255,255,255,${.22 * Math.sin(k * Math.PI)})`;
+      ctx.beginPath(); ctx.ellipse(sx - 14 + k * 28, sy + TH * .35 + k * 6, 5, 1.2, -.45, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+  /* Chão em cache: o chão só muda quando se mexe no bosque, na estação, na luz
+     ou no tamanho. Fica guardado numa imagem e, a cada fotograma, só se volta a
+     desenhar a água (que mexe), recortada pela parte que se vê dela. */
+  const groundCache = new WeakMap();
+  function maskCtx(g) {
+    g.globalCompositeOperation = 'destination-out';
+    return new Proxy(g, {
+      get(o, k) { if (k === '__raw') return o; const v = o[k]; return typeof v === 'function' ? v.bind(o) : v; },
+      set(o, k, v) {
+        if (k === 'globalCompositeOperation') return true;
+        if (k === 'fillStyle' || k === 'strokeStyle') v = '#000';
+        o[k] = v; return true;
+      }
+    });
+  }
   function drawGround(ctx, env, t = null) {
+    const cv = ctx.canvas;
+    if (t == null || !cv || typeof document === 'undefined') return paintGround(ctx, env, t);
+    const m = ctx.getTransform();
+    const key = [cv.width, cv.height, m.a, m.d, m.e, m.f, N, S.g, S.h, S.rot, env.season, env.light].join('|');
+    let c = groundCache.get(cv);
+    if (!c || c.key !== key) {
+      const mk = () => { const e = document.createElement('canvas'); e.width = cv.width; e.height = cv.height; const g = e.getContext('2d'); g.setTransform(m); return [e, g]; };
+      const [img, gi] = c && c.img.width === cv.width && c.img.height === cv.height ? [c.img, c.img.getContext('2d')] : mk();
+      gi.setTransform(1, 0, 0, 1, 0, 0); gi.clearRect(0, 0, img.width, img.height); gi.setTransform(m);
+      paintGround(gi, env, null, 'static');
+      const water = S.g.includes('w');
+      let mask = null, wl = null;
+      if (water) {
+        const [mc, mg] = mk(); paintGround(maskCtx(mg), env, null, 'mask'); mask = mc;
+        wl = mk()[0];
+      }
+      c = { key, img, mask, wl };
+      groundCache.set(cv, c);
+    }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c.img, 0, 0); ctx.restore();
+    if (!c.mask) return;
+    const g = c.wl.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, c.wl.width, c.wl.height); g.setTransform(m);
+    for (let v = 0; v < N; v++) for (let u = 0; u < N; u++) {
+      const [x, y] = unview(u, v);
+      if (gAt(x, y) !== 'w') continue;
+      const [sx, sy] = top(x, y), r = rng(x * 31 + y * 17 + 7); r();
+      waterTile(g, x, y, sx, sy, env, t, r);
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-in'; g.drawImage(c.mask, 0, 0);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c.wl, 0, 0); ctx.restore();
+  }
+  function paintGround(ctx, env, t = null, mode = 'full') {
     // Sombra da ilha
     const [bx, by] = iso(N, N);
     ctx.fillStyle = 'rgba(0,0,0,.16)';
@@ -351,30 +426,11 @@
       diamond(ctx, sx, sy); ctx.fillStyle = base; ctx.fill();
       ctx.strokeStyle = 'rgba(0,0,0,.07)'; ctx.lineWidth = 1; ctx.stroke();
       if (c === 'w') {
-        // margem, céu refletido, árvores refletidas e ondulação que se mexe
-        const ice = env.season === 'winter';
-        diamond(ctx, sx, sy, 3);
-        const wg = ctx.createLinearGradient(sx, sy, sx, sy + TH);
-        const deep = env.light === 'night' ? '#1d3656' : ice ? '#8fb3cc' : '#4a8bc0', light = env.light === 'night' ? '#2c4c72' : ice ? '#b8d3e3' : '#79b0d8';
-        wg.addColorStop(0, light); wg.addColorStop(1, deep);
-        ctx.fillStyle = wg; ctx.fill();
-        reflections(ctx, x, y, sx, sy, env, t);
-        ctx.save(); diamond(ctx, sx, sy, 3); ctx.clip();
-        ctx.lineWidth = 1.1;
-        for (let i = 0; i < 3; i++) {
-          const ph = t == null ? 0 : t / 1400 + i * 2.1 + x * .7 + y * 1.3;
-          const ox = sx + (r() - .5) * 26 + Math.sin(ph) * 4, oy = sy + TH / 2 + (r() - .5) * 10;
-          const a = t == null ? .45 : .25 + .3 * (.5 + .5 * Math.sin(ph * 1.3));
-          ctx.strokeStyle = `rgba(255,255,255,${a})`;
-          ctx.beginPath(); ctx.moveTo(ox - 6, oy); ctx.quadraticCurveTo(ox, oy - 2, ox + 6, oy); ctx.stroke();
-        }
-        // brilho que desliza na água
-        if (t != null && env.light !== 'night') {
-          const k = (t / 5200 + x * .17 + y * .11) % 1;
-          ctx.fillStyle = `rgba(255,255,255,${.22 * Math.sin(k * Math.PI)})`;
-          ctx.beginPath(); ctx.ellipse(sx - 14 + k * 28, sy + TH * .35 + k * 6, 5, 1.2, -.45, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.restore();
+        if (mode === 'mask') {
+          // Máscara: só a água à vista fica opaca; o que se desenha depois apaga-a
+          const g = ctx.__raw; g.globalCompositeOperation = 'source-over'; g.fillStyle = '#fff';
+          diamond(g, sx, sy, 3); g.fill(); g.globalCompositeOperation = 'destination-out';
+        } else if (mode !== 'static') waterTile(ctx, x, y, sx, sy, env, t, r);
       } else if (c === 'p') {
         pathTile(ctx, x, y, sx, sy, r);
       } else if (c === 'm') {
@@ -1223,7 +1279,7 @@
     const w = host.clientWidth;
     if (!w) return;
     const cssW = Math.round(w * zoom), cssH = Math.round(cssW * LH / LW);
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2); // acima de 2 quase não se nota e gasta muito mais
     canvas.style.width = cssW + 'px'; canvas.style.height = cssH + 'px';
     const pw = Math.round(cssW * dpr), ph = Math.round(cssH * dpr);
     if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
@@ -1463,7 +1519,8 @@
     updateSeen(); newcomers = [];
     if (fresh) starter();
     ensureSection();
-    build();
+    // O bosque (ecrã, ícones das peças e desenho) só é montado quando se abre:
+    // poupa trabalho no arranque da app. open() chama build().
     const prev = window.switchTab;
     if (typeof prev === 'function') {
       window.switchTab = function (id) {
