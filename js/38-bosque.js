@@ -14,6 +14,13 @@
    • Tocar numa árvore mostra a sua letra e abre a ficha do guia.
    • Fica só neste aparelho (localStorage «druid_bosque»).
    Cada texto tem o português e o inglês ao lado (I18N_EN).
+   ------------------------------------------------------------
+   O bosque está em quatro ficheiros, carregados por esta ordem:
+   • js/38-bosque-dados.js   árvores, peças, festas, avatares, estações e cores
+   • js/38-bosque-desenho.js desenho das árvores, peças, personagens, animais e Lua
+   • js/38-bosque-som.js     som da natureza (fogo, água, vento)
+   • js/38-bosque.js         este: estado, chão, cena, efeitos, interface e meditação
+   Partilham tudo através de window.BosqueParts.
    ============================================================ */
 (() => {
   const reg = (pt, en) => { if (window.I18N_EN && pt && en) window.I18N_EN[String(pt).replace(/\s+/g, ' ').trim()] = en; return pt; };
@@ -24,198 +31,32 @@
   const tr = s => (typeof window.t === 'function' ? window.t(s) : s);
   const OGHAM = () => (typeof OGHAM_DATA !== 'undefined' ? OGHAM_DATA : []);
   const reduceMotion = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
+
+  // Dados, desenho e som vêm das outras partes (js/38-bosque-*.js)
+  const P = window.BosqueParts;
+  const {
+    TW, TH, DEPTH, TOP, PADX, PADB, LV, rgb,
+    shade, mix, rng, TREES, MONTH_START, FEAST_START, MESES, today0,
+    cycleStart, arrival, currentMonthTree, arrivalText, THINGS, FEASTS, feastDate, feastToday,
+    GRADES, AV_NAMES, SKIN, HAIR, STYLES, ITEMS, CROWNS, AVATARS,
+    ITEM_NAMES, GROUNDS, SEASONS, SEASON_SPAN, seasonOf, sunTimes, LIGHTS, lightOf,
+    GRASS, SOIL, MOSS, ANIMALS, blob, cluster, trunk, branches,
+    dots, drawTree, stone, candle, drawThing, flames, drawPerson, paintPortrait,
+    avatarCache, avatarImg, moonFrac, moonDisc, drawAnimal, sparks
+  } = P;
+  const live = P.live;
   // Até 3 bosques: o 1.º em «druid_bosque», os outros em «druid_bosque_2» e «druid_bosque_3»
   const SLOTS = 3;
   const keyOf = k => k === 1 ? 'druid_bosque' : 'druid_bosque_' + k;
   let SLOT = 1;
   try { SLOT = Math.max(1, Math.min(SLOTS, parseInt(localStorage.getItem('druid_bosque_slot') || '1', 10) || 1)); } catch { /* nada */ }
-  const TW = 64, TH = 32, DEPTH = 16, TOP = 112, PADX = 6, PADB = 14, LV = 7; // LV: altura de um degrau de relevo
   const SIZES = [9, 12];
   let N = 9, LW = 0, LH = 0, OX = 0;
   /** Tamanho da grelha (9 × 9 ou 12 × 12) e da área de desenho. */
   function setN(n) { N = SIZES.includes(n) ? n : 9; LW = N * TW + PADX * 2; LH = TOP + N * TH + DEPTH + PADB; OX = LW / 2; }
   setN(9);
 
-  /* ——— Cores ——— */
-  function rgb(hex) { const n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
-  function shade(hex, f) {
-    const c = rgb(hex).map(v => Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f)));
-    return '#' + c.map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
-  }
-  function mix(a, b, f) { const x = rgb(a), y = rgb(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * f).toString(16).padStart(2, '0')).join(''); }
-  function rng(seed) { let s = (seed * 2654435761) >>> 0 || 1; return () => ((s = (s * 16807) % 2147483647) / 2147483647); }
-
-  /* ——— Árvores: forma, cores e quando chegam ———
-     ever: perene (não perde as folhas no inverno).
-     acc: frutos ou flores por estação. */
-  const TREES = {
-    Beith: { shape: 'slender', h: 64, r: 14, leaf: '#9fcd5c', aut: '#e8c13a', bark: '#ece6da', ever: false },
-    Luis: { shape: 'round', h: 50, r: 16, leaf: '#6fa548', aut: '#d9762f', bark: '#7a6150', ever: false, acc: { summer: '#d8322a', autumn: '#e0402d' } },
-    Fearn: { shape: 'slender', h: 72, r: 17, leaf: '#4f8a3e', aut: '#8a7a3a', bark: '#5e4a3c', ever: false },
-    Saille: { shape: 'weeping', h: 56, r: 21, leaf: '#a6c76a', aut: '#d4c25a', bark: '#6e5a42', ever: false },
-    Nion: { shape: 'round', h: 70, r: 20, leaf: '#5f9a46', aut: '#c9b347', bark: '#857565', ever: false },
-    Huath: { shape: 'shrub', h: 40, r: 18, leaf: '#5b8f3e', aut: '#b0562e', bark: '#5a4232', ever: false, acc: { spring: '#fbf7ee', autumn: '#c0262a' } },
-    Duir: { shape: 'round', h: 76, r: 26, leaf: '#4c8236', aut: '#b77a2a', bark: '#5d4632', ever: false, acc: { autumn: '#8a6a2a' } },
-    Tinne: { shape: 'conifer', h: 58, r: 17, leaf: '#2f6a3a', aut: '#2f6a3a', bark: '#5a4a3a', ever: true, acc: { autumn: '#d42a2a', winter: '#e0302a' } },
-    Coll: { shape: 'shrub', h: 46, r: 20, leaf: '#78a84a', aut: '#d5a836', bark: '#7a5a3e', ever: false, acc: { autumn: '#9a6a34' } },
-    Quert: { shape: 'round', h: 52, r: 18, leaf: '#6aa24c', aut: '#c99a3a', bark: '#6e5442', ever: false, acc: { spring: '#f6c4d4', autumn: '#d23a2e' } },
-    Muin: { shape: 'vine', h: 44, r: 14, leaf: '#6b9a3e', aut: '#b0682e', bark: '#7a5a3e', ever: false, acc: { summer: '#6a3a7a', autumn: '#4e2a62' } },
-    Gort: { shape: 'ivy', h: 34, r: 15, leaf: '#2f5e2e', aut: '#2f5e2e', bark: '#7d7a70', ever: true, acc: { autumn: '#1d1d2a', winter: '#1d1d2a' } },
-    Ngetal: { shape: 'reed', h: 40, r: 13, leaf: '#8aa850', aut: '#b8a65a', bark: '#6a4a2a', ever: false, water: true },
-    Straif: { shape: 'shrub', h: 36, r: 17, leaf: '#3e5e34', aut: '#6a4a3a', bark: '#2e2622', ever: false, acc: { spring: '#ffffff', autumn: '#3a4a7a' } },
-    Ruis: { shape: 'shrub', h: 44, r: 19, leaf: '#5f8f45', aut: '#a08a3a', bark: '#6a5a4a', ever: false, acc: { summer: '#f4ecc8', autumn: '#2a1a30' } },
-    Ailm: { shape: 'conifer', h: 86, r: 18, leaf: '#2e5e3c', aut: '#2e5e3c', bark: '#7a4a2e', ever: true },
-    Onn: { shape: 'low', h: 22, r: 18, leaf: '#4f7a36', aut: '#4f7a36', bark: '#5a4a2a', ever: true, acc: { spring: '#f4c21a', summer: '#f4c21a', autumn: '#e8b818', winter: '#e8b818' } },
-    Ur: { shape: 'low', h: 16, r: 17, leaf: '#6a7a4e', aut: '#7a6a4e', bark: '#5a4a3a', ever: true, acc: { summer: '#b45aa8', autumn: '#9a4a90' } },
-    Eadha: { shape: 'slender', h: 70, r: 15, leaf: '#9cc45e', aut: '#f0c432', bark: '#c9c6b4', ever: false },
-    Ioho: { shape: 'conifer', h: 64, r: 24, leaf: '#203f2a', aut: '#203f2a', bark: '#6a3a26', ever: true, acc: { autumn: '#d23a3a' } }
-  };
-  // Luas arbóreas (as mesmas datas da Roda das árvores) e festas do Sol
-  const MONTH_START = { Beith: [12, 24], Luis: [1, 21], Nion: [2, 18], Fearn: [3, 18], Saille: [4, 15], Huath: [5, 13], Duir: [6, 10], Tinne: [7, 8], Coll: [8, 5], Muin: [9, 2], Gort: [9, 30], Ngetal: [10, 28], Ruis: [11, 25] };
-  const FEAST_START = {
-    Onn: [3, 20, L('no equinócio da primavera (Alban Eilir)', 'at the spring equinox (Alban Eilir)')],
-    Ur: [6, 21, L('no solstício de verão (Alban Hefin)', 'at the summer solstice (Alban Hefin)')],
-    Eadha: [9, 22, L('no equinócio do outono (Alban Elfed)', 'at the autumn equinox (Alban Elfed)')],
-    Quert: [9, 22, L('no equinócio do outono, com as maçãs de Avalon', 'at the autumn equinox, with the apples of Avalon')],
-    Ioho: [10, 31, L('em Samhain, quando o véu fica fino', 'at Samhain, when the veil grows thin')],
-    Straif: [10, 31, L('na escuridão de Samhain', 'in the darkness of Samhain')],
-    Ailm: [12, 21, L('no solstício de inverno (Alban Arthan)', 'at the winter solstice (Alban Arthan)')]
-  };
-  const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-  const today0 = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  /** Início (24 dez) do ano arbóreo que contém a data d. */
-  function cycleStart(d) { const s = new Date(d.getFullYear(), 11, 24); return d >= s ? s : new Date(d.getFullYear() - 1, 11, 24); }
-  /** Data em que a árvore chega no ano arbóreo atual. */
-  function arrival(name, d = new Date()) {
-    const c0 = cycleStart(today0(d)), y = c0.getFullYear();
-    if (name === 'Beith') return c0;
-    const [m, day] = MONTH_START[name] || FEAST_START[name] || [12, 24];
-    return new Date(y + 1, m - 1, day);
-  }
-  function currentMonthTree(d = new Date()) {
-    const t = today0(d);
-    let best = 'Beith', bt = 0;
-    Object.keys(MONTH_START).forEach(n => { const a = arrival(n, d); if (a <= t && a >= bt) { best = n; bt = a; } });
-    return best;
-  }
-  const arrivalText = name => {
-    const a = arrival(name);
-    const f = FEAST_START[name];
-    const date = `${a.getDate()} ${MESES[a.getMonth()]}`;
-    return f ? `${tr('Chega')} ${tr(f[2])} · ${date}` : `${tr('Chega com a sua lua arbórea')} · ${date}`;
-  };
-  reg('Chega', 'Arrives');
-  reg('Chega com a sua lua arbórea', 'Arrives with its tree moon');
-
-  /* ——— Outros elementos ——— */
-  const THINGS = {
-    menhir: { name: L('Menir', 'Standing stone'), desc: L('Uma pedra de pé, marcada com o Awen. Guarda a memória do lugar.', 'A standing stone, carved with the Awen. It keeps the memory of the place.') },
-    circle: { name: L('Círculo de pedras', 'Stone circle'), desc: L('O nemeton: oito pedras à volta de um centro livre, onde pode pôr o fogo ou o altar.', 'The nemeton: eight stones around a free centre, where you can place the fire or the altar.') },
-    dolmen: { name: L('Dólmen', 'Dolmen'), desc: L('Duas pedras de pé e uma laje: a porta dos antepassados.', 'Two upright stones and a capstone: the door of the ancestors.') },
-    fire: { name: L('Fogueira', 'Fire'), desc: L('O fogo do centro. À noite ilumina o bosque à sua volta.', 'The fire at the centre. At night it lights the grove around it.') },
-    shrooms: { name: L('Cogumelos', 'Mushrooms'), desc: L('Um anel de fadas, à sombra das árvores.', 'A fairy ring, in the shade of the trees.') },
-    well: { name: L('Poço sagrado', 'Holy well'), desc: L('Um poço de pedra: deixa-se uma moeda ou uma fita e pede-se cura.', 'A stone well: leave a coin or a ribbon and ask for healing.') },
-    altar: { name: L('Altar com velas', 'Altar with candles'), desc: L('Uma laje de pedra com velas acesas, para as oferendas.', 'A stone slab with lit candles, for offerings.') },
-    bench: { name: L('Banco', 'Bench'), desc: L('Um banco de madeira, para se sentar a escutar o bosque.', 'A wooden bench, to sit and listen to the grove.') },
-    cauldron: { name: L('Caldeirão', 'Cauldron'), desc: L('O caldeirão de Cerridwen: inspiração, renascimento e Awen.', 'The cauldron of Cerridwen: inspiration, rebirth and Awen.') },
-    clootie: { name: L('Árvore dos desejos', 'Wishing tree'), desc: L('Uma árvore com fitas atadas aos ramos: cada fita é um desejo ou uma cura.', 'A tree with ribbons tied to its branches: each ribbon is a wish or a healing.') },
-    avatar: { name: L('O meu avatar', 'My avatar'), desc: '' }
-  };
-
-  /* ——— As oito festas da Roda: cada uma deixa uma peça no bosque ——— */
-  const FEASTS = [
-    { id: 'samhain', m: 10, d: 31, name: L('Samhain', 'Samhain'), item: L('Maçãs e lanterna', 'Apples and lantern'), desc: L('A noite em que o véu fica fino: maçãs para os antepassados e uma lanterna para os guiar.', 'The night the veil grows thin: apples for the ancestors and a lantern to guide them.') },
-    { id: 'arthan', m: 12, d: 21, name: L('Alban Arthan', 'Alban Arthan'), item: L('Tronco de Yule', 'Yule log'), desc: L('O tronco com velas da noite mais longa: a luz que volta a nascer.', 'The log with candles of the longest night: the light that is born again.') },
-    { id: 'imbolc', m: 2, d: 1, name: L('Imbolc', 'Imbolc'), item: L('Cruz de Brígida', "Brigid's cross"), desc: L('A cruz de junco de Brígida, com uma vela: o primeiro sinal da primavera.', "Brigid's rush cross, with a candle: the first sign of spring.") },
-    { id: 'eilir', m: 3, d: 20, name: L('Alban Eilir', 'Alban Eilir'), item: L('Ninho com ovos', 'Nest with eggs'), desc: L('Ovos e flores do equinócio: o equilíbrio e a vida que desperta.', 'Eggs and flowers of the equinox: balance and life awakening.') },
-    { id: 'beltane', m: 5, d: 1, name: L('Beltane', 'Beltane'), item: L('Mastro de maio', 'Maypole'), desc: L('O mastro com fitas de Beltane: a dança da fertilidade e do verão.', 'The Beltane maypole with ribbons: the dance of fertility and summer.') },
-    { id: 'hefin', m: 6, d: 21, name: L('Alban Hefin', 'Alban Hefin'), item: L('Roda do Sol', 'Sun wheel'), desc: L('Uma roda de flores douradas: o Sol no seu ponto mais alto.', 'A wheel of golden flowers: the Sun at its highest.') },
-    { id: 'lughnasadh', m: 8, d: 1, name: L('Lughnasadh', 'Lughnasadh'), item: L('Feixe de trigo', 'Sheaf of wheat'), desc: L('O primeiro feixe da colheita, oferecido a Lugh.', 'The first sheaf of the harvest, offered to Lugh.') },
-    { id: 'elfed', m: 9, d: 22, name: L('Alban Elfed', 'Alban Elfed'), item: L('Cesto da colheita', 'Harvest basket'), desc: L('Um cesto de maçãs, abóboras e uvas: agradecer o que a terra deu.', 'A basket of apples, squashes and grapes: giving thanks for what the earth gave.') }
-  ];
-  FEASTS.forEach(f => { THINGS['f-' + f.id] = { name: f.item, desc: f.desc, feast: f }; });
-  /** Data da festa no ano da data d (ou no ano anterior, se ainda não chegou). */
-  function feastDate(f, d = new Date()) {
-    const t = today0(d); let x = new Date(t.getFullYear(), f.m - 1, f.d);
-    if (x > t) x = new Date(t.getFullYear() - 1, f.m - 1, f.d);
-    return x;
-  }
-  const feastToday = (d = new Date()) => FEASTS.find(f => { const t = today0(d); return t.getMonth() === f.m - 1 && t.getDate() === f.d; }) || null;
   const feastUnlocked = id => S.free || (S.feasts || []).includes(id);
-
-  /* ——— Avatares: 45 personagens (15 por grau), bardos (azul), ovates (verde) e druidas (branco), como nos graus da OBOD ——— */
-  const GRADES = {
-    bard: { name: L('Bardo', 'Bard'), robe: '#2f5fa8', trim: '#d9b44a', desc: L('Guardião da palavra, da música e da memória do povo.', 'Keeper of the word, of music and of the memory of the people.') },
-    ovate: { name: L('Ovate', 'Ovate'), robe: '#3f7d3a', trim: '#c9b26a', desc: L('Conhece as ervas, a cura e os sinais do tempo; fala com os antepassados.', 'Knows the herbs, healing and the signs of time; speaks with the ancestors.') },
-    druid: { name: L('Druida', 'Druid'), robe: '#ecebe4', trim: '#d9a92a', desc: L('Conselheiro, juiz e guardião do ritual e da sabedoria.', 'Counsellor, judge and keeper of ritual and wisdom.') }
-  };
-  const AV_NAMES = ['Taliesin', 'Amergin', 'Aine', 'Brigid', 'Cian', 'Deirdre', 'Eithne', 'Fionn', 'Gráinne', 'Niamh', 'Oisín', 'Ciarán', 'Dara', 'Emer', 'Fiachra', 'Bran', 'Cerys',
-    'Rhiannon', 'Gwion', 'Morgan', 'Elen', 'Nia', 'Owain', 'Rhys', 'Siân', 'Bláthnaid', 'Caoimhe', 'Clodagh', 'Muirne', 'Orla',
-    'Saoirse', 'Aodhán', 'Bréanainn', 'Colm', 'Énna', 'Feargal', 'Lorcan', 'Ruairí', 'Tadhg', 'Conall', 'Seren', 'Iolo', 'Myrddin', 'Cathbad', 'Mug Ruith'];
-  const SKIN = ['#f4d6c0', '#e8b896', '#c98e66', '#9a6440', '#6b4128'];
-  const HAIR = ['#2a1c14', '#5a3820', '#9a5a2a', '#c8a050', '#b8402a', '#d9d4cc'];
-  const STYLES = ['short', 'long', 'braid', 'hood', 'bald', 'curly'];
-  const ITEMS = { bard: ['harp', 'harp', 'book', 'horn'], ovate: ['herbs', 'raven', 'lantern', 'cauldron'], druid: ['staff', 'sickle', 'staff', 'mistletoe'] };
-  const CROWNS = { bard: 'flowers', ovate: 'ivy', druid: 'oak' };
-  const AVATARS = AV_NAMES.map((name, i) => {
-    const grade = i < 15 ? 'bard' : i < 30 ? 'ovate' : 'druid', r = rng(i * 97 + 31), k = i % 15;
-    const elder = grade === 'druid' ? r() < .6 : r() < .25;
-    const style = STYLES[Math.floor(r() * STYLES.length)];
-    // Os nomes de lenda têm o seu atributo: Taliesin e Amergin com harpa, Myrddin com cajado, Cathbad com foice
-    const item = { Taliesin: 'harp', Amergin: 'harp', Myrddin: 'staff', Cathbad: 'sickle', 'Mug Ruith': 'staff' }[name] || ITEMS[grade][k % 4];
-    return {
-      i, name, grade, item, style,
-      skin: SKIN[Math.floor(r() * SKIN.length)],
-      hair: elder ? (r() < .5 ? '#d9d4cc' : '#a8a29a') : HAIR[Math.floor(r() * 5)],
-      beard: r() < (elder ? .7 : .3), elder,
-      crown: r() < .35 ? CROWNS[grade] : null
-    };
-  });
-  const ITEM_NAMES = { harp: L('harpa', 'harp'), book: L('livro de cantos', 'book of songs'), horn: L('corno de hidromel', 'mead horn'), herbs: L('molho de ervas', 'bundle of herbs'),
-    raven: L('corvo', 'raven'), lantern: L('lanterna', 'lantern'), cauldron: L('caldeirão', 'cauldron'), staff: L('cajado', 'staff'), sickle: L('foice de ouro', 'golden sickle'), mistletoe: L('visco', 'mistletoe') };
-  const GROUNDS = {
-    g: { name: L('Relva', 'Grass'), desc: L('Volta a pôr relva.', 'Puts grass back.') },
-    w: { name: L('Água', 'Water'), desc: L('Uma fonte ou um lago: as águas que levam ao Outro Mundo.', 'A spring or a pool: the waters that lead to the Otherworld.') },
-    p: { name: L('Caminho', 'Path'), desc: L('Terra batida e pedras soltas, para chegar ao centro.', 'Packed earth and loose stones, to reach the centre.') },
-    up: { name: L('Elevar', 'Raise'), desc: L('Sobe o chão um degrau.', 'Raises the ground one step.') },
-    down: { name: L('Baixar', 'Lower'), desc: L('Desce o chão um degrau.', 'Lowers the ground one step.') },
-    f: { name: L('Flores', 'Flowers'), desc: L('Flores silvestres, conforme a estação.', 'Wild flowers, as the season allows.') },
-    m: { name: L('Musgo', 'Moss'), desc: L('Almofadas de musgo, macias e húmidas, onde os pés descansam.', 'Cushions of moss, soft and damp, where feet can rest.') },
-    l: { name: L('Folhas secas', 'Dry leaves'), desc: L('Folhada do bosque: o que cai volta à terra.', 'Woodland litter: what falls returns to the earth.') },
-    s: { name: L('Pedras com musgo', 'Mossy stones'), desc: L('Pedras velhas cobertas de musgo, como nas margens dos ribeiros.', 'Old stones covered in moss, as on the banks of streams.') }
-  };
-
-  /* ——— Estação e luz ——— */
-  const SEASONS = { winter: L('Inverno', 'Winter'), spring: L('Primavera', 'Spring'), summer: L('Verão', 'Summer'), autumn: L('Outono', 'Autumn') };
-  const SEASON_SPAN = {
-    winter: L('de Samhain a Imbolc', 'from Samhain to Imbolc'), spring: L('de Imbolc a Beltane', 'from Imbolc to Beltane'),
-    summer: L('de Beltane a Lughnasadh', 'from Beltane to Lughnasadh'), autumn: L('de Lughnasadh a Samhain', 'from Lughnasadh to Samhain')
-  };
-  /** Estações celtas: começam nas festas do meio (1 nov, 1 fev, 1 mai, 1 ago). */
-  function seasonOf(d = new Date()) {
-    const m = d.getMonth();
-    return m >= 10 || m === 0 ? 'winter' : m <= 3 ? 'spring' : m <= 6 ? 'summer' : 'autumn';
-  }
-  function sunTimes(d = new Date()) {
-    let lat = 39.05, lon = -8;
-    try { lat = parseFloat(localStorage.getItem('druid_lat') || '39.05'); lon = parseFloat(localStorage.getItem('druid_lon') || '-8'); } catch { /* nada */ }
-    const doy = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
-    const dec = 23.44 * Math.sin((360 / 365) * (doy - 81) * Math.PI / 180) * Math.PI / 180;
-    const cosH = Math.max(-1, Math.min(1, -Math.tan(lat * Math.PI / 180) * Math.tan(dec)));
-    const half = Math.acos(cosH) * 180 / Math.PI / 15;
-    const B = (360 / 365) * (doy - 81) * Math.PI / 180;
-    const eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
-    const noon = 12 - lon / 15 - d.getTimezoneOffset() / 60 - eot / 60;
-    return [noon - half, noon + half];
-  }
-  const LIGHTS = { day: L('Dia', 'Day'), dawn: L('Alvorada', 'Dawn'), dusk: L('Crepúsculo', 'Dusk'), night: L('Noite', 'Night') };
-  function lightOf(d = new Date()) {
-    const [rise, set] = sunTimes(d), h = d.getHours() + d.getMinutes() / 60;
-    if (h < rise - 0.6 || h > set + 0.6) return 'night';
-    if (h < rise + 0.8) return 'dawn';
-    if (h > set - 0.8) return 'dusk';
-    return 'day';
-  }
 
   /* ——— Estado guardado ——— */
   const defaults = () => ({ n: 9, name: '', g: 'g'.repeat(81), h: '1'.repeat(81), seed: 0, o: [], avatar: 0, avCustom: {}, rot: 0, season: 'auto', light: 'auto', free: false, seen: [], feasts: null });
@@ -381,12 +222,8 @@
     ctx.moveTo(sx, sy + inset); ctx.lineTo(sx + TW / 2 - inset * 2, sy + TH / 2);
     ctx.lineTo(sx, sy + TH - inset); ctx.lineTo(sx - TW / 2 + inset * 2, sy + TH / 2); ctx.closePath();
   }
-  const GRASS = { spring: '#7db556', summer: '#8fb04a', autumn: '#a39a4e', winter: '#8fa093' };
-  const SOIL = '#6b4a30';
-  const MOSS = { spring: '#5f9a3e', summer: '#6a9a34', autumn: '#6f8a3a', winter: '#6f8a72' };
 
   /* ——— Efeitos vivos: tempo, vento e meteorologia guardada pelo resto do site ——— */
-  let liveT = null;
   /** «Bosque animado» é uma escolha deste aparelho (poupa bateria quando desligado). */
   const animPref = () => { try { return localStorage.getItem('druid_bosque_anim') !== '0'; } catch { return true; } };
   const animOn = () => !reduceMotion() && animPref(); // tempo da animação quando a cena está viva (null nos ícones e na imagem guardada)
@@ -398,6 +235,7 @@
     } catch { return null; }
   }
   const FX = { rainbow: null, aurora: null, mist: null };
+  live.amp = () => swayAmp();
   function swayAmp() { const w = weatherNow(); return .018 + Math.min(w ? w.wind : 10, 45) / 45 * .05; }
   /** Caminho: uma faixa de terra que se liga às casas de caminho vizinhas, com curva quando vira. */
   function pathTile(ctx, x, y, sx, sy, r) {
@@ -436,7 +274,7 @@
     trees.forEach(o => {
       const [tx] = centre(o[1], o[2]), wob = t == null ? 0 : Math.sin(t / 700 + o[1]) * .05;
       ctx.save(); ctx.translate(tx, sy + TH * .2); ctx.transform(1, 0, wob, -.55, 0, 0);
-      const keep = liveT; liveT = null; drawTree(ctx, o[0], 0, 0, env, o[1] * 37 + o[2] * 11 + 5); liveT = keep;
+      const keep = live.t; live.t = null; drawTree(ctx, o[0], 0, 0, env, o[1] * 37 + o[2] * 11 + 5); live.t = keep;
       ctx.restore();
     });
     ctx.restore();
@@ -584,406 +422,10 @@
     }
   }
 
-  /* ——— Peças de desenho ——— */
-  function blob(ctx, x, y, r, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
-  function cluster(ctx, cx, cy, rx, ry, col, seed, n = 7) {
-    const r = rng(seed), pts = [];
-    for (let i = 0; i < n; i++) {
-      const a = r() * Math.PI * 2, d = Math.sqrt(r()) * .55;
-      pts.push([cx + Math.cos(a) * rx * d, cy + Math.sin(a) * ry * d, Math.min(rx, ry) * (.5 + r() * .25)]);
-    }
-    pts.sort((a, b) => a[1] - b[1]);
-    pts.forEach(([x, y, br]) => blob(ctx, x + 1.5, y + 2.5, br, shade(col, -.3)));
-    pts.forEach(([x, y, br]) => blob(ctx, x, y, br, col));
-    pts.forEach(([x, y, br]) => { if (y < cy + ry * .15) blob(ctx, x - br * .25, y - br * .3, br * .5, shade(col, .16)); });
-    return pts;
-  }
-  function trunk(ctx, x, y, h, w, col) {
-    ctx.fillStyle = col;
-    ctx.beginPath(); ctx.moveTo(x - w / 2 - 1, y); ctx.lineTo(x - w / 2 + .6, y - h); ctx.lineTo(x + w / 2 - .6, y - h); ctx.lineTo(x + w / 2 + 1, y); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(x + w * .1, y - h, w * .4, h);
-  }
-  function branches(ctx, x, y, len, ang, depth, col, w) {
-    if (depth === 0) return;
-    const x2 = x + Math.sin(ang) * len, y2 = y - Math.cos(ang) * len;
-    ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke();
-    branches(ctx, x2, y2, len * .7, ang - .5, depth - 1, col, w * .65);
-    branches(ctx, x2, y2, len * .7, ang + .45, depth - 1, col, w * .65);
-  }
-  function dots(ctx, pts, col, seed, n = 6) {
-    if (!col || !pts.length) return;
-    const r = rng(seed + 99);
-    for (let i = 0; i < n; i++) {
-      const [x, y, br] = pts[Math.floor(r() * pts.length)];
-      blob(ctx, x + (r() - .5) * br * 1.2, y + (r() - .5) * br * 1.1, 1.9, col);
-    }
-  }
-
-  function drawTree(ctx, name, x, y, env, seed) {
-    const T = TREES[name], s = env.season;
-    const bare = !T.ever && s === 'winter';
-    const leaf = T.ever ? (s === 'winter' ? shade(T.leaf, -.08) : T.leaf) : s === 'autumn' ? T.aut : s === 'spring' ? shade(T.leaf, .14) : T.leaf;
-    const acc = T.acc ? T.acc[s] : null;
-    const { h, r } = T;
-    ctx.save();
-    ctx.fillStyle = 'rgba(0,0,0,.2)';
-    ctx.beginPath(); ctx.ellipse(x + 3, y + 1, r * .95, r * .42, 0, 0, Math.PI * 2); ctx.fill();
-    if (liveT != null) {
-      // Vento: a copa baloiça devagar, cada árvore ao seu ritmo (o junco mais)
-      const amp = swayAmp() * (T.water ? 2.2 : bare ? .6 : 1);
-      const k = (Math.sin(liveT / (1500 + seed % 7 * 130) + seed * 1.7) * .75 + Math.sin(liveT / 610 + seed) * .25) * amp;
-      ctx.translate(x, y); ctx.transform(1, 0, k, 1, 0, 0); ctx.translate(-x, -y);
-    }
-    let pts = [];
-    switch (T.shape) {
-      case 'round':
-      case 'slender':
-      case 'weeping': {
-        const slender = T.shape === 'slender';
-        const th = slender ? h * .72 : h * .5;
-        trunk(ctx, x, y, th, slender ? 3.6 : 5, T.bark);
-        if (name === 'Beith') { ctx.fillStyle = '#3a3330'; for (let i = 1; i < 5; i++) ctx.fillRect(x - 1.5, y - th * i / 5, 3, 1.2); }
-        const cy = y - h * (slender ? .7 : .66);
-        if (bare) branches(ctx, x, y - th * .8, h * .22, 0, 3, shade(T.bark, -.15), 2.4);
-        else {
-          pts = cluster(ctx, x, cy, slender ? r * .8 : r, slender ? r * 1.55 : r * .95, leaf, seed, slender ? 8 : 9);
-          if (T.shape === 'weeping') {
-            ctx.strokeStyle = shade(leaf, -.08); ctx.lineWidth = 1.4;
-            const rr = rng(seed + 5);
-            for (let i = 0; i < 12; i++) {
-              const ax = x + (rr() - .5) * r * 1.9, ay = cy - r * .1 + rr() * r * .3;
-              ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(ax + (ax - x) * .15, ay + r * .6, ax + (ax - x) * .1, ay + r * 1.05); ctx.stroke();
-            }
-          }
-          if (name === 'Eadha' || name === 'Beith') dots(ctx, pts, shade(leaf, .35), seed, 8);
-        }
-        break;
-      }
-      case 'conifer': {
-        trunk(ctx, x, y, h * .22, 5, T.bark);
-        const tiers = name === 'Tinne' ? 3 : 4;
-        for (let i = 0; i < tiers; i++) {
-          const f = i / tiers, w = r * (1.05 - f * .55), by = y - h * (.15 + f * .62), ty = by - h * .42;
-          ctx.fillStyle = shade(leaf, -.18 + f * .1);
-          ctx.beginPath(); ctx.moveTo(x - w, by); ctx.lineTo(x, ty); ctx.lineTo(x + w, by); ctx.quadraticCurveTo(x, by + 6, x - w, by); ctx.fill();
-          ctx.fillStyle = shade(leaf, .1 + f * .1);
-          ctx.beginPath(); ctx.moveTo(x - w * .9, by - 1); ctx.lineTo(x, ty); ctx.lineTo(x - w * .05, by + 3); ctx.fill();
-          pts.push([x - w * .4, by - 5, 4], [x + w * .4, by - 4, 4]);
-        }
-        if (s === 'winter') { ctx.fillStyle = 'rgba(255,255,255,.7)'; pts.forEach(([px, py]) => { ctx.beginPath(); ctx.ellipse(px, py - 2, 3, 1.2, 0, 0, Math.PI * 2); ctx.fill(); }); }
-        break;
-      }
-      case 'shrub': {
-        const rr = rng(seed + 3);
-        for (let i = 0; i < 3; i++) trunk(ctx, x + (i - 1) * 4, y, h * .35, 2.4, T.bark);
-        if (bare) { branches(ctx, x - 3, y - h * .25, h * .3, -.4, 3, shade(T.bark, -.1), 1.8); branches(ctx, x + 3, y - h * .25, h * .3, .4, 3, shade(T.bark, -.1), 1.8); void rr; }
-        else pts = cluster(ctx, x, y - h * .58, r, r * .82, leaf, seed, 10);
-        break;
-      }
-      case 'low': {
-        pts = cluster(ctx, x, y - h * .55, r, h * .7, leaf, seed, 9);
-        if (s === 'winter') { ctx.fillStyle = 'rgba(255,255,255,.55)'; pts.forEach(([px, py, br]) => { ctx.beginPath(); ctx.ellipse(px, py - br * .6, br * .5, 1.2, 0, 0, Math.PI * 2); ctx.fill(); }); }
-        break;
-      }
-      case 'vine': {
-        ctx.fillStyle = shade(T.bark, -.1); ctx.fillRect(x - 13, y - h, 3, h); ctx.fillRect(x + 10, y - h + 4, 3, h - 4);
-        ctx.fillStyle = T.bark; ctx.fillRect(x - 15, y - h - 2, 30, 3);
-        if (bare) branches(ctx, x, y, h * .45, .15, 3, '#5a3e28', 2);
-        else pts = cluster(ctx, x, y - h * .82, r * 1.2, r * .55, leaf, seed, 8);
-        break;
-      }
-      case 'ivy': {
-        ctx.fillStyle = T.bark;
-        ctx.beginPath(); ctx.ellipse(x, y - h * .4, r * .9, h * .5, 0, 0, Math.PI * 2); ctx.fill();
-        pts = cluster(ctx, x - 2, y - h * .45, r * .95, h * .5, leaf, seed, 11);
-        break;
-      }
-      case 'reed': {
-        const rr = rng(seed + 11);
-        for (let i = 0; i < 14; i++) {
-          const ox = x + (rr() - .5) * r * 1.8, hh = h * (.6 + rr() * .4), bend = (rr() - .5) * 6;
-          ctx.strokeStyle = bare ? '#b8a46a' : shade(leaf, (rr() - .5) * .2); ctx.lineWidth = 1.6;
-          ctx.beginPath(); ctx.moveTo(ox, y + (rr() - .5) * 4); ctx.quadraticCurveTo(ox, y - hh * .6, ox + bend, y - hh); ctx.stroke();
-          if (i % 3 === 0) { ctx.fillStyle = '#6a4224'; ctx.beginPath(); ctx.ellipse(ox + bend, y - hh + 3, 1.8, 4.5, 0, 0, Math.PI * 2); ctx.fill(); }
-        }
-        break;
-      }
-    }
-    if (!bare || T.ever) dots(ctx, pts, acc, seed, T.shape === 'low' ? 12 : 8);
-    else if (acc && s === 'winter') dots(ctx, [[x, y - h * .6, r * .6]], acc, seed, 4);
-    if (bare && T.shape !== 'reed') {
-      // neve leve nos ramos
-      ctx.fillStyle = 'rgba(255,255,255,.6)';
-      ctx.beginPath(); ctx.ellipse(x, y - h * .62, r * .5, 1.4, 0, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.restore();
-    return [x - r - 6, y - h - r * .6 - 6, x + r + 6, y + 6];
-  }
-
-  function stone(ctx, x, y, w, h, seed, rune) {
-    const r = rng(seed);
-    const lean = (r() - .5) * 3;
-    ctx.fillStyle = 'rgba(0,0,0,.22)';
-    ctx.beginPath(); ctx.ellipse(x + 2, y + 1, w * .9, w * .38, 0, 0, Math.PI * 2); ctx.fill();
-    const body = '#4d5157';
-    ctx.fillStyle = body;
-    ctx.beginPath();
-    ctx.moveTo(x - w / 2, y); ctx.lineTo(x - w / 2 + 1 + lean, y - h * .8);
-    ctx.quadraticCurveTo(x + lean, y - h - 3, x + w / 2 - 1 + lean, y - h * .78);
-    ctx.lineTo(x + w / 2, y); ctx.quadraticCurveTo(x, y + 3, x - w / 2, y); ctx.fill();
-    ctx.fillStyle = shade(body, -.28);
-    ctx.beginPath(); ctx.moveTo(x + w * .08, y + 1.5); ctx.lineTo(x + w * .08 + lean, y - h * .92); ctx.quadraticCurveTo(x + w * .4 + lean, y - h * .88, x + w / 2 - 1 + lean, y - h * .78); ctx.lineTo(x + w / 2, y); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.09)';
-    ctx.fillRect(x - w / 2 + 2 + lean * .5, y - h * .75, 2, h * .55);
-    if (rune) {
-      // Awen /|\ gravado a dourado
-      ctx.strokeStyle = '#e6b84a'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
-      const cx = x - w * .18 + lean * .6, top = y - h * .7, bot = y - h * .28;
-      ctx.beginPath();
-      ctx.moveTo(cx - 4, bot); ctx.lineTo(cx - 1.5, top);
-      ctx.moveTo(cx, bot); ctx.lineTo(cx, top - 1);
-      ctx.moveTo(cx + 4, bot); ctx.lineTo(cx + 1.5, top);
-      ctx.stroke();
-      [cx - 2, cx, cx + 2].forEach(px => blob(ctx, px, top - 4, .9, '#e6b84a'));
-    }
-    return [x - w / 2 - 3, y - h - 6, x + w / 2 + 3, y + 4];
-  }
-
-  function candle(ctx, x, y, h, t, k, col = '#f2ead6') {
-    ctx.fillStyle = col; ctx.fillRect(x - 1.6, y - h, 3.2, h);
-    const f = 1 + Math.sin(t / 120 + k * 2) * .15;
-    ctx.fillStyle = '#ffb02e'; ctx.beginPath(); ctx.ellipse(x, y - h - 3 * f, 1.6, 3 * f, 0, 0, Math.PI * 2); ctx.fill();
-    blob(ctx, x, y - h - 2.2, .9, '#fff3c4');
-  }
-  function drawThing(ctx, kind, x, y, env, seed, t) {
-    switch (kind) {
-      case 'menhir': return stone(ctx, x, y, 15, 44, seed, true);
-      case 'dolmen': {
-        stone(ctx, x - 12, y - 2, 9, 22, seed);
-        stone(ctx, x + 12, y + 2, 9, 22, seed + 1);
-        ctx.fillStyle = '#5a5e64';
-        ctx.beginPath(); ctx.moveTo(x - 22, y - 22); ctx.lineTo(x + 2, y - 30); ctx.lineTo(x + 24, y - 20); ctx.lineTo(x, y - 13); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#3e4146';
-        ctx.beginPath(); ctx.moveTo(x - 22, y - 22); ctx.lineTo(x, y - 13); ctx.lineTo(x + 24, y - 20); ctx.lineTo(x + 24, y - 16); ctx.lineTo(x, y - 9); ctx.lineTo(x - 22, y - 18); ctx.closePath(); ctx.fill();
-        return [x - 26, y - 36, x + 26, y + 6];
-      }
-      case 'circlestone': return stone(ctx, x, y, 11, 24, seed);
-      case 'avatar': return drawPerson(ctx, x, y, avatarOf(), 1);
-      case 'well': {
-        ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(x + 2, y + 1, 17, 8, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#5d6168'; ctx.beginPath(); ctx.ellipse(x, y - 2, 15, 7.5, 0, 0, Math.PI); ctx.lineTo(x - 15, y - 12); ctx.ellipse(x, y - 12, 15, 7.5, 0, Math.PI, 0, true); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1; for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(x + i * 6, y - 11 + Math.abs(i) * -.5 + 7); ctx.lineTo(x + i * 6, y - 3 + 7 - Math.abs(i)); ctx.stroke(); }
-        ctx.fillStyle = '#7a7e85'; ctx.beginPath(); ctx.ellipse(x, y - 12, 15, 7.5, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#2f6d9e'; ctx.beginPath(); ctx.ellipse(x, y - 12, 10.5, 5, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.beginPath(); ctx.ellipse(x - 3, y - 13, 4, 1.2, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 12, y - 12); ctx.lineTo(x - 12, y - 34); ctx.lineTo(x + 12, y - 34); ctx.lineTo(x + 12, y - 12); ctx.stroke();
-        ['#c8302a', '#f6d65a', '#4f7fc4'].forEach((c, i) => { ctx.strokeStyle = c; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x - 6 + i * 6, y - 34); ctx.lineTo(x - 7 + i * 6, y - 26); ctx.stroke(); });
-        return [x - 18, y - 38, x + 18, y + 6];
-      }
-      case 'altar': {
-        ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(x + 2, y + 1, 18, 7, 0, 0, Math.PI * 2); ctx.fill();
-        stone(ctx, x - 10, y - 1, 8, 12, seed); stone(ctx, x + 10, y + 1, 8, 12, seed + 1);
-        ctx.fillStyle = '#6a6e75'; ctx.beginPath(); ctx.moveTo(x - 20, y - 12); ctx.lineTo(x, y - 20); ctx.lineTo(x + 20, y - 12); ctx.lineTo(x, y - 4); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#4a4e54'; ctx.beginPath(); ctx.moveTo(x - 20, y - 12); ctx.lineTo(x, y - 4); ctx.lineTo(x + 20, y - 12); ctx.lineTo(x + 20, y - 9); ctx.lineTo(x, y - 1); ctx.lineTo(x - 20, y - 9); ctx.closePath(); ctx.fill();
-        [[-8, -13], [0, -16], [8, -12]].forEach(([dx, dy], i) => candle(ctx, x + dx, y + dy, 7 + i, t, i));
-        return [x - 22, y - 34, x + 22, y + 6];
-      }
-      case 'bench': {
-        ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(x + 2, y + 1, 16, 6, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#5a3e26'; ctx.fillRect(x - 12, y - 8, 3, 9); ctx.fillRect(x + 9, y - 6, 3, 8);
-        ctx.fillStyle = '#8a6440'; ctx.beginPath(); ctx.moveTo(x - 16, y - 9); ctx.lineTo(x + 2, y - 17); ctx.lineTo(x + 16, y - 10); ctx.lineTo(x - 2, y - 2); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#6a4a2e'; ctx.beginPath(); ctx.moveTo(x - 16, y - 9); ctx.lineTo(x - 2, y - 2); ctx.lineTo(x + 16, y - 10); ctx.lineTo(x + 16, y - 8); ctx.lineTo(x - 2, y); ctx.lineTo(x - 16, y - 7); ctx.closePath(); ctx.fill();
-        return [x - 18, y - 20, x + 18, y + 5];
-      }
-      case 'cauldron': {
-        ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x + 1, y + 1, 13, 5.5, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#3a3a3e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 8, y); ctx.lineTo(x - 10, y + 3); ctx.moveTo(x + 8, y); ctx.lineTo(x + 10, y + 3); ctx.stroke();
-        ctx.fillStyle = '#2a2a2e'; ctx.beginPath(); ctx.ellipse(x, y - 9, 13, 11, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.ellipse(x - 5, y - 11, 3, 6, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#4a4a50'; ctx.beginPath(); ctx.ellipse(x, y - 17, 11, 4, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#6a9a5a'; ctx.beginPath(); ctx.ellipse(x, y - 17, 9, 3, 0, 0, Math.PI * 2); ctx.fill();
-        for (let i = 0; i < 3; i++) { const k = ((t / 900 + i / 3) % 1); ctx.fillStyle = `rgba(230,240,230,${.45 * (1 - k)})`; ctx.beginPath(); ctx.arc(x - 3 + i * 3 + Math.sin(t / 400 + i) * 2, y - 20 - k * 18, 2.5 + k * 3, 0, Math.PI * 2); ctx.fill(); }
-        return [x - 15, y - 34, x + 15, y + 6];
-      }
-      case 'clootie': {
-        drawTree(ctx, 'Huath', x, y, { season: env.season === 'winter' ? 'autumn' : env.season }, seed);
-        const r = rng(seed + 7), cols = ['#c8302a', '#f6d65a', '#4f7fc4', '#ffffff', '#b45aa8', '#e08a3a'];
-        for (let i = 0; i < 9; i++) {
-          const rx = x + (r() - .5) * 30, ry = y - 20 - r() * 18;
-          ctx.strokeStyle = cols[i % cols.length]; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.quadraticCurveTo(rx + 2, ry + 5, rx + Math.sin(t / 500 + i) * 1.5, ry + 9); ctx.stroke();
-        }
-        return [x - 24, y - 56, x + 24, y + 6];
-      }
-      case 'f-samhain': {
-        [[-9, 2], [-4, 5], [-11, 6]].forEach(([dx, dy]) => { blob(ctx, x + dx, y + dy - 3, 3.4, '#b8302a'); blob(ctx, x + dx - 1, y + dy - 4, 1, 'rgba(255,255,255,.4)'); });
-        ctx.fillStyle = '#d98a2a'; ctx.beginPath(); ctx.ellipse(x + 6, y - 6, 8, 7, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#5a7a2a'; ctx.fillRect(x + 5, y - 15, 2, 4);
-        ctx.fillStyle = '#ffd46a'; [[3, -8], [9, -8]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.moveTo(x + dx - 1.5, y + dy + 1); ctx.lineTo(x + dx, y + dy - 1.5); ctx.lineTo(x + dx + 1.5, y + dy + 1); ctx.fill(); });
-        ctx.fillRect(x + 3.5, y - 4, 5, 1.6);
-        if (env.light !== 'day') { const g = ctx.createRadialGradient(x + 6, y - 6, 2, x + 6, y - 6, 26); g.addColorStop(0, 'rgba(255,180,80,.45)'); g.addColorStop(1, 'rgba(255,180,80,0)'); ctx.fillStyle = g; ctx.fillRect(x - 20, y - 32, 52, 52); }
-        return [x - 16, y - 18, x + 16, y + 6];
-      }
-      case 'f-arthan': {
-        ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(x + 1, y + 2, 16, 5, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#6a4a30'; ctx.beginPath(); ctx.ellipse(x, y - 4, 16, 5.5, -.35, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#c9a06a'; ctx.beginPath(); ctx.ellipse(x + 14, y - 9, 3, 5, -.35, 0, Math.PI * 2); ctx.fill();
-        blob(ctx, x - 6, y - 9, 3, '#2f6a3a'); blob(ctx, x - 2, y - 10, 2.6, '#3f7a3a'); blob(ctx, x - 4, y - 11, 1.2, '#d42a2a');
-        [[-9, -6], [2, -10], [9, -12]].forEach(([dx, dy], i) => candle(ctx, x + dx, y + dy, 6, t, i, '#c8302a'));
-        return [x - 18, y - 24, x + 20, y + 6];
-      }
-      case 'f-imbolc': {
-        ctx.strokeStyle = '#c9b06a'; ctx.lineWidth = 2.6; ctx.lineCap = 'butt';
-        const cx = x - 4, cy = y - 16;
-        ctx.beginPath(); ctx.moveTo(cx - 9, cy - 1); ctx.lineTo(cx + 9, cy + 1); ctx.moveTo(cx - 1, cy - 10); ctx.lineTo(cx + 1, cy + 10); ctx.stroke();
-        ctx.fillStyle = '#a88a4a'; ctx.fillRect(cx - 2.5, cy - 2.5, 5, 5);
-        ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(cx, cy + 10); ctx.lineTo(cx, y + 2); ctx.stroke();
-        candle(ctx, x + 8, y - 1, 9, t, 1);
-        return [x - 16, y - 30, x + 14, y + 6];
-      }
-      case 'f-eilir': {
-        ctx.fillStyle = '#8a6a3a'; ctx.beginPath(); ctx.ellipse(x, y - 4, 12, 5.5, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = 1; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.ellipse(x, y - 4, 12 - i, 5.5 - i * .4, (i - 2) * .1, 0, Math.PI * 2); ctx.stroke(); }
-        [['#f4ecd8', -4], ['#b8d4e8', 1], ['#f2d6a8', 5]].forEach(([c, dx]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x + dx, y - 8, 3, 4, 0, 0, Math.PI * 2); ctx.fill(); });
-        ['#f6d65a', '#f3c3d8', '#ffffff', '#b38ce0'].forEach((c, i) => blob(ctx, x - 12 + i * 8, y + 1 + (i % 2) * 2, 2, c));
-        return [x - 14, y - 14, x + 14, y + 6];
-      }
-      case 'f-beltane': {
-        ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(x + 1, y + 1, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#e8dcc0'; ctx.fillRect(x - 1.5, y - 58, 3, 58);
-        blob(ctx, x, y - 60, 4.5, '#4c8236'); ['#f6d65a', '#f3c3d8', '#ffffff'].forEach((c, i) => blob(ctx, x - 3 + i * 3, y - 62 + (i % 2), 1.4, c));
-        ['#c8302a', '#f6d65a', '#4f7fc4', '#ffffff', '#3f7d3a', '#b45aa8'].forEach((c, i) => {
-          const a = i / 6 * Math.PI * 2 + t / 3000, ex = x + Math.cos(a) * 15, ey = y + Math.sin(a) * 6;
-          ctx.strokeStyle = c; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x, y - 56); ctx.quadraticCurveTo((x + ex) / 2, (y - 56 + ey) / 2 + 4, ex, ey - 2); ctx.stroke();
-        });
-        return [x - 16, y - 66, x + 16, y + 6];
-      }
-      case 'f-hefin': {
-        ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 14); ctx.stroke();
-        const cy = y - 26;
-        for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; blob(ctx, x + Math.cos(a) * 11, cy + Math.sin(a) * 11, 2.6, i % 2 ? '#f4c21a' : '#f6d65a'); }
-        ctx.strokeStyle = '#d9a92a'; ctx.lineWidth = 1.4; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; ctx.beginPath(); ctx.moveTo(x, cy); ctx.lineTo(x + Math.cos(a) * 9, cy + Math.sin(a) * 9); ctx.stroke(); }
-        blob(ctx, x, cy, 3, '#e8b818');
-        return [x - 15, y - 42, x + 15, y + 4];
-      }
-      case 'f-lughnasadh': {
-        ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(x + 1, y + 1, 10, 4, 0, 0, Math.PI * 2); ctx.fill();
-        for (let i = -5; i <= 5; i++) {
-          ctx.strokeStyle = '#d9b45a'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(x + i * .6, y); ctx.lineTo(x + i * 2.2, y - 26); ctx.stroke();
-          ctx.fillStyle = '#e6c46a'; ctx.beginPath(); ctx.ellipse(x + i * 2.4, y - 29, 1.6, 4, i * .08, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.strokeStyle = '#a0402a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 4, y - 12); ctx.lineTo(x + 4, y - 12); ctx.stroke();
-        return [x - 14, y - 36, x + 14, y + 5];
-      }
-      case 'f-elfed': {
-        ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(x + 1, y + 1, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
-        blob(ctx, x - 4, y - 12, 4, '#d23a2e'); blob(ctx, x + 4, y - 13, 4, '#8ab83a'); blob(ctx, x, y - 15, 3.6, '#e08a2a');
-        [[-1, -16], [1, -17], [0, -18.5]].forEach(([dx, dy]) => blob(ctx, x + 7 + dx, y + dy, 1.6, '#5a2a6a'));
-        ctx.fillStyle = '#a07a40'; ctx.beginPath(); ctx.moveTo(x - 12, y - 10); ctx.lineTo(x + 12, y - 10); ctx.lineTo(x + 9, y); ctx.lineTo(x - 9, y); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = '#7a5a2a'; ctx.lineWidth = 1; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(x - 11 + i, y - 7 + i * 3); ctx.lineTo(x + 11 - i, y - 7 + i * 3); ctx.stroke(); }
-        ctx.strokeStyle = '#8a6a30'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(x, y - 10, 10, 9, 0, Math.PI, 0); ctx.stroke();
-        return [x - 14, y - 22, x + 14, y + 6];
-      }
-      case 'shrooms': {
-        const r = rng(seed);
-        for (let i = 0; i < 5; i++) {
-          const a = i / 5 * Math.PI * 2 + r(), ox = x + Math.cos(a) * 10, oy = y + Math.sin(a) * 5, s = 3 + r() * 2;
-          ctx.fillStyle = '#efe6d2'; ctx.fillRect(ox - 1, oy - s * 1.4, 2, s * 1.4);
-          ctx.fillStyle = '#c8302a'; ctx.beginPath(); ctx.ellipse(ox, oy - s * 1.4, s, s * .7, 0, Math.PI, 0); ctx.fill();
-          ctx.fillStyle = '#fff'; blob(ctx, ox - s * .3, oy - s * 1.7, .8, '#fff'); blob(ctx, ox + s * .35, oy - s * 1.6, .7, '#fff');
-        }
-        return [x - 16, y - 14, x + 16, y + 8];
-      }
-      case 'fire': {
-        ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, y + 1, 14, 6, 0, 0, Math.PI * 2); ctx.fill();
-        for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; blob(ctx, x + Math.cos(a) * 12, y + Math.sin(a) * 5.5, 2.6, i % 2 ? '#6b6e73' : '#83868b'); }
-        ctx.strokeStyle = '#5a3a22'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(x - 8, y + 2); ctx.lineTo(x + 7, y - 3); ctx.moveTo(x - 7, y - 3); ctx.lineTo(x + 8, y + 2); ctx.stroke();
-        flames(ctx, x, y, t);
-        return [x - 16, y - 30, x + 16, y + 8];
-      }
-    }
-    return [x - 10, y - 10, x + 10, y + 10];
-  }
-  function flames(ctx, x, y, t) {
-    const f = k => 1 + Math.sin(t / 140 + k) * .12 + Math.sin(t / 67 + k * 2) * .06;
-    const tongue = (w, h, col, dx) => {
-      ctx.fillStyle = col;
-      ctx.beginPath(); ctx.moveTo(x - w + dx, y - 2);
-      ctx.quadraticCurveTo(x - w * .9 + dx, y - h * .55, x + dx + Math.sin(t / 110) * 1.5, y - h);
-      ctx.quadraticCurveTo(x + w * .9 + dx, y - h * .55, x + w + dx, y - 2); ctx.closePath(); ctx.fill();
-    };
-    tongue(8, 24 * f(0), '#e2561e', 0);
-    tongue(4.5, 16 * f(1), '#f39a1e', -3);
-    tongue(4.5, 15 * f(2), '#f39a1e', 3.5);
-    tongue(3, 9 * f(3), '#ffe38a', 0);
-  }
-
-  /* ——— Personagem (avatar) ——— */
-  function drawPerson(ctx, x, y, a, k = 1) {
-    const G = GRADES[a.grade], robe = G.robe, dark = shade(robe, -.28);
-    ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-    ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(1, 0, 11, 4.5, 0, 0, Math.PI * 2); ctx.fill();
-    // cajado atrás do corpo
-    if (a.item === 'staff') { ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(12, 1); ctx.lineTo(10, -50); ctx.stroke(); blob(ctx, 10, -51, 2.6, '#8a6a3a'); }
-    // capuz atrás da cabeça / cabelo comprido
-    if (a.style === 'hood') { ctx.fillStyle = dark; ctx.beginPath(); ctx.ellipse(0, -36, 8, 9, 0, 0, Math.PI * 2); ctx.fill(); }
-    if (a.style === 'long' || a.style === 'braid') { ctx.fillStyle = a.hair; ctx.beginPath(); ctx.ellipse(0, -31, 7.2, 10, 0, 0, Math.PI * 2); ctx.fill(); }
-    // manto
-    ctx.fillStyle = robe;
-    ctx.beginPath(); ctx.moveTo(-6.5, -30); ctx.quadraticCurveTo(-9, -14, -11, -1); ctx.quadraticCurveTo(0, 2.5, 11, -1); ctx.quadraticCurveTo(9, -14, 6.5, -30); ctx.quadraticCurveTo(0, -33, -6.5, -30); ctx.fill();
-    ctx.fillStyle = 'rgba(0,0,0,.2)';
-    ctx.beginPath(); ctx.moveTo(1.5, -31); ctx.quadraticCurveTo(7, -15, 11, -1); ctx.quadraticCurveTo(6, 1.5, 2, 1.8); ctx.quadraticCurveTo(3, -14, 1.5, -31); ctx.fill();
-    if (a.grade === 'druid') { ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(-3, -26); ctx.lineTo(-5, -2); ctx.stroke(); }
-    // cinto e orla
-    ctx.strokeStyle = G.trim; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(-8, -16); ctx.quadraticCurveTo(0, -14, 8, -16); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-10.6, -1.6); ctx.quadraticCurveTo(0, 1.8, 10.6, -1.6); ctx.stroke();
-    // braços
-    ctx.fillStyle = shade(robe, -.1);
-    ctx.beginPath(); ctx.ellipse(-7.5, -20, 2.8, 7, .25, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(7.5, -20, 2.8, 7, -.35, 0, Math.PI * 2); ctx.fill();
-    blob(ctx, -8.8, -13.5, 2, a.skin); blob(ctx, 9.6, -14, 2, a.skin);
-    // cabeça
-    blob(ctx, 0, -37, 5.6, a.skin);
-    ctx.fillStyle = '#2a1a12'; blob(ctx, -2, -37.5, .7, '#2a1a12'); blob(ctx, 2, -37.5, .7, '#2a1a12');
-    if (a.beard) { ctx.fillStyle = a.hair; ctx.beginPath(); ctx.moveTo(-4.8, -36); ctx.quadraticCurveTo(-4, -28 - (a.elder ? 2 : 0) + (a.elder ? 0 : 3), 0, -26 - (a.elder ? 1 : -3)); ctx.quadraticCurveTo(4, -28 + (a.elder ? 0 : 3), 4.8, -36); ctx.quadraticCurveTo(0, -33.5, -4.8, -36); ctx.fill(); }
-    // cabelo
-    ctx.fillStyle = a.hair;
-    if (a.style === 'short' || a.style === 'long' || a.style === 'braid') { ctx.beginPath(); ctx.ellipse(0, -39.5, 5.9, 3.8, 0, Math.PI, 0); ctx.fill(); ctx.fillRect(-5.9, -40, 1.6, 4); ctx.fillRect(4.3, -40, 1.6, 4); }
-    if (a.style === 'curly') [[-4.5, -40], [-1.5, -42.3], [2, -42.3], [4.8, -40], [-5.6, -37], [5.6, -37]].forEach(([px, py]) => blob(ctx, px, py, 2.2, a.hair));
-    if (a.style === 'braid') { ctx.strokeStyle = shade(a.hair, -.2); ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(5, -34); ctx.quadraticCurveTo(7, -27, 6, -21); ctx.stroke(); }
-    if (a.style === 'bald') { ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.ellipse(-1.5, -40.5, 2.2, 1.2, 0, 0, Math.PI * 2); ctx.fill(); }
-    if (a.style === 'hood') { ctx.fillStyle = robe; ctx.beginPath(); ctx.moveTo(-7, -33); ctx.quadraticCurveTo(-7.5, -44.5, 0, -45); ctx.quadraticCurveTo(7.5, -44.5, 7, -33); ctx.quadraticCurveTo(5, -42, 0, -42); ctx.quadraticCurveTo(-5, -42, -7, -33); ctx.fill(); }
-    // coroa
-    if (a.crown) {
-      const cc = { flowers: ['#f6d65a', '#f3c3d8', '#ffffff'], ivy: ['#2f5e2e', '#3f7a36'], oak: ['#4c8236', '#6a9a3e'] }[a.crown];
-      for (let i = 0; i < 7; i++) { const ang = Math.PI + i / 6 * Math.PI; blob(ctx, Math.cos(ang) * 5.6, -39.5 + Math.sin(ang) * 2.8, 1.5, cc[i % cc.length]); }
-    }
-    // objeto na mão
-    const hx = 10, hy = -14;
-    switch (a.item) {
-      case 'harp':
-        ctx.strokeStyle = '#d9a92a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(hx - 1, hy + 6); ctx.lineTo(hx + 2, hy - 10); ctx.quadraticCurveTo(hx + 8, hy - 8, hx + 8, hy + 4); ctx.lineTo(hx - 1, hy + 6); ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,240,200,.8)'; ctx.lineWidth = .6; for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(hx + i * 1.8, hy - 8 + i * .5); ctx.lineTo(hx + i * 1.8 - .4, hy + 5.4 - i * .2); ctx.stroke(); }
-        break;
-      case 'book': ctx.fillStyle = '#7a2e12'; ctx.fillRect(hx - 2, hy - 3, 7, 8); ctx.fillStyle = '#e6d6b0'; ctx.fillRect(hx - 1, hy - 2, 5, 1.2); break;
-      case 'horn': ctx.strokeStyle = '#d6c4a0'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo(hx + 6, hy - 2, hx + 6, hy - 8); ctx.stroke(); break;
-      case 'herbs': ctx.strokeStyle = '#3f6a2e'; ctx.lineWidth = 1; for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(hx, hy + 2); ctx.lineTo(hx + i * 2, hy - 8); ctx.stroke(); blob(ctx, hx + i * 2, hy - 8, 1.6, i % 2 ? '#7aa84a' : '#b38ce0'); } break;
-      case 'raven':
-        ctx.fillStyle = '#1a1a22'; ctx.beginPath(); ctx.ellipse(-7, -32.5, 3.6, 2.4, -.3, 0, Math.PI * 2); ctx.fill(); blob(ctx, -9.4, -34.4, 1.8, '#1a1a22');
-        ctx.fillStyle = '#c9a03a'; ctx.beginPath(); ctx.moveTo(-11, -34.6); ctx.lineTo(-13, -34); ctx.lineTo(-11, -33.6); ctx.fill(); break;
-      case 'lantern': ctx.strokeStyle = '#3a3a3a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx, hy + 3); ctx.stroke(); ctx.fillStyle = '#3a3a3a'; ctx.fillRect(hx - 2.5, hy + 3, 5, 6); blob(ctx, hx, hy + 6, 1.8, '#ffd46a'); break;
-      case 'cauldron': ctx.fillStyle = '#2e2e32'; ctx.beginPath(); ctx.ellipse(hx + 4, -3, 5, 4, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#5a8a5a'; ctx.beginPath(); ctx.ellipse(hx + 4, -6, 4, 1.2, 0, 0, Math.PI * 2); ctx.fill(); break;
-      case 'sickle': ctx.strokeStyle = '#e6b84a'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(hx + 3, hy - 5, 5, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); ctx.strokeStyle = '#6a4a2a'; ctx.beginPath(); ctx.moveTo(hx, hy + 2); ctx.lineTo(hx + 1, hy - 3); ctx.stroke(); break;
-      case 'mistletoe': ctx.strokeStyle = '#7aa84a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + 3, hy - 7); ctx.moveTo(hx + 1, hy - 3); ctx.lineTo(hx - 3, hy - 7); ctx.stroke(); [[hx + 3, hy - 7], [hx - 3, hy - 7], [hx, hy - 5]].forEach(([px, py]) => blob(ctx, px, py, 1.3, '#f4f2e4')); break;
-    }
-    ctx.restore();
-    return [x - 14 * k, y - 52 * k, x + 18 * k, y + 5 * k];
-  }
   const avatarBase = () => AVATARS[Math.max(0, Math.min(AVATARS.length - 1, S.avatar | 0))];
   /** O avatar escolhido, com o que a pessoa personalizou por cima. */
   const avatarOf = () => ({ ...avatarBase(), ...(S.avCustom || {}) });
+  live.avatar = avatarOf;
   function avatarImgCur() {
     const a = avatarOf(), key = 'c:' + JSON.stringify(a);
     if (avatarCache[key]) return avatarCache[key];
@@ -991,49 +433,8 @@
     paintPortrait(c.getContext('2d'), a);
     return (avatarCache[key] = c.toDataURL());
   }
-  function paintPortrait(g, a) {
-    const bg = g.createRadialGradient(66, 70, 10, 66, 80, 90);
-    bg.addColorStop(0, shade(GRADES[a.grade].robe, .62)); bg.addColorStop(1, shade(GRADES[a.grade].robe, .3));
-    g.fillStyle = bg; g.fillRect(0, 0, 132, 150);
-    g.fillStyle = 'rgba(0,0,0,.08)'; g.beginPath(); g.ellipse(66, 136, 46, 12, 0, 0, Math.PI * 2); g.fill();
-    drawPerson(g, 60, 136, a, 2.45);
-  }
-  const avatarCache = {};
-  function avatarImg(i) {
-    if (avatarCache[i]) return avatarCache[i];
-    const c = document.createElement('canvas'); c.width = 132; c.height = 150;
-    paintPortrait(c.getContext('2d'), AVATARS[i]);
-    return (avatarCache[i] = c.toDataURL());
-  }
 
   /* ——— Céu da noite: a Lua de hoje, na fase verdadeira, e as estrelas ——— */
-  function moonFrac(d = new Date()) {
-    try { if (window.LunarCalc && typeof LunarCalc.dayFrac === 'function') return LunarCalc.dayFrac(d); } catch { /* sem cálculo */ }
-    const syn = 29.530588853, ref = Date.UTC(2000, 0, 6, 18, 14);
-    return (((d.getTime() - ref) / 864e5 / syn) % 1 + 1) % 1;
-  }
-  /** Parte iluminada: em crescente o lado direito, em minguante o esquerdo (como no resto do site). */
-  function moonDisc(ctx, cx, cy, r, f) {
-    // Desenha-se com destination-over: primeiro o que fica à frente (contorno, parte iluminada, depois a parte escura)
-    ctx.save();
-    ctx.strokeStyle = 'rgba(244,238,214,.35)'; ctx.lineWidth = .8;
-    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
-    const waxing = f <= .5, g = waxing ? f : 1 - f;
-    ctx.save();
-    ctx.translate(cx, cy); if (!waxing) ctx.scale(-1, 1);
-    const rx = r * Math.cos(2 * Math.PI * g);
-    if (g > .005) {
-      ctx.fillStyle = '#f4eed6';
-      ctx.beginPath();
-      ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2, false);
-      ctx.ellipse(0, 0, Math.abs(rx), r, 0, Math.PI / 2, -Math.PI / 2, rx > 0);
-      ctx.closePath(); ctx.fill();
-    }
-    ctx.restore();
-    ctx.fillStyle = 'rgba(40,48,78,.85)';
-    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-  }
   /** Desenhado por trás de tudo (destination-over): só aparece onde não há bosque. */
   function drawSky(ctx, E, t = 0) {
     if (rainbowNow(E)) { ctx.save(); ctx.globalCompositeOperation = 'destination-over'; rainbow(ctx); ctx.restore(); }
@@ -1066,12 +467,6 @@
   }
 
   /* ——— Animais de passagem (não ficam guardados: vêm e vão com a hora) ——— */
-  const ANIMALS = {
-    raven: { name: L('Corvo', 'Raven'), desc: L('O corvo de Bran e da Morrígan: mensageiro entre os mundos e guardião da memória. Quando aparece, convida a escutar.', 'The raven of Bran and the Morrígan: messenger between the worlds and keeper of memory. When it comes, it invites you to listen.') },
-    deer: { name: L('Veado branco', 'White hart'), desc: L('O veado branco leva o caçador ao Outro Mundo; os chifres lembram Cernunnos, senhor dos animais. Sinal de busca e de renovação.', 'The white hart leads the hunter into the Otherworld; its antlers recall Cernunnos, lord of the animals. A sign of quest and renewal.') },
-    salmon: { name: L('Salmão da Sabedoria', 'Salmon of Wisdom'), desc: L('Comeu as nove avelãs caídas no poço de Segais. Fionn queimou o polegar ao cozinhá-lo e ganhou todo o saber do mundo.', 'It ate the nine hazelnuts that fell into the well of Segais. Fionn burnt his thumb cooking it and gained all the knowledge of the world.') },
-    owl: { name: L('Coruja', 'Owl'), desc: L('Blodeuwedd, a mulher feita de flores, tornou-se coruja. Ave da noite e da visão no escuro: ver o que está escondido.', 'Blodeuwedd, the woman made of flowers, became an owl. Bird of the night and of seeing in the dark: seeing what is hidden.') }
-  };
   let animalForce = null;
   /** Um ou dois animais por hora, escolhidos pela data e pela hora (os mesmos durante essa hora). */
   function animalsNow(E, d = new Date()) {
@@ -1105,71 +500,11 @@
       return { id, x: at[0], y: at[1] };
     });
   }
-  function drawAnimal(ctx, id, x, y, t) {
-    ctx.save();
-    if (id === 'raven') {
-      ctx.fillStyle = '#16151c';
-      ctx.beginPath(); ctx.ellipse(x, y, 7, 4.2, -.25, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(x + 6, y - 4, 3.2, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(x + 8.5, y - 5); ctx.lineTo(x + 13, y - 3.4); ctx.lineTo(x + 8.6, y - 2.6); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(x - 6, y + 1); ctx.lineTo(x - 12, y + 3.5); ctx.lineTo(x - 6, y - 1.5); ctx.fill();
-      ctx.strokeStyle = '#16151c'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y + 4); ctx.lineTo(x, y + 7); ctx.moveTo(x + 2, y + 4); ctx.lineTo(x + 2, y + 7); ctx.stroke();
-      ctx.fillStyle = '#e8e2c8'; ctx.fillRect(x + 6.3, y - 5, 1, 1);
-      ctx.restore(); return [x - 13, y - 9, x + 14, y + 8];
-    }
-    if (id === 'owl') {
-      ctx.fillStyle = '#7a5a3c';
-      ctx.beginPath(); ctx.ellipse(x, y, 5.5, 7.5, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#e6d7b8'; ctx.beginPath(); ctx.ellipse(x, y + 1.5, 3.4, 5, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#7a5a3c'; ctx.beginPath(); ctx.moveTo(x - 5, y - 6); ctx.lineTo(x - 4, y - 10); ctx.lineTo(x - 1.5, y - 6.5); ctx.moveTo(x + 5, y - 6); ctx.lineTo(x + 4, y - 10); ctx.lineTo(x + 1.5, y - 6.5); ctx.fill();
-      const blink = (t % 5200) < 160;
-      ctx.fillStyle = '#ffd25a';
-      [-2.2, 2.2].forEach(dx => { ctx.beginPath(); if (blink) ctx.rect(x + dx - 1.6, y - 4, 3.2, .6); else ctx.arc(x + dx, y - 3.6, 1.6, 0, Math.PI * 2); ctx.fill(); });
-      ctx.restore(); return [x - 8, y - 12, x + 8, y + 9];
-    }
-    if (id === 'deer') {
-      const c = '#efe9dc', s = '#cfc6b4';
-      ctx.fillStyle = 'rgba(0,0,0,.14)'; ctx.beginPath(); ctx.ellipse(x, y + 1, 13, 4, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = s; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
-      [[-8, 1], [-5, 2], [5, 1], [8, 2]].forEach(([dx]) => { ctx.beginPath(); ctx.moveTo(x + dx, y - 13); ctx.lineTo(x + dx + (dx > 0 ? 1 : -1) * .5, y); ctx.stroke(); });
-      ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y - 15, 11, 5.5, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(x + 7, y - 18); ctx.lineTo(x + 11, y - 28); ctx.lineTo(x + 14, y - 26); ctx.lineTo(x + 11, y - 15); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(x + 14, y - 28, 4.2, 2.6, .35, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#2a2420'; ctx.fillRect(x + 14.4, y - 29.6, 1.2, 1.2);
-      ctx.strokeStyle = '#b89a6a'; ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.moveTo(x + 12, y - 30); ctx.lineTo(x + 8, y - 38); ctx.moveTo(x + 10, y - 34); ctx.lineTo(x + 6, y - 35); ctx.moveTo(x + 9, y - 36.5); ctx.lineTo(x + 11, y - 41);
-      ctx.moveTo(x + 14, y - 30.5); ctx.lineTo(x + 16, y - 39); ctx.moveTo(x + 15.2, y - 35); ctx.lineTo(x + 19, y - 37);
-      ctx.stroke();
-      ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x - 11, y - 17, 2, 1.4, -.6, 0, Math.PI * 2); ctx.fill();
-      ctx.restore(); return [x - 14, y - 42, x + 20, y + 3];
-    }
-    // Salmão a saltar, com salpicos na água
-    const ph = (t / 1800) % 1, jump = Math.sin(ph * Math.PI);
-    ctx.strokeStyle = 'rgba(230,245,255,.75)'; ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.ellipse(x - 7, y + 2, 6 + 3 * (1 - jump), 2.2, 0, 0, Math.PI * 2); ctx.stroke();
-    const fy = y - 6 - jump * 9;
-    ctx.translate(x, fy); ctx.rotate(-.5 + ph);
-    ctx.fillStyle = '#c98a7a'; ctx.beginPath(); ctx.ellipse(0, 0, 9, 3.4, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#d9dfe6'; ctx.beginPath(); ctx.ellipse(0, 1.2, 7.5, 1.6, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#c98a7a'; ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(-13, -4); ctx.lineTo(-12, 0); ctx.lineTo(-13, 4); ctx.fill();
-    ctx.fillStyle = '#1e2430'; ctx.fillRect(5.5, -1.2, 1.2, 1.2);
-    ctx.restore(); return [x - 16, fy - 10, x + 12, y + 6];
-  }
 
   /* ——— Faúlhas, nevoeiro, arco-íris e aurora ——— */
-  function sparks(ctx, x, y, t, seed, glow) {
-    for (let i = 0; i < 7; i++) {
-      const ph = (t / (1300 + i * 90) + i / 7 + seed * .13) % 1;
-      const sx = x + Math.sin(i * 2.3 + ph * 7) * (3 + ph * 7), sy = y - 18 - ph * 46;
-      const a = (1 - ph) * (glow ? .95 : .7);
-      ctx.fillStyle = `rgba(255,${190 + i * 8},${90 + i * 10},${a})`;
-      ctx.fillRect(sx, sy, ph < .5 ? 1.8 : 1.2, ph < .5 ? 1.8 : 1.2);
-    }
-  }
   function mist(ctx, E, t) {
     const dawn = FX.mist != null ? FX.mist : E.light === 'dawn';
-    const tt = liveT == null ? 0 : t;
+    const tt = live.t == null ? 0 : t;
     ctx.save();
     if (dawn) {
       const r = rng((S.seed || 3) % 7919 + 11);
@@ -1216,7 +551,7 @@
     ctx.globalAlpha = 1;
   }
   function aurora(ctx, t) {
-    const tt = liveT == null ? 0 : t, hgt = TOP + N * TH * .3;
+    const tt = live.t == null ? 0 : t, hgt = TOP + N * TH * .3;
     [['rgba(90,230,160,', 0], ['rgba(150,110,230,', 1.7], ['rgba(80,200,210,', 3.1]].forEach(([c, ph], k) => {
       ctx.beginPath();
       const base = 26 + k * 16;
@@ -1242,8 +577,8 @@
   }
   function drawScene(ctx, E, t, opts = {}) {
     hits = [];
-    liveT = opts.clean || !animOn() ? null : t;
-    drawGround(ctx, E, liveT);
+    live.t = opts.clean || !animOn() ? null : t;
+    drawGround(ctx, E, live.t);
     // Objetos, do fundo para a frente
     const items = [];
     S.o.forEach((o, idx) => {
@@ -1292,7 +627,7 @@
       hits.length = nHits;
     }
     // Faúlhas a subir das fogueiras
-    if (liveT != null) items.filter(it => it.kind === 'fire').forEach(it => sparks(ctx, ...centre(it.x, it.y), t, it.seed));
+    if (live.t != null) items.filter(it => it.kind === 'fire').forEach(it => sparks(ctx, ...centre(it.x, it.y), t, it.seed));
     // Nevoeiro de madrugada e bruma sobre a água
     mist(ctx, E, t);
     // Luz
@@ -1304,7 +639,7 @@
       ctx.save(); ctx.globalCompositeOperation = 'source-atop';
       fires.forEach(([x, y, rad0, a0], i) => {
         // A luz treme: o raio e a força mudam um pouco, sem ritmo certo
-        const fl = liveT == null ? 1 : 1 + Math.sin(t / 83 + i * 3) * .05 + Math.sin(t / 37 + i) * .03 + Math.sin(t / 211 + i * 7) * .05;
+        const fl = live.t == null ? 1 : 1 + Math.sin(t / 83 + i * 3) * .05 + Math.sin(t / 37 + i) * .03 + Math.sin(t / 211 + i * 7) * .05;
         const rad = rad0 * fl, a = Math.min(1, a0 * (fl * 1.1 - .1));
         const g = ctx.createRadialGradient(x, y - 8, 4, x, y - 8, rad);
         g.addColorStop(0, `rgba(255,170,70,${a})`); g.addColorStop(1, 'rgba(255,140,40,0)');
@@ -1312,10 +647,10 @@
       });
       ctx.restore();
       fires.forEach(([x, y, rad]) => { if (rad > 100) flames(ctx, x, y, t); });
-      if (liveT != null) items.filter(it => it.kind === 'fire').forEach(it => sparks(ctx, ...centre(it.x, it.y), t, it.seed, true));
+      if (live.t != null) items.filter(it => it.kind === 'fire').forEach(it => sparks(ctx, ...centre(it.x, it.y), t, it.seed, true));
     }
     drawSky(ctx, E, t);
-    liveT = null;
+    live.t = null;
   }
 
   /* ============================================================
@@ -2004,67 +1339,7 @@
     if (!s.length) s.push('wind');
     return s;
   };
-  /* Sons feitos na hora com Web Audio (sem ficheiros): estalidos de lenha, água a correr, vento. */
-  const nature = { ac: null, master: null, nodes: [], timer: 0, on: false };
-  function noiseBuf(ac) {
-    const b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = b.getChannelData(0);
-    let last = 0;
-    for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; last = (last + .02 * w) / 1.02; d[i] = last * 3.5 * .6 + w * .4; }
-    return b;
-  }
-  function natureStart() {
-    if (nature.on) return;
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      const ac = nature.ac || (nature.ac = new AC());
-      if (ac.state === 'suspended') ac.resume();
-      const master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
-      master.gain.linearRampToValueAtTime(.9, ac.currentTime + 2.5);
-      nature.master = master; nature.nodes = []; nature.on = true;
-      const buf = noiseBuf(ac);
-      const loopSrc = () => { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.start(); nature.nodes.push(s); return s; };
-      const kinds = soundsFor();
-      if (kinds.includes('fire')) {
-        const src = loopSrc(), lp = ac.createBiquadFilter(), g = ac.createGain();
-        lp.type = 'lowpass'; lp.frequency.value = 380; g.gain.value = .22;
-        src.connect(lp).connect(g).connect(master);
-        // Estalidos: pequenos golpes de ruído agudo em tempos ao acaso
-        const crackle = () => {
-          if (!nature.on) return;
-          const n = ac.createBufferSource(), hp = ac.createBiquadFilter(), eg = ac.createGain(), t0 = ac.currentTime;
-          n.buffer = buf; hp.type = 'highpass'; hp.frequency.value = 1800 + Math.random() * 2500;
-          eg.gain.setValueAtTime(0, t0); eg.gain.linearRampToValueAtTime(.25 + Math.random() * .35, t0 + .004); eg.gain.exponentialRampToValueAtTime(.001, t0 + .05 + Math.random() * .08);
-          n.connect(hp).connect(eg).connect(master); n.start(t0, Math.random() * 1.5); n.stop(t0 + .2);
-          nature.timer = setTimeout(crackle, 60 + Math.random() * (Math.random() < .2 ? 900 : 260));
-        };
-        crackle();
-      }
-      if (kinds.includes('water')) {
-        const src = loopSrc(), bp = ac.createBiquadFilter(), g = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();
-        bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = .6; g.gain.value = .16;
-        lfo.frequency.value = .21; lg.gain.value = 280; lfo.connect(lg).connect(bp.frequency); lfo.start();
-        src.connect(bp).connect(g).connect(master); nature.nodes.push(lfo);
-      }
-      if (kinds.includes('wind')) {
-        const src = loopSrc(), bp = ac.createBiquadFilter(), g = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();
-        bp.type = 'bandpass'; bp.frequency.value = 420; bp.Q.value = 1.4; g.gain.value = .3;
-        lfo.frequency.value = .08; lg.gain.value = 220; lfo.connect(lg).connect(bp.frequency); lfo.start();
-        src.connect(bp).connect(g).connect(master); nature.nodes.push(lfo);
-      }
-    } catch { nature.on = false; }
-  }
-  function natureStop() {
-    if (!nature.on) return;
-    nature.on = false; clearTimeout(nature.timer);
-    const { ac, master, nodes } = nature;
-    try {
-      master.gain.cancelScheduledValues(ac.currentTime);
-      master.gain.setValueAtTime(master.gain.value, ac.currentTime);
-      master.gain.linearRampToValueAtTime(0, ac.currentTime + 1.2);
-      setTimeout(() => { nodes.forEach(n => { try { n.stop(); } catch { /* já parou */ } }); try { master.disconnect(); } catch { /* nada */ } }, 1300);
-    } catch { /* nada */ }
-  }
+  const natureStart = () => P.sound.start(soundsFor()), natureStop = () => P.sound.stop();
   let medSound = true;
   function buildMed() {
     if (medEl) return;
