@@ -326,6 +326,15 @@ test('Prática › Bosque: festas, peças novas, céu, animais, tamanho, vários
   const spots = [[0, 0], [1, 0], [2, 0], [0, 1], [3, 1]];
   await page.evaluate(([ids, sp]) => { DruidGrove.state.o = DruidGrove.state.o.filter(o => !sp.some(([x, y]) => o[1] === x && o[2] === y)); ids.forEach((id, i) => DruidGrove.place(id, sp[i][0], sp[i][1])); }, [novas, spots]);
   assert.deepEqual(await page.evaluate(ids => ids.filter(id => DruidGrove.state.o.some(o => o[0] === id)), novas), novas);
+  // As quatro partes do bosque carregam e desenham tudo: ícones de cada grupo, todas as peças e os quatro animais
+  assert.ok(await page.evaluate(() => !!(window.BosqueParts && BosqueParts.drawTree && BosqueParts.sound && BosqueParts.TREES)));
+  for (const gname of ['trees', 'stones', 'feasts', 'ground']) await page.click(`.bq-groups [data-group="${gname}"]`);
+  await page.evaluate(() => {
+    const c = document.createElement('canvas').getContext('2d'), E = { season: 'summer', light: 'night' };
+    Object.keys(DruidGrove.THINGS).forEach(k => BosqueParts.drawThing(c, k, 40, 60, E, 1, 500));
+    Object.keys(DruidGrove.TREES).forEach(k => BosqueParts.drawTree(c, k, 40, 60, E, 1));
+    Object.keys(DruidGrove.ANIMALS).forEach(k => BosqueParts.drawAnimal(c, k, 40, 60, 500));
+  });
   // O céu: a Lua de hoje (0 a 1) e um animal de passagem que se pode ver
   const f = await page.evaluate(() => DruidGrove.moonFrac());
   assert.ok(f >= 0 && f < 1);
