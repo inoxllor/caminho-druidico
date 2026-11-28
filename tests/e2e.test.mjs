@@ -547,6 +547,55 @@ test('meditação guiada corre do início ao fim', async () => {
   await ctx.close();
 });
 
+test('narração na voz do idioma escolhido: pt-PT ou en-GB, mesmo com vozes tardias', async () => {
+  // Vozes como as do iOS, Android (pt_PT, por-PRT) e Windows, entregues tarde
+  const fake = () => {
+    const V = (name, lang, localService = true) => ({ name, lang, localService, default: false, voiceURI: name });
+    const list = [V('Samantha', 'en-US'), V('Albert', 'en-US'), V('Luciana', 'pt-BR'), V('Google português do Brasil', 'pt-BR', false),
+      V('Karen', 'en-AU'), V('Joana', 'pt_PT'), V('Daniel', 'en-GB'), V('Google US English', 'en-US', false)];
+    let ready = false; const spoken = []; const listeners = [];
+    window.__spoken = spoken;
+    window.SpeechSynthesisUtterance = function (text) { this.text = text; this.lang = ''; this.voice = null; };
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      getVoices: () => (ready ? list : []),
+      speak: u => { spoken.push({ text: u.text, lang: u.lang, voice: u.voice && u.voice.name }); setTimeout(() => u.onend && u.onend(), 5); },
+      cancel() {}, addEventListener: (e, f) => listeners.push(f)
+    } });
+    setTimeout(() => { ready = true; listeners.forEach(f => f()); }, 400);
+  };
+  for (const [url, locale, voice, lang, note] of [
+    [base, 'pt-PT', 'Joana', 'pt-PT', /Joana \(português de Portugal\)/],
+    [base + '?lang=en', 'en-GB', 'Daniel', 'en-GB', /Daniel \(British English\)/]
+  ]) {
+    const ctx = await browser.newContext({ locale, timezoneId: 'Europe/Lisbon' });
+    await ctx.addInitScript(fake);
+    const { page, errors } = await open(url, { context: ctx });
+    await page.evaluate(() => switchTab('grounding'));
+    await page.waitForFunction(() => /\(/.test(document.getElementById('gm-voice-note').textContent));
+    assert.match(await page.textContent('#gm-voice-note'), note);
+    await page.evaluate(() => { window.__medSpeed = 0.002; GuidedMeditations.state.voiceOn = true; });
+    await page.click('#gm-list .gm-item[data-id="awen"]');
+    await page.click('#gm-play');
+    await page.waitForFunction(() => window.__spoken.filter(s => s.text.trim()).length >= 2);
+    const said = await page.evaluate(() => window.__spoken.filter(s => s.text.trim()));
+    assert.ok(said.every(s => s.voice === voice && s.lang === lang), JSON.stringify(said[0]));
+    await page.evaluate(() => GuidedMeditations.stop());
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+  // Sem a região certa: a mais próxima (en-AU antes de en-US; pt-BR só se não houver pt-PT) e o aviso
+  const ctx = await browser.newContext({ locale: 'en-GB', timezoneId: 'Europe/London' });
+  await ctx.addInitScript(() => {
+    const V = (name, lang) => ({ name, lang, localService: true, default: false });
+    window.speechSynthesis.getVoices = () => [V('Samantha', 'en-US'), V('Karen', 'en-AU'), V('Luciana', 'pt-BR')];
+  });
+  const { page } = await open(base + '?lang=en', { context: ctx });
+  await page.evaluate(() => switchTab('grounding'));
+  assert.equal(await page.evaluate(() => GuidedMeditations.pickVoice().name), 'Karen');
+  assert.match(await page.textContent('#gm-voice-note'), /No British English voice/);
+  await ctx.close();
+});
+
 test('app instalável e funciona sem rede', async () => {
   const context = await browser.newContext({ locale: 'pt-PT', timezoneId: 'Europe/Lisbon' });
   const { page, errors } = await open(base, { context });
