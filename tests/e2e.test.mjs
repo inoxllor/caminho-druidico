@@ -297,6 +297,12 @@ test('Prática › Bosque: pôr árvores, ver a ficha, guardar e respeitar a Rod
   assert.equal(h1, h2);
   assert.match(h1, /^[0-3]{81}$/);
   assert.equal(await page.evaluate(() => DruidGrove.hAt(7, 1)), 0);
+  // Avatares: 50 personagens dos três graus; só há um no bosque
+  assert.equal(await page.evaluate(() => DruidGrove.AVATARS.length), 50);
+  assert.deepEqual(await page.evaluate(() => ['bard', 'ovate', 'druid'].map(g => DruidGrove.AVATARS.filter(a => a.grade === g).length)), [17, 17, 16]);
+  await page.evaluate(() => DruidGrove.chooseAvatar(47));
+  assert.match(await page.textContent('#bq-info'), /Myrddin/);
+  assert.equal(await page.evaluate(() => DruidGrove.state.o.filter(o => o[0] === 'avatar').length), 1);
   // Só o junco cresce na água
   await page.evaluate(() => { DruidGrove.setTool({ kind: 'tree', id: 'Beith' }); const [x, y] = DruidGrove.centre(7, 1); DruidGrove.act(x, y); });
   assert.ok(!(await page.evaluate(() => DruidGrove.state.o.some(o => o[0] === 'Beith' && o[1] === 7 && o[2] === 1))));

@@ -2294,3 +2294,18 @@ html.i18n-wait body { visibility: hidden; }
 .bq-check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--btn-primary); flex: none; }
 .bq-clear { justify-self: start; color: var(--danger); }
 @media (pointer: coarse) { .bq-kbd { display: none; } }
+/* Bosque: avatares */
+.bq-item-pick { justify-content: center; border-style: dashed; }
+.bq-pick-ic { display: grid; place-items: center; width: 52px; height: 52px; color: var(--text-accent); }
+.bq-pick-ic .ic { width: 28px; height: 28px; }
+.bq-item-av img, .bq-av img, .bq-av-portrait { border-radius: .5rem; object-fit: cover; }
+.bq-av-portrait { flex: none; }
+.bq-av-dialog { width: min(46rem, calc(100vw - 1.5rem)); max-height: min(90dvh, 52rem); overflow: auto; padding: 1rem; text-align: left; }
+.bq-av-dialog[open] { display: flex; flex-direction: column; gap: .75rem; }
+.bq-av-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.bq-av-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: .5rem; }
+.bq-av { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: .4rem .3rem .5rem; border-radius: .75rem; border: 1px solid var(--border-color); background: var(--bg-inner); color: var(--text-title); cursor: pointer; text-align: center; }
+.bq-av:hover { border-color: var(--border-hover); }
+.bq-av[aria-checked="true"] { border-color: var(--glyph-highlight); box-shadow: 0 0 0 2px color-mix(in srgb, var(--glyph-highlight) 45%, transparent); }
+.bq-av img { width: 88px; height: 100px; }
+.theme-lantern .bq-av img { filter: grayscale(1) sepia(1) saturate(5) hue-rotate(-35deg) brightness(.85); }

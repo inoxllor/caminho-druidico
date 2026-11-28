@@ -105,8 +105,40 @@
     circle: { name: L('Círculo de pedras', 'Stone circle'), desc: L('O nemeton: oito pedras à volta de um centro livre, onde pode pôr o fogo ou o altar.', 'The nemeton: eight stones around a free centre, where you can place the fire or the altar.') },
     dolmen: { name: L('Dólmen', 'Dolmen'), desc: L('Duas pedras de pé e uma laje: a porta dos antepassados.', 'Two upright stones and a capstone: the door of the ancestors.') },
     fire: { name: L('Fogueira', 'Fire'), desc: L('O fogo do centro. À noite ilumina o bosque à sua volta.', 'The fire at the centre. At night it lights the grove around it.') },
-    shrooms: { name: L('Cogumelos', 'Mushrooms'), desc: L('Um anel de fadas, à sombra das árvores.', 'A fairy ring, in the shade of the trees.') }
+    shrooms: { name: L('Cogumelos', 'Mushrooms'), desc: L('Um anel de fadas, à sombra das árvores.', 'A fairy ring, in the shade of the trees.') },
+    avatar: { name: L('O meu avatar', 'My avatar'), desc: '' }
   };
+
+  /* ——— Avatares: 50 personagens, bardos (azul), ovates (verde) e druidas (branco), como nos graus da OBOD ——— */
+  const GRADES = {
+    bard: { name: L('Bardo', 'Bard'), robe: '#2f5fa8', trim: '#d9b44a', desc: L('Guardião da palavra, da música e da memória do povo.', 'Keeper of the word, of music and of the memory of the people.') },
+    ovate: { name: L('Ovate', 'Ovate'), robe: '#3f7d3a', trim: '#c9b26a', desc: L('Conhece as ervas, a cura e os sinais do tempo; fala com os antepassados.', 'Knows the herbs, healing and the signs of time; speaks with the ancestors.') },
+    druid: { name: L('Druida', 'Druid'), robe: '#ecebe4', trim: '#d9a92a', desc: L('Conselheiro, juiz e guardião do ritual e da sabedoria.', 'Counsellor, judge and keeper of ritual and wisdom.') }
+  };
+  const AV_NAMES = ['Taliesin', 'Amergin', 'Aine', 'Brigid', 'Cian', 'Deirdre', 'Eithne', 'Fionn', 'Gráinne', 'Niamh', 'Oisín', 'Ciarán', 'Dara', 'Emer', 'Fiachra', 'Bran', 'Cerys',
+    'Rhiannon', 'Gwion', 'Morgan', 'Elen', 'Nia', 'Owain', 'Rhys', 'Siân', 'Tegan', 'Ailbhe', 'Bláthnaid', 'Caoimhe', 'Clodagh', 'Éabha', 'Fiadh', 'Muirne', 'Orla',
+    'Saoirse', 'Aodhán', 'Bréanainn', 'Colm', 'Donncha', 'Énna', 'Feargal', 'Lorcan', 'Ruairí', 'Tadhg', 'Conall', 'Seren', 'Iolo', 'Myrddin', 'Cathbad', 'Mug Ruith'];
+  const SKIN = ['#f4d6c0', '#e8b896', '#c98e66', '#9a6440', '#6b4128'];
+  const HAIR = ['#2a1c14', '#5a3820', '#9a5a2a', '#c8a050', '#b8402a', '#d9d4cc'];
+  const STYLES = ['short', 'long', 'braid', 'hood', 'bald', 'curly'];
+  const ITEMS = { bard: ['harp', 'harp', 'book', 'horn'], ovate: ['herbs', 'raven', 'lantern', 'cauldron'], druid: ['staff', 'sickle', 'staff', 'mistletoe'] };
+  const CROWNS = { bard: 'flowers', ovate: 'ivy', druid: 'oak' };
+  const AVATARS = AV_NAMES.map((name, i) => {
+    const grade = i < 17 ? 'bard' : i < 34 ? 'ovate' : 'druid', r = rng(i * 97 + 31), k = i % 17;
+    const elder = grade === 'druid' ? r() < .6 : r() < .25;
+    const style = STYLES[Math.floor(r() * STYLES.length)];
+    // Os nomes de lenda têm o seu atributo: Taliesin e Amergin com harpa, Myrddin com cajado, Cathbad com foice
+    const item = { Taliesin: 'harp', Amergin: 'harp', Myrddin: 'staff', Cathbad: 'sickle', 'Mug Ruith': 'staff' }[name] || ITEMS[grade][k % 4];
+    return {
+      i, name, grade, item, style,
+      skin: SKIN[Math.floor(r() * SKIN.length)],
+      hair: elder ? (r() < .5 ? '#d9d4cc' : '#a8a29a') : HAIR[Math.floor(r() * 5)],
+      beard: r() < (elder ? .7 : .3), elder,
+      crown: r() < .35 ? CROWNS[grade] : null
+    };
+  });
+  const ITEM_NAMES = { harp: L('harpa', 'harp'), book: L('livro de cantos', 'book of songs'), horn: L('corno de hidromel', 'mead horn'), herbs: L('molho de ervas', 'bundle of herbs'),
+    raven: L('corvo', 'raven'), lantern: L('lanterna', 'lantern'), cauldron: L('caldeirão', 'cauldron'), staff: L('cajado', 'staff'), sickle: L('foice de ouro', 'golden sickle'), mistletoe: L('visco', 'mistletoe') };
   const GROUNDS = {
     g: { name: L('Relva', 'Grass'), desc: L('Volta a pôr relva.', 'Puts grass back.') },
     w: { name: L('Água', 'Water'), desc: L('Uma fonte ou um lago: as águas que levam ao Outro Mundo.', 'A spring or a pool: the waters that lead to the Otherworld.') },
@@ -149,7 +181,7 @@
   }
 
   /* ——— Estado guardado ——— */
-  const S = { g: '.'.repeat(N * N).replace(/\./g, 'g'), h: '1'.repeat(N * N), seed: 0, o: [], rot: 0, season: 'auto', light: 'auto', free: false, seen: [] };
+  const S = { g: '.'.repeat(N * N).replace(/\./g, 'g'), h: '1'.repeat(N * N), seed: 0, o: [], avatar: 0, rot: 0, season: 'auto', light: 'auto', free: false, seen: [] };
   let undo = [];
   function load() {
     try {
@@ -159,7 +191,7 @@
       if (typeof d.g === 'string' && d.g.length === N * N) S.g = d.g;
       if (typeof d.h === 'string' && /^[0-3]{81}$/.test(d.h)) { S.h = d.h; S.seed = d.seed | 0; } 
       if (Array.isArray(d.o)) S.o = d.o.filter(o => Array.isArray(o) && o.length === 3 && (TREES[o[0]] || THINGS[o[0]]));
-      ['rot', 'season', 'light', 'free', 'seen'].forEach(k => { if (d[k] !== undefined) S[k] = d[k]; });
+      ['rot', 'season', 'light', 'free', 'seen', 'avatar'].forEach(k => { if (d[k] !== undefined) S[k] = d[k]; });
       S.rot = ((S.rot | 0) % 4 + 4) % 4;
       if (!Array.isArray(S.seen)) S.seen = [];
       if (!(typeof d.h === 'string' && /^[0-3]{81}$/.test(d.h))) relief((Math.random() * 1e9) | 0); // bosques de antes do relevo
@@ -213,7 +245,7 @@
 
   /* ——— Primeiro bosque: um círculo com fogo, um caminho, um lago e as árvores que já chegaram ——— */
   function starter() {
-    S.o = [['circle', 4, 4], ['fire', 4, 4], ['menhir', 7, 6], ['shrooms', 1, 6]];
+    S.o = [['circle', 4, 4], ['fire', 4, 4], ['menhir', 7, 6], ['shrooms', 1, 6], ['avatar', 5, 6]];
     [[4, 6], [4, 7], [4, 8], [3, 8]].forEach(([x, y]) => setG(x, y, 'p'));
     [[6, 1], [7, 1], [6, 2], [7, 2], [8, 2]].forEach(([x, y]) => setG(x, y, 'w'));
     [[1, 4], [2, 7], [6, 7], [0, 2]].forEach(([x, y]) => setG(x, y, 'f'));
@@ -491,6 +523,7 @@
         return [x - 26, y - 36, x + 26, y + 6];
       }
       case 'circlestone': return stone(ctx, x, y, 11, 24, seed);
+      case 'avatar': return drawPerson(ctx, x, y, avatarOf(), 1);
       case 'shrooms': {
         const r = rng(seed);
         for (let i = 0; i < 5; i++) {
@@ -524,6 +557,82 @@
     tongue(4.5, 16 * f(1), '#f39a1e', -3);
     tongue(4.5, 15 * f(2), '#f39a1e', 3.5);
     tongue(3, 9 * f(3), '#ffe38a', 0);
+  }
+
+  /* ——— Personagem (avatar) ——— */
+  function drawPerson(ctx, x, y, a, k = 1) {
+    const G = GRADES[a.grade], robe = G.robe, dark = shade(robe, -.28);
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+    ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(1, 0, 11, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+    // cajado atrás do corpo
+    if (a.item === 'staff') { ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(12, 1); ctx.lineTo(10, -50); ctx.stroke(); blob(ctx, 10, -51, 2.6, '#8a6a3a'); }
+    // capuz atrás da cabeça / cabelo comprido
+    if (a.style === 'hood') { ctx.fillStyle = dark; ctx.beginPath(); ctx.ellipse(0, -36, 8, 9, 0, 0, Math.PI * 2); ctx.fill(); }
+    if (a.style === 'long' || a.style === 'braid') { ctx.fillStyle = a.hair; ctx.beginPath(); ctx.ellipse(0, -31, 7.2, 10, 0, 0, Math.PI * 2); ctx.fill(); }
+    // manto
+    ctx.fillStyle = robe;
+    ctx.beginPath(); ctx.moveTo(-6.5, -30); ctx.quadraticCurveTo(-9, -14, -11, -1); ctx.quadraticCurveTo(0, 2.5, 11, -1); ctx.quadraticCurveTo(9, -14, 6.5, -30); ctx.quadraticCurveTo(0, -33, -6.5, -30); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,.2)';
+    ctx.beginPath(); ctx.moveTo(1.5, -31); ctx.quadraticCurveTo(7, -15, 11, -1); ctx.quadraticCurveTo(6, 1.5, 2, 1.8); ctx.quadraticCurveTo(3, -14, 1.5, -31); ctx.fill();
+    if (a.grade === 'druid') { ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(-3, -26); ctx.lineTo(-5, -2); ctx.stroke(); }
+    // cinto e orla
+    ctx.strokeStyle = G.trim; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(-8, -16); ctx.quadraticCurveTo(0, -14, 8, -16); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-10.6, -1.6); ctx.quadraticCurveTo(0, 1.8, 10.6, -1.6); ctx.stroke();
+    // braços
+    ctx.fillStyle = shade(robe, -.1);
+    ctx.beginPath(); ctx.ellipse(-7.5, -20, 2.8, 7, .25, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(7.5, -20, 2.8, 7, -.35, 0, Math.PI * 2); ctx.fill();
+    blob(ctx, -8.8, -13.5, 2, a.skin); blob(ctx, 9.6, -14, 2, a.skin);
+    // cabeça
+    blob(ctx, 0, -37, 5.6, a.skin);
+    ctx.fillStyle = '#2a1a12'; blob(ctx, -2, -37.5, .7, '#2a1a12'); blob(ctx, 2, -37.5, .7, '#2a1a12');
+    if (a.beard) { ctx.fillStyle = a.hair; ctx.beginPath(); ctx.moveTo(-4.8, -36); ctx.quadraticCurveTo(-4, -28 - (a.elder ? 2 : 0) + (a.elder ? 0 : 3), 0, -26 - (a.elder ? 1 : -3)); ctx.quadraticCurveTo(4, -28 + (a.elder ? 0 : 3), 4.8, -36); ctx.quadraticCurveTo(0, -33.5, -4.8, -36); ctx.fill(); }
+    // cabelo
+    ctx.fillStyle = a.hair;
+    if (a.style === 'short' || a.style === 'long' || a.style === 'braid') { ctx.beginPath(); ctx.ellipse(0, -39.5, 5.9, 3.8, 0, Math.PI, 0); ctx.fill(); ctx.fillRect(-5.9, -40, 1.6, 4); ctx.fillRect(4.3, -40, 1.6, 4); }
+    if (a.style === 'curly') [[-4.5, -40], [-1.5, -42.3], [2, -42.3], [4.8, -40], [-5.6, -37], [5.6, -37]].forEach(([px, py]) => blob(ctx, px, py, 2.2, a.hair));
+    if (a.style === 'braid') { ctx.strokeStyle = shade(a.hair, -.2); ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(5, -34); ctx.quadraticCurveTo(7, -27, 6, -21); ctx.stroke(); }
+    if (a.style === 'bald') { ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.ellipse(-1.5, -40.5, 2.2, 1.2, 0, 0, Math.PI * 2); ctx.fill(); }
+    if (a.style === 'hood') { ctx.fillStyle = robe; ctx.beginPath(); ctx.moveTo(-7, -33); ctx.quadraticCurveTo(-7.5, -44.5, 0, -45); ctx.quadraticCurveTo(7.5, -44.5, 7, -33); ctx.quadraticCurveTo(5, -42, 0, -42); ctx.quadraticCurveTo(-5, -42, -7, -33); ctx.fill(); }
+    // coroa
+    if (a.crown) {
+      const cc = { flowers: ['#f6d65a', '#f3c3d8', '#ffffff'], ivy: ['#2f5e2e', '#3f7a36'], oak: ['#4c8236', '#6a9a3e'] }[a.crown];
+      for (let i = 0; i < 7; i++) { const ang = Math.PI + i / 6 * Math.PI; blob(ctx, Math.cos(ang) * 5.6, -39.5 + Math.sin(ang) * 2.8, 1.5, cc[i % cc.length]); }
+    }
+    // objeto na mão
+    const hx = 10, hy = -14;
+    switch (a.item) {
+      case 'harp':
+        ctx.strokeStyle = '#d9a92a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(hx - 1, hy + 6); ctx.lineTo(hx + 2, hy - 10); ctx.quadraticCurveTo(hx + 8, hy - 8, hx + 8, hy + 4); ctx.lineTo(hx - 1, hy + 6); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,240,200,.8)'; ctx.lineWidth = .6; for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(hx + i * 1.8, hy - 8 + i * .5); ctx.lineTo(hx + i * 1.8 - .4, hy + 5.4 - i * .2); ctx.stroke(); }
+        break;
+      case 'book': ctx.fillStyle = '#7a2e12'; ctx.fillRect(hx - 2, hy - 3, 7, 8); ctx.fillStyle = '#e6d6b0'; ctx.fillRect(hx - 1, hy - 2, 5, 1.2); break;
+      case 'horn': ctx.strokeStyle = '#d6c4a0'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo(hx + 6, hy - 2, hx + 6, hy - 8); ctx.stroke(); break;
+      case 'herbs': ctx.strokeStyle = '#3f6a2e'; ctx.lineWidth = 1; for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(hx, hy + 2); ctx.lineTo(hx + i * 2, hy - 8); ctx.stroke(); blob(ctx, hx + i * 2, hy - 8, 1.6, i % 2 ? '#7aa84a' : '#b38ce0'); } break;
+      case 'raven':
+        ctx.fillStyle = '#1a1a22'; ctx.beginPath(); ctx.ellipse(-7, -32.5, 3.6, 2.4, -.3, 0, Math.PI * 2); ctx.fill(); blob(ctx, -9.4, -34.4, 1.8, '#1a1a22');
+        ctx.fillStyle = '#c9a03a'; ctx.beginPath(); ctx.moveTo(-11, -34.6); ctx.lineTo(-13, -34); ctx.lineTo(-11, -33.6); ctx.fill(); break;
+      case 'lantern': ctx.strokeStyle = '#3a3a3a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx, hy + 3); ctx.stroke(); ctx.fillStyle = '#3a3a3a'; ctx.fillRect(hx - 2.5, hy + 3, 5, 6); blob(ctx, hx, hy + 6, 1.8, '#ffd46a'); break;
+      case 'cauldron': ctx.fillStyle = '#2e2e32'; ctx.beginPath(); ctx.ellipse(hx + 4, -3, 5, 4, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#5a8a5a'; ctx.beginPath(); ctx.ellipse(hx + 4, -6, 4, 1.2, 0, 0, Math.PI * 2); ctx.fill(); break;
+      case 'sickle': ctx.strokeStyle = '#e6b84a'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(hx + 3, hy - 5, 5, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); ctx.strokeStyle = '#6a4a2a'; ctx.beginPath(); ctx.moveTo(hx, hy + 2); ctx.lineTo(hx + 1, hy - 3); ctx.stroke(); break;
+      case 'mistletoe': ctx.strokeStyle = '#7aa84a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + 3, hy - 7); ctx.moveTo(hx + 1, hy - 3); ctx.lineTo(hx - 3, hy - 7); ctx.stroke(); [[hx + 3, hy - 7], [hx - 3, hy - 7], [hx, hy - 5]].forEach(([px, py]) => blob(ctx, px, py, 1.3, '#f4f2e4')); break;
+    }
+    ctx.restore();
+    return [x - 14 * k, y - 52 * k, x + 18 * k, y + 5 * k];
+  }
+  const avatarOf = () => AVATARS[Math.max(0, Math.min(AVATARS.length - 1, S.avatar | 0))];
+  const avatarCache = {};
+  function avatarImg(i) {
+    if (avatarCache[i]) return avatarCache[i];
+    const c = document.createElement('canvas'); c.width = 132; c.height = 150;
+    const g = c.getContext('2d'), a = AVATARS[i];
+    const bg = g.createRadialGradient(66, 70, 10, 66, 80, 90);
+    bg.addColorStop(0, shade(GRADES[a.grade].robe, .62)); bg.addColorStop(1, shade(GRADES[a.grade].robe, .3));
+    g.fillStyle = bg; g.fillRect(0, 0, 132, 150);
+    g.fillStyle = 'rgba(0,0,0,.08)'; g.beginPath(); g.ellipse(66, 136, 46, 12, 0, 0, Math.PI * 2); g.fill();
+    drawPerson(g, 60, 136, a, 2.45);
+    return (avatarCache[i] = c.toDataURL());
   }
 
   /* ——— Cena inteira ——— */
@@ -595,10 +704,10 @@
   const T_INTRO = L('Plante o seu nemeton: as árvores do Ogham, pedras, um círculo, água e fogo. As árvores chegam com a Roda do Ano, uma a cada lua arbórea, e o bosque muda com as estações e a hora do dia.',
     'Plant your nemeton: the Ogham trees, stones, a circle, water and fire. The trees arrive with the Wheel of the Year, one with each tree moon, and the grove changes with the seasons and the time of day.');
   const T_PRIVATE = L('O bosque fica só neste aparelho.', 'The grove stays on this device only.');
-  const GROUPS = [['trees', L('Árvores', 'Trees')], ['stones', L('Pedra & fogo', 'Stone & fire')], ['ground', L('Chão', 'Ground')]];
+  const GROUPS = [['trees', L('Árvores', 'Trees')], ['stones', L('Avatar & pedras', 'Avatar & stones')], ['ground', L('Chão', 'Ground')]];
   [
     ['Ver', 'Look'], ['Apagar', 'Erase'], ['Desfazer', 'Undo'], ['Rodar', 'Rotate'], ['Aproximar', 'Zoom in'], ['Afastar', 'Zoom out'],
-    ['Guardar imagem', 'Save image'], ['Novo relevo', 'New terrain'], ['O terreno não sobe nem desce mais aqui.', 'The ground cannot go higher or lower here.'], ['Aqui o chão tem de ficar plano.', 'The ground has to stay flat here.'], ['Estação', 'Season'], ['Luz', 'Light'], ['Pela Roda do Ano', 'By the Wheel of the Year'], ['Pela hora', 'By the time of day'],
+    ['Guardar imagem', 'Save image'], ['Escolher avatar', 'Choose avatar'], ['50 personagens', '50 characters'], ['Escolha o seu avatar', 'Choose your avatar'], ['Mudar de avatar', 'Change avatar'], ['O seu avatar', 'Your avatar'], ['Leva', 'Carries'], ['Bardos de azul, ovates de verde e druidas de branco, como nos três graus.', 'Bards in blue, ovates in green and druids in white, as in the three grades.'], ['Fechar', 'Close'], ['Novo relevo', 'New terrain'], ['O terreno não sobe nem desce mais aqui.', 'The ground cannot go higher or lower here.'], ['Aqui o chão tem de ficar plano.', 'The ground has to stay flat here.'], ['Estação', 'Season'], ['Luz', 'Light'], ['Pela Roda do Ano', 'By the Wheel of the Year'], ['Pela hora', 'By the time of day'],
     ['Todas as árvores', 'All trees'], ['Recomeçar o bosque', 'Start the grove again'], ['Tem a certeza? Tocar outra vez para apagar tudo', 'Are you sure? Tap again to clear everything'],
     ['Abrir a ficha', 'Open the card'], ['Ver na Roda das árvores', 'See on the Tree wheel'], ['Lua arbórea atual', 'Current tree moon'],
     ['Ainda não chegou', 'Not here yet'], ['Ferramenta', 'Tool'], ['Tirar do bosque', 'Remove from the grove'],
@@ -758,14 +867,19 @@
         </button>`;
       }).join('');
     } else if (group === 'stones') {
-      html = Object.entries(THINGS).map(([id, th]) => `<button type="button" class="bq-item" role="radio" aria-checked="${sel('thing', id)}" data-kind="thing" data-id="${id}">
-          <img src="${iconFor('thing', id)}" alt="" width="60" height="60"><span class="bq-name">${esc(th.name)}</span></button>`).join('');
+      const av = avatarOf();
+      html = `<button type="button" class="bq-item bq-item-av" role="radio" aria-checked="${sel('thing', 'avatar')}" data-kind="thing" data-id="avatar">
+          <img src="${avatarImg(av.i)}" alt="" width="60" height="60"><span class="bq-name">${esc(av.name)}</span><span class="bq-sub">${esc(tr(GRADES[av.grade].name))}</span></button>` +
+        Object.entries(THINGS).filter(([id]) => id !== 'avatar').map(([id, th]) => `<button type="button" class="bq-item" role="radio" aria-checked="${sel('thing', id)}" data-kind="thing" data-id="${id}">
+          <img src="${iconFor('thing', id)}" alt="" width="60" height="60"><span class="bq-name">${esc(th.name)}</span></button>`).join('') +
+        `<button type="button" class="bq-item bq-item-pick" data-pick-avatar><span class="bq-pick-ic" aria-hidden="true">${ico('ancestors')}</span><span class="bq-name">Escolher avatar</span><span class="bq-sub">50 personagens</span></button>`;
     } else {
       html = Object.entries(GROUNDS).map(([id, th]) => `<button type="button" class="bq-item" role="radio" aria-checked="${sel('ground', id)}" data-kind="ground" data-id="${id}">
           <img src="${iconFor('ground', id)}" alt="" width="60" height="60"><span class="bq-name">${esc(th.name)}</span></button>`).join('');
     }
     host.innerHTML = html;
     host.querySelectorAll('.bq-item').forEach(b => b.addEventListener('click', () => {
+      if (b.hasAttribute('data-pick-avatar')) { openAvatars(); return; }
       const kind = b.dataset.kind, id = b.dataset.id;
       if (kind === 'tree' && !unlocked(id)) { showInfo({ tree: id, locked: true }); return; }
       setTool({ kind, id });
@@ -805,6 +919,18 @@
           </div>
         </div>
       </article>`;
+    } else if (sel.thing === 'avatar') {
+      const a = avatarOf(), G = GRADES[a.grade];
+      box.innerHTML = `<article class="bq-card-tree theme-inner border rounded-xl">
+        <img src="${avatarImg(a.i)}" alt="" width="66" height="75" class="bq-av-portrait">
+        <div>
+          <p class="eyebrow">${esc(tr(G.name))}</p>
+          <h3 class="font-cinzel text-lg font-bold theme-title">${esc(a.name)}</h3>
+          <p class="text-sm theme-muted">${esc(tr(G.desc))} ${esc(tr('Leva'))} ${esc(tr(ITEM_NAMES[a.item]))}.</p>
+          <div class="bq-actions"><button type="button" class="btn-sec theme-title" data-act="avatar">Mudar de avatar</button>
+          ${sel.obj ? `<button type="button" class="btn-link bq-remove" data-act="remove">Tirar do bosque</button>` : ''}</div>
+        </div>
+      </article>`;
     } else {
       const th = THINGS[sel.thing];
       box.innerHTML = `<article class="bq-card-tree theme-inner border rounded-xl">
@@ -819,6 +945,7 @@
     box.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => {
       const a = b.dataset.act;
       if (a === 'card' && typeof window.openTreeInGuide === 'function') window.openTreeInGuide(sel.tree);
+      if (a === 'avatar') openAvatars();
       if (a === 'wheel' && typeof window.openTreeMonth === 'function') window.openTreeMonth(sel.tree);
       if (a === 'remove' && sel.obj) { snapshot(); S.o = S.o.filter(o => o !== sel.obj); selected = null; save(); showInfo(null); draw(); }
     }));
@@ -829,6 +956,60 @@
     if (!m) return;
     m.textContent = tr(text);
     clearTimeout(msgT); msgT = setTimeout(() => { m.textContent = ''; }, 4000);
+  }
+
+  /* ——— Galeria dos 50 avatares ——— */
+  let avFilter = 'all';
+  function openAvatars() {
+    let d = $('bq-av-dialog');
+    if (!d) {
+      d = document.createElement('dialog');
+      d.id = 'bq-av-dialog'; d.className = 'modal bq-av-dialog'; d.setAttribute('aria-labelledby', 'bq-av-title');
+      d.innerHTML = `<div class="bq-av-head">
+          <h2 id="bq-av-title" class="font-cinzel text-xl font-bold theme-title">Escolha o seu avatar</h2>
+          <button type="button" class="sd-close" aria-label="Fechar" data-close>${ico('close')}</button>
+        </div>
+        <p class="text-sm theme-muted">Bardos de azul, ovates de verde e druidas de branco, como nos três graus.</p>
+        <div class="bq-groups bq-av-filter" role="tablist" aria-label="Graus">
+          ${[['all', L('Todos', 'All')], ['bard', L('Bardos', 'Bards')], ['ovate', L('Ovates', 'Ovates')], ['druid', L('Druidas', 'Druids')]].map(([k, l]) => `<button type="button" role="tab" data-f="${k}">${esc(l)}</button>`).join('')}
+        </div>
+        <div class="bq-av-grid" id="bq-av-grid" role="radiogroup" aria-labelledby="bq-av-title"></div>`;
+      document.body.appendChild(d);
+      d.addEventListener('click', e => {
+        if (e.target === d || e.target.closest('[data-close]')) { d.close(); return; }
+        const f = e.target.closest('[data-f]'); if (f) { avFilter = f.dataset.f; fillAvatars(); return; }
+        const b = e.target.closest('[data-av]'); if (b) { chooseAvatar(+b.dataset.av); d.close(); }
+      });
+    }
+    fillAvatars();
+    if (!d.open) { try { d.showModal(); } catch { d.setAttribute('open', ''); } }
+    const cur = d.querySelector('[aria-checked="true"]');
+    if (cur) cur.scrollIntoView({ block: 'nearest' });
+  }
+  function fillAvatars() {
+    const g = $('bq-av-grid');
+    if (!g) return;
+    document.querySelectorAll('.bq-av-filter [data-f]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.f === avFilter)));
+    g.innerHTML = AVATARS.filter(a => avFilter === 'all' || a.grade === avFilter).map(a => `
+      <button type="button" class="bq-av" role="radio" aria-checked="${a.i === (S.avatar | 0)}" data-av="${a.i}" aria-label="${esc(`${a.name}, ${tr(GRADES[a.grade].name)}, ${tr(ITEM_NAMES[a.item])}`)}">
+        <img src="${avatarImg(a.i)}" alt="" width="88" height="100" loading="lazy">
+        <span class="bq-name">${esc(a.name)}</span><span class="bq-sub">${esc(tr(GRADES[a.grade].name))} · ${esc(tr(ITEM_NAMES[a.item]))}</span>
+      </button>`).join('');
+  }
+  function chooseAvatar(i) {
+    snapshot();
+    S.avatar = i;
+    if (!S.o.some(o => o[0] === 'avatar')) {
+      // Põe-se à entrada do círculo, ou na primeira casa livre
+      const spots = [[4, 6], [5, 6], [3, 6], [4, 7]];
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) spots.push([x, y]);
+      const free = spots.find(([x, y]) => !objAt(x, y) && gAt(x, y) !== 'w');
+      if (free) S.o.push(['avatar', free[0], free[1]]);
+    }
+    save(); renderItems(); draw(); describe();
+    const o = S.o.find(x => x[0] === 'avatar');
+    selected = o || null; showInfo({ thing: 'avatar', obj: o }); draw();
+    msg(`${tr('O seu avatar')}: ${AVATARS[i].name}`);
   }
 
   /* ——— Ações na grelha ——— */
@@ -860,7 +1041,7 @@
         const ring = S.o.find(o => o[0] === 'circle' && cellsOf(o).some(([a, b]) => a === x && b === y));
         if (cur && cur[0] === id) return;
         snapshot();
-        S.o = S.o.filter(o => o !== cur && o !== ring);
+        S.o = S.o.filter(o => o !== cur && o !== ring && !(id === 'avatar' && o[0] === 'avatar'));
         S.o.push([id, x, y]);
       }
     }
@@ -1016,7 +1197,7 @@
   function status(E) {
     const el = $('bq-status');
     if (!el) return;
-    const nT = S.o.filter(o => TREES[o[0]]).length, nS = S.o.length - nT;
+    const nT = S.o.filter(o => TREES[o[0]]).length, nS = S.o.filter(o => !TREES[o[0]] && o[0] !== 'avatar').length;
     const season = `${tr(SEASONS[E.season])}${S.season === 'auto' ? ` (${tr(SEASON_SPAN[E.season])})` : ''}`;
     const txt = `${season} · ${tr(LIGHTS[E.light])} · ${nT} ${tr(nT === 1 ? 'árvore' : 'árvores')} · ${nS} ${tr('pedras e fogo')}`;
     if (el.textContent !== txt) el.textContent = txt;
@@ -1087,5 +1268,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
-  window.DruidGrove = { relief, hAt, TREES, arrival, unlocked, seasonOf, lightOf, state: S, tileAt, centre: (x, y) => centre(x, y), act: (lx, ly) => act(lx, ly), setTool: t => setTool(t) };
+  window.DruidGrove = { AVATARS, chooseAvatar: i => chooseAvatar(i), openAvatars: () => openAvatars(), relief, hAt, TREES, arrival, unlocked, seasonOf, lightOf, state: S, tileAt, centre: (x, y) => centre(x, y), act: (lx, ly) => act(lx, ly), setTool: t => setTool(t) };
 })();
