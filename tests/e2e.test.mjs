@@ -969,3 +969,16 @@ test('fluxo: percurso de 2 minutos, oráculo → Diário, elemento da Liturgia e
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('tríades: tradicionais com origem, na Tríade do dia e em Saber', async () => {
+  const { ctx, page, errors } = await open(base);
+  const n = await page.evaluate(() => TRIADS_DATA.length);
+  assert.equal(n, 108);
+  await page.evaluate(() => switchTab('triads'));
+  assert.match(await page.textContent('#triad-count'), /tríades: \d+ irlandesas, \d+ galesas/);
+  await page.evaluate(() => drawRandomTriad());
+  assert.match(await page.textContent('#tab-triads .triad-src'), /Tríades da Irlanda|Ilha da Bretanha|Barddas|Tradição moderna/);
+  assert.match(await page.evaluate(() => triadSource('Três irmãs da mentira: «talvez», «pode ser» e «suponho que sim».')), /Irlanda/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
