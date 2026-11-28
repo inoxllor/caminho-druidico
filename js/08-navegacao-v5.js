@@ -15,6 +15,7 @@ document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e =
 const _sw = switchTab;
 switchTab = function (id) {
   _sw(id);
+  if (id === 'wheel') refreshNextFestival();
   closeMore();
   document.querySelectorAll('.sheet-item[data-tab]').forEach(b => {
     const on = b.dataset.tab === id;
@@ -75,15 +76,28 @@ window.openTarotDetail = function (id) {
   d.showModal();
 };
 
-// Roda do Ano: marca e abre o próximo festival
+// Roda do Ano: marca e abre o próximo festival.
+// A app pode ficar aberta dias seguidos (no telemóvel volta do segundo plano sem
+// recarregar): o destaque é recalculado ao abrir a Roda, ao voltar à app e a cada
+// minuto. Se a festa escolhida era a «próxima» antiga, a escolha passa para a nova.
 const FEST_ID = { Yule: 1, Imbolc: 2, Ostara: 3, Beltane: 4, Litha: 5, Lughnasadh: 6, Mabon: 7, Samhain: 8 };
+let markedDay = '';
 function markNextFestival() {
-  const n = window.__druid.nextFestival();
+  const n = window.__druid.nextFestival(), prev = window.__nextFestId;
+  markedDay = new Date().toDateString();
   window.__nextFestId = FEST_ID[n.name];
+  if (prev && prev !== window.__nextFestId && currentFestivalId === prev) selectFestival(window.__nextFestId);
   document.querySelectorAll('.wheel-node').forEach(g => g.classList.toggle('is-next', +g.dataset.fest === window.__nextFestId));
   const b = $('fest-next-badge');
-  if (b) b.textContent = n.days === 0 ? 'É hoje' : `Próximo festival · em ${n.days} dia${n.days === 1 ? '' : 's'}`;
+  if (b) {
+    b.textContent = n.days === 0 ? 'É hoje' : `Próximo festival · em ${n.days} dia${n.days === 1 ? '' : 's'}`;
+    b.classList.toggle('hidden', currentFestivalId !== window.__nextFestId);
+  }
 }
+window.markNextFestival = markNextFestival;
+const refreshNextFestival = () => { if (window.__druid && new Date().toDateString() !== markedDay) markNextFestival(); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshNextFestival(); });
+setInterval(refreshNextFestival, 6e4);
 
 // Bibliotecas de exportação: só são descarregadas quando são precisas
 const LIBS = {
