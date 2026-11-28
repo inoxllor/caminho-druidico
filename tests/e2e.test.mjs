@@ -292,6 +292,11 @@ test('Prática › Bosque: pôr árvores, ver a ficha, guardar e respeitar a Rod
   await page.evaluate(() => { DruidGrove.setTool({ kind: 'look' }); const [x, y] = DruidGrove.centre(8, 8); DruidGrove.act(x, y - 4); });
   assert.match(await page.textContent('#bq-info'), /Carvalho/);
   assert.ok(JSON.parse(await page.evaluate(() => localStorage.getItem('druid_bosque'))).o.some(o => o[0] === 'Duir'));
+  // Relevo: a mesma semente dá o mesmo terreno, fica guardado e a água fica no fundo
+  const [h1, h2] = await page.evaluate(() => { DruidGrove.relief(12345); const a = DruidGrove.state.h; DruidGrove.relief(999); DruidGrove.relief(12345); return [a, DruidGrove.state.h]; });
+  assert.equal(h1, h2);
+  assert.match(h1, /^[0-3]{81}$/);
+  assert.equal(await page.evaluate(() => DruidGrove.hAt(7, 1)), 0);
   // Só o junco cresce na água
   await page.evaluate(() => { DruidGrove.setTool({ kind: 'tree', id: 'Beith' }); const [x, y] = DruidGrove.centre(7, 1); DruidGrove.act(x, y); });
   assert.ok(!(await page.evaluate(() => DruidGrove.state.o.some(o => o[0] === 'Beith' && o[1] === 7 && o[2] === 1))));

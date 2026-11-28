@@ -25,7 +25,7 @@
   const OGHAM = () => (typeof OGHAM_DATA !== 'undefined' ? OGHAM_DATA : []);
   const reduceMotion = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
   const KEY = 'druid_bosque';
-  const N = 9, TW = 64, TH = 32, DEPTH = 16, TOP = 100, PADX = 6, PADB = 14;
+  const N = 9, TW = 64, TH = 32, DEPTH = 16, TOP = 112, PADX = 6, PADB = 14, LV = 7; // LV: altura de um degrau de relevo
   const LW = N * TW + PADX * 2, LH = TOP + N * TH + DEPTH + PADB;
 
   /* ——— Cores ——— */
@@ -111,6 +111,8 @@
     g: { name: L('Relva', 'Grass'), desc: L('Volta a pôr relva.', 'Puts grass back.') },
     w: { name: L('Água', 'Water'), desc: L('Uma fonte ou um lago: as águas que levam ao Outro Mundo.', 'A spring or a pool: the waters that lead to the Otherworld.') },
     p: { name: L('Caminho', 'Path'), desc: L('Terra batida e pedras soltas, para chegar ao centro.', 'Packed earth and loose stones, to reach the centre.') },
+    up: { name: L('Elevar', 'Raise'), desc: L('Sobe o chão um degrau.', 'Raises the ground one step.') },
+    down: { name: L('Baixar', 'Lower'), desc: L('Desce o chão um degrau.', 'Lowers the ground one step.') },
     f: { name: L('Flores', 'Flowers'), desc: L('Flores silvestres, conforme a estação.', 'Wild flowers, as the season allows.') }
   };
 
@@ -147,7 +149,7 @@
   }
 
   /* ——— Estado guardado ——— */
-  const S = { g: '.'.repeat(N * N).replace(/\./g, 'g'), o: [], rot: 0, season: 'auto', light: 'auto', free: false, seen: [] };
+  const S = { g: '.'.repeat(N * N).replace(/\./g, 'g'), h: '1'.repeat(N * N), seed: 0, o: [], rot: 0, season: 'auto', light: 'auto', free: false, seen: [] };
   let undo = [];
   function load() {
     try {
@@ -155,17 +157,44 @@
       if (!raw) return false;
       const d = JSON.parse(raw);
       if (typeof d.g === 'string' && d.g.length === N * N) S.g = d.g;
+      if (typeof d.h === 'string' && /^[0-3]{81}$/.test(d.h)) { S.h = d.h; S.seed = d.seed | 0; } 
       if (Array.isArray(d.o)) S.o = d.o.filter(o => Array.isArray(o) && o.length === 3 && (TREES[o[0]] || THINGS[o[0]]));
       ['rot', 'season', 'light', 'free', 'seen'].forEach(k => { if (d[k] !== undefined) S[k] = d[k]; });
       S.rot = ((S.rot | 0) % 4 + 4) % 4;
       if (!Array.isArray(S.seen)) S.seen = [];
+      if (!(typeof d.h === 'string' && /^[0-3]{81}$/.test(d.h))) relief((Math.random() * 1e9) | 0); // bosques de antes do relevo
       return true;
     } catch { return false; }
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify({ v: 1, ...S })); } catch { /* sem armazenamento */ } }
-  function snapshot() { undo.push(JSON.stringify({ g: S.g, o: S.o })); if (undo.length > 60) undo.shift(); }
+  function snapshot() { undo.push(JSON.stringify({ g: S.g, h: S.h, o: S.o })); if (undo.length > 60) undo.shift(); }
   const gAt = (x, y) => S.g[y * N + x];
-  function setG(x, y, c) { const i = y * N + x; S.g = S.g.slice(0, i) + c + S.g.slice(i + 1); }
+  function setG(x, y, c) { const i = y * N + x; S.g = S.g.slice(0, i) + c + S.g.slice(i + 1); if (c === 'w') setH(x, y, 0); }
+  /* ——— Relevo: 0 depressão, 1 chão, 2 elevação, 3 outeiro ——— */
+  const hAt = (x, y) => +S.h[y * N + x];
+  function setH(x, y, l) { const i = y * N + x; S.h = S.h.slice(0, i) + Math.max(0, Math.min(3, l)) + S.h.slice(i + 1); }
+  /** Relevo aleatório mas fixo: a mesma semente dá sempre o mesmo terreno. */
+  function relief(seed) {
+    S.seed = seed;
+    const r = rng(seed % 2147483646 + 1), C = 4, grid = [];
+    for (let i = 0; i < C * C; i++) grid.push(r());
+    const at = (i, j) => grid[Math.min(C - 1, j) * C + Math.min(C - 1, i)];
+    const sm = t => t * t * (3 - 2 * t);
+    let h = '';
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const fx = x / (N - 1) * (C - 1), fy = y / (N - 1) * (C - 1), ix = Math.floor(fx), iy = Math.floor(fy), tx = sm(fx - ix), ty = sm(fy - iy);
+      const a = at(ix, iy) + (at(ix + 1, iy) - at(ix, iy)) * tx, b = at(ix, iy + 1) + (at(ix + 1, iy + 1) - at(ix, iy + 1)) * tx;
+      const v = a + (b - a) * ty + (r() - .5) * .22;
+      h += v < .24 ? 0 : v < .62 ? 1 : v < .82 ? 2 : 3;
+    }
+    S.h = h;
+    flatten();
+  }
+  /** A água fica no fundo; o círculo e o que está no seu centro ficam ao mesmo nível. */
+  function flatten() {
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (gAt(x, y) === 'w') setH(x, y, 0);
+    S.o.filter(o => o[0] === 'circle').forEach(o => { const l = Math.max(1, hAt(o[1], o[2])); [[0, 0], ...RING].forEach(([dx, dy]) => { if (inside(o[1] + dx, o[2] + dy)) setH(o[1] + dx, o[2] + dy, l); }); });
+  }
 
   /* ——— Árvores que já chegaram ——— */
   function arrived(name) { return arrival(name) <= today0(); }
@@ -192,6 +221,7 @@
     const order = Object.keys(MONTH_START).filter(arrived).sort((a, b) => arrival(b) - arrival(a));
     order.slice(0, spots.length).forEach((n, i) => S.o.push([n, spots[i][0], spots[i][1]]));
     if (arrived('Ngetal')) S.o.push(['Ngetal', 8, 1]);
+    relief((Math.random() * 1e9) | 0);
   }
 
   /* ============================================================
@@ -203,7 +233,10 @@
   const OX = LW / 2, OY = TOP;
   /** Vértice de cima da casa vista (u,v). */
   const iso = (u, v) => [OX + (u - v) * TW / 2, OY + (u + v) * TH / 2];
-  const centre = (x, y) => { const [u, v] = view(x, y); const [sx, sy] = iso(u, v); return [sx, sy + TH / 2]; };
+  const lift = (x, y) => (hAt(x, y) - 1) * LV;
+  /** Vértice de cima da casa guardada (x,y), já com o relevo. */
+  const top = (x, y) => { const [u, v] = view(x, y), [sx, sy] = iso(u, v); return [sx, sy - lift(x, y)]; };
+  const centre = (x, y) => { const [sx, sy] = top(x, y); return [sx, sy + TH / 2]; };
 
   function diamond(ctx, sx, sy, inset = 0) {
     ctx.beginPath();
@@ -214,25 +247,35 @@
   const SOIL = '#6b4a30';
 
   function drawGround(ctx, env) {
-    // Base de terra (dois lados da ilha)
-    const [tx, ty] = iso(0, 0), [rx, ry] = iso(N, 0), [bx, by] = iso(N, N), [lx, ly] = iso(0, N);
-    ctx.save();
+    // Sombra da ilha
+    const [bx, by] = iso(N, N);
     ctx.fillStyle = 'rgba(0,0,0,.16)';
     ctx.beginPath(); ctx.ellipse(bx, by + DEPTH + 4, TW * N * .44, 12, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = shade(SOIL, -.12);
-    ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(bx, by); ctx.lineTo(bx, by + DEPTH); ctx.lineTo(lx, ly + DEPTH); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = shade(SOIL, -.32);
-    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(rx, ry); ctx.lineTo(rx, ry + DEPTH); ctx.lineTo(bx, by + DEPTH); ctx.closePath(); ctx.fill();
-    // Camadas de terra
-    ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(lx, ly + DEPTH * .55); ctx.lineTo(bx, by + DEPTH * .55); ctx.lineTo(rx, ry + DEPTH * .55); ctx.stroke();
-    ctx.restore();
-    void tx; void ty;
     const grass = GRASS[env.season];
     for (let v = 0; v < N; v++) for (let u = 0; u < N; u++) {
-      const [x, y] = unview(u, v), c = gAt(x, y), [sx, sy] = iso(u, v);
+      const [x, y] = unview(u, v), c = gAt(x, y), [sx, sy] = top(x, y), l = hAt(x, y);
       const r = rng(x * 31 + y * 17 + 7);
-      let base = shade(grass, (r() - .5) * .08);
+      // Encostas: os dois lados da frente descem até à casa vizinha (ou até à base da ilha)
+      const floor = iso(u, v)[1] + DEPTH;
+      const sideTo = (du, dv) => {
+        const nu = u + du, nv = v + dv;
+        if (nu >= N || nv >= N) return floor;
+        const [nx, ny] = unview(nu, nv);
+        return sy + (l - hAt(nx, ny)) * LV;
+      };
+      const dl = sideTo(0, 1) - sy, dr = sideTo(1, 0) - sy;
+      const soilTop = c === 'w' ? '#5a4632' : SOIL;
+      if (dl > 0) {
+        ctx.fillStyle = shade(soilTop, -.1);
+        ctx.beginPath(); ctx.moveTo(sx - TW / 2, sy + TH / 2); ctx.lineTo(sx, sy + TH); ctx.lineTo(sx, sy + TH + dl); ctx.lineTo(sx - TW / 2, sy + TH / 2 + dl); ctx.closePath(); ctx.fill();
+        if (dl > 6) { ctx.fillStyle = shade(GRASS[env.season], -.25); ctx.beginPath(); ctx.moveTo(sx - TW / 2, sy + TH / 2); ctx.lineTo(sx, sy + TH); ctx.lineTo(sx, sy + TH + 3); ctx.lineTo(sx - TW / 2, sy + TH / 2 + 3); ctx.closePath(); ctx.fill(); }
+      }
+      if (dr > 0) {
+        ctx.fillStyle = shade(soilTop, -.32);
+        ctx.beginPath(); ctx.moveTo(sx, sy + TH); ctx.lineTo(sx + TW / 2, sy + TH / 2); ctx.lineTo(sx + TW / 2, sy + TH / 2 + dr); ctx.lineTo(sx, sy + TH + dr); ctx.closePath(); ctx.fill();
+        if (dr > 6) { ctx.fillStyle = shade(GRASS[env.season], -.38); ctx.beginPath(); ctx.moveTo(sx, sy + TH); ctx.lineTo(sx + TW / 2, sy + TH / 2); ctx.lineTo(sx + TW / 2, sy + TH / 2 + 3); ctx.lineTo(sx, sy + TH + 3); ctx.closePath(); ctx.fill(); }
+      }
+      let base = shade(grass, (r() - .5) * .08 + (l - 1) * .05);
       if (c === 'w') base = env.season === 'winter' ? '#7fa6c2' : '#3f7fb4';
       if (c === 'p') base = shade('#b89a6a', (r() - .5) * .06);
       diamond(ctx, sx, sy); ctx.fillStyle = base; ctx.fill();
@@ -501,7 +544,7 @@
     items.forEach(it => { const [u, v] = view(it.x, it.y); it.depth = u + v + (it.kind === 'fire' || it.kind === 'shrooms' ? -.01 : 0); });
     items.sort((a, b) => a.depth - b.depth);
     // Marcas na relva (por baixo dos objetos)
-    const mark = (x, y, col, w = 2) => { const [u, v] = view(x, y), [sx, sy] = iso(u, v); diamond(ctx, sx, sy, 1); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); };
+    const mark = (x, y, col, w = 2) => { const [sx, sy] = top(x, y); diamond(ctx, sx, sy, 1); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); };
     if (!opts.clean) {
       if (selected) cellsOf(selected).filter(([x, y]) => inside(x, y)).forEach(([x, y]) => mark(x, y, '#f5c84a', 2.4));
       const tgt = cursor || hover;
@@ -555,7 +598,7 @@
   const GROUPS = [['trees', L('Árvores', 'Trees')], ['stones', L('Pedra & fogo', 'Stone & fire')], ['ground', L('Chão', 'Ground')]];
   [
     ['Ver', 'Look'], ['Apagar', 'Erase'], ['Desfazer', 'Undo'], ['Rodar', 'Rotate'], ['Aproximar', 'Zoom in'], ['Afastar', 'Zoom out'],
-    ['Guardar imagem', 'Save image'], ['Estação', 'Season'], ['Luz', 'Light'], ['Pela Roda do Ano', 'By the Wheel of the Year'], ['Pela hora', 'By the time of day'],
+    ['Guardar imagem', 'Save image'], ['Novo relevo', 'New terrain'], ['O terreno não sobe nem desce mais aqui.', 'The ground cannot go higher or lower here.'], ['Aqui o chão tem de ficar plano.', 'The ground has to stay flat here.'], ['Estação', 'Season'], ['Luz', 'Light'], ['Pela Roda do Ano', 'By the Wheel of the Year'], ['Pela hora', 'By the time of day'],
     ['Todas as árvores', 'All trees'], ['Recomeçar o bosque', 'Start the grove again'], ['Tem a certeza? Tocar outra vez para apagar tudo', 'Are you sure? Tap again to clear everything'],
     ['Abrir a ficha', 'Open the card'], ['Ver na Roda das árvores', 'See on the Tree wheel'], ['Lua arbórea atual', 'Current tree moon'],
     ['Ainda não chegou', 'Not here yet'], ['Ferramenta', 'Tool'], ['Tirar do bosque', 'Remove from the grove'],
@@ -597,6 +640,7 @@
               <button type="button" class="bq-tb" id="bq-rot" title="Rodar" aria-label="Rodar">${ico('compass')}<span>Rodar</span></button>
               <button type="button" class="bq-tb bq-tb-ic" id="bq-zout" title="Afastar" aria-label="Afastar"><span aria-hidden="true">−</span></button>
               <button type="button" class="bq-tb bq-tb-ic" id="bq-zin" title="Aproximar" aria-label="Aproximar"><span aria-hidden="true">+</span></button>
+              <button type="button" class="bq-tb" id="bq-relief" title="Novo relevo" aria-label="Novo relevo">${ico('earth')}<span>Novo relevo</span></button>
               <button type="button" class="bq-tb" id="bq-png" title="Guardar imagem" aria-label="Guardar imagem">${ico('download')}<span>Guardar imagem</span></button>
             </div>
             <div class="bq-scroll" id="bq-scroll">
@@ -644,6 +688,7 @@
     $('bq-zin').addEventListener('click', () => setZoom(zoom + .5));
     $('bq-zout').addEventListener('click', () => setZoom(zoom - .5));
     $('bq-png').addEventListener('click', exportPNG);
+    $('bq-relief').addEventListener('click', () => { snapshot(); relief((Math.random() * 1e9) | 0); save(); draw(); });
     $('bq-clear').addEventListener('click', clearAll);
     sec.querySelectorAll('.bq-tool').forEach(b => b.addEventListener('click', () => setTool({ kind: b.dataset.tool })));
     sec.querySelectorAll('.bq-groups [data-group]').forEach(b => b.addEventListener('click', () => { group = b.dataset.group; renderItems(); }));
@@ -667,12 +712,20 @@
     if (kind === 'ground') {
       g.translate(cx, cy - TH / 2 - 10);
       const saved = S.g; void saved;
-      const col = { g: GRASS[E.season], w: '#3f7fb4', p: '#b89a6a', f: GRASS[E.season] }[id];
+      const col = { g: GRASS[E.season], w: '#3f7fb4', p: '#b89a6a', f: GRASS[E.season], up: GRASS[E.season], down: GRASS[E.season] }[id];
       for (const [dx, dy] of [[0, 0]]) {
         g.save(); g.translate(dx, dy); g.scale(1.25, 1.25);
         diamond(g, 0, 0); g.fillStyle = col; g.fill();
         if (id === 'w') { diamond(g, 0, 0, 3); g.fillStyle = '#5594c6'; g.fill(); }
         if (id === 'f') ['#f3c3d8', '#f6d65a', '#fff6d8', '#e5484d', '#b38ce0'].forEach((cc, i) => blob(g, -14 + i * 7, 14 + (i % 2) * 4, 2.4, cc));
+        if (id === 'up' || id === 'down') {
+          const d = id === 'up' ? -8 : 8;
+          g.fillStyle = shade(SOIL, -.15); g.beginPath(); g.moveTo(-TW / 2, TH / 2); g.lineTo(0, TH); g.lineTo(0, TH + 8); g.lineTo(-TW / 2, TH / 2 + 8); g.fill();
+          g.fillStyle = shade(SOIL, -.35); g.beginPath(); g.moveTo(0, TH); g.lineTo(TW / 2, TH / 2); g.lineTo(TW / 2, TH / 2 + 8); g.lineTo(0, TH + 8); g.fill();
+          diamond(g, 0, 0); g.fillStyle = col; g.fill();
+          g.strokeStyle = '#2f3a2a'; g.lineWidth = 3; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(0, TH / 2 + 7 * Math.sign(d) * -1 + d * .2); g.lineTo(0, TH / 2 - d * .9); g.moveTo(-5, TH / 2 - d * .9 + (d < 0 ? 6 : -6)); g.lineTo(0, TH / 2 - d * .9); g.lineTo(5, TH / 2 - d * .9 + (d < 0 ? 6 : -6)); g.stroke();
+        }
         if (id === 'p') [[-8, 14], [4, 18], [10, 12]].forEach(([a, b]) => { g.fillStyle = '#9c8a72'; g.beginPath(); g.ellipse(a, b, 4, 2, 0, 0, 7); g.fill(); });
         g.restore();
       }
@@ -784,8 +837,14 @@
     if (tool.kind === 'ground') {
       const o = objAt(x, y);
       if (tool.id === 'w' && o && o[0] !== 'Ngetal') { msg('Só o junco cresce na água.'); return; }
-      if (gAt(x, y) === tool.id) return;
-      snapshot(); setG(x, y, tool.id);
+      if (tool.id === 'up' || tool.id === 'down') {
+        const l = hAt(x, y) + (tool.id === 'up' ? 1 : -1);
+        if (l < 0 || l > 3 || (gAt(x, y) === 'w' && tool.id === 'up') || S.o.some(o => o[0] === 'circle' && [[0, 0], ...RING].some(([dx, dy]) => o[1] + dx === x && o[2] + dy === y))) { msg(l < 0 || l > 3 ? 'O terreno não sobe nem desce mais aqui.' : 'Aqui o chão tem de ficar plano.'); return; }
+        snapshot(); setH(x, y, l);
+      } else {
+        if (gAt(x, y) === tool.id) return;
+        snapshot(); setG(x, y, tool.id);
+      }
     } else if (tool.kind === 'tree' || tool.kind === 'thing') {
       const id = tool.id;
       if (id === 'circle') {
@@ -794,6 +853,7 @@
         snapshot();
         S.o = S.o.filter(o => !cellsOf(o).some(([a, b]) => cells.some(([c, d]) => a === c && b === d)) || (o[0] !== 'circle' && o[1] === x && o[2] === y));
         S.o.push(['circle', x, y]);
+        flatten();
       } else {
         if (gAt(x, y) === 'w' && !(TREES[id] && TREES[id].water)) { msg('Esta planta não cresce dentro de água.'); return; }
         const cur = S.o.find(o => o[0] !== 'circle' && o[1] === x && o[2] === y);
@@ -814,10 +874,13 @@
     return null;
   }
   function tileAt(lx, ly) {
-    const dx = (lx - OX) / (TW / 2), dy = (ly - OY) / (TH / 2);
-    const u = Math.floor((dx + dy) / 2), v = Math.floor((dy - dx) / 2);
-    if (u < 0 || v < 0 || u >= N || v >= N) return null;
-    return unview(u, v);
+    // Com relevo, procura-se da frente para trás a primeira casa que contém o ponto
+    for (let d = 2 * N - 2; d >= 0; d--) for (let u = Math.max(0, d - N + 1); u <= Math.min(N - 1, d); u++) {
+      const v = d - u, [x, y] = unview(u, v), [sx, sy] = top(x, y);
+      const dx = Math.abs(lx - sx) / (TW / 2), dy = Math.abs(ly - (sy + TH / 2)) / (TH / 2);
+      if (dx + dy <= 1) return [x, y];
+    }
+    return null;
   }
   function act(lx, ly) {
     const tile = tileAt(lx, ly);
@@ -840,7 +903,7 @@
     const last = undo.pop();
     if (!last) { msg('Nada a desfazer.'); return; }
     const d = JSON.parse(last);
-    S.g = d.g; S.o = d.o; selected = null; showInfo(null);
+    S.g = d.g; if (d.h) S.h = d.h; S.o = d.o; selected = null; showInfo(null);
     save(); draw(); describe();
   }
   function clearAll() {
@@ -852,7 +915,7 @@
       return;
     }
     clearArm = 0; b.textContent = tr('Recomeçar o bosque');
-    snapshot(); S.g = 'g'.repeat(N * N); S.o = []; selected = null; showInfo(null);
+    snapshot(); S.g = 'g'.repeat(N * N); S.o = []; relief((Math.random() * 1e9) | 0); selected = null; showInfo(null);
     save(); draw(); describe();
   }
 
@@ -1024,5 +1087,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
-  window.DruidGrove = { TREES, arrival, unlocked, seasonOf, lightOf, state: S, tileAt, centre: (x, y) => centre(x, y), act: (lx, ly) => act(lx, ly), setTool: t => setTool(t) };
+  window.DruidGrove = { relief, hAt, TREES, arrival, unlocked, seasonOf, lightOf, state: S, tileAt, centre: (x, y) => centre(x, y), act: (lx, ly) => act(lx, ly), setTool: t => setTool(t) };
 })();
