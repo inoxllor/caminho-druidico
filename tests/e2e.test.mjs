@@ -235,8 +235,8 @@ test('design global: portais, reinos, Hoje e mapa lunar compacto', async () => {
   assert.equal(await page.evaluate(() => document.body.dataset.realm), 'pratica');
   assert.equal(await page.getAttribute('#tab-compass .subnav [data-sub="ritual"]', 'aria-selected'), 'true');
   assert.equal(await page.getAttribute('#tab-compass .subnav-2 [data-sub="compass"]', 'aria-selected'), 'true');
-  // Hoje só para ler: sem formulários
-  assert.equal(await page.$$eval('#tab-today input, #tab-today textarea, #tab-today select', els => els.length), 0);
+  // Hoje para ler: o único campo é o registo rápido do percurso de 2 minutos (js/39)
+  assert.equal(await page.$$eval('#tab-today input:not(#tm2-text), #tab-today textarea, #tab-today select', els => els.length), 0);
   assert.ok(await page.$('#tab-journal #week-intention-input'));
   // Cabeçalho comum nas secções que não são oráculos
   await page.evaluate(() => switchTab('triads'));
@@ -853,6 +853,46 @@ test('frequências dos chakras: 7 chakras, duas afinações, tocar e silenciar',
   await page.evaluate(() => toggleAmbientSound('rain'));
   assert.deepEqual(await page.evaluate(() => ChakraSound.state()), { set: 'cosmica', playing: null, journey: false });
   await page.evaluate(() => stopAmbientSound());
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('fluxo: percurso de 2 minutos, oráculo → Diário, elemento da Liturgia e Lanterna', async () => {
+  const { ctx, page, errors } = await open(base);
+  // Percurso de 2 minutos no topo do Hoje, com registo rápido para o Diário
+  assert.ok(await page.isVisible('#tm2-head'));
+  assert.match(await page.textContent('#tm2-head'), /Percurso de 2 minutos/);
+  await page.fill('#tm2-text', 'Caminhar devagar');
+  await page.click('.tm2-save');
+  assert.match(await page.inputValue('#journal-input'), /INTENÇÃO DO DIA: Caminhar devagar/);
+  assert.match(await page.textContent('#tm2-log'), /Registo de hoje feito/);
+  // Runas → Diário com data, oráculo, pergunta e resultado; abre o Diário
+  await page.evaluate(() => switchTab('runes'));
+  await page.fill('#rune-question', 'Que caminho sigo?');
+  await page.evaluate(() => drawRunes('conselho'));
+  await page.evaluate(() => saveLastReadingToJournal('runes'));
+  await page.waitForTimeout(200);
+  assert.equal(await page.evaluate(() => document.body.dataset.tab), 'journal');
+  const j = await page.inputValue('#journal-input');
+  assert.match(j, /ORÁCULO DE RUNAS · Conselho\nData: .+\nPergunta: «Que caminho sigo\?»\nResultado:\n• Conselho: /);
+  assert.match(j, /Reflexão: \n$/);
+  // Tarot também (antes não guardava nada)
+  await page.evaluate(() => { lastTarotReading = [{ card: NORDIC_TAROT_DECK[0], isReversed: false, pos: 'Urd' }]; lastTarotMeta = { question: '', spread: 'Teste', key: '' }; saveLastReadingToJournal('tarot'); });
+  assert.match(await page.inputValue('#journal-input'), /TAROT NÓRDICO · Teste\n[\s\S]*Pergunta: \(sem pergunta\)[\s\S]*• Urd: /);
+  // Liturgia: elemento regente pela festa e pelo dia
+  await page.evaluate(() => switchTab('ritual'));
+  await page.selectOption('#rit-template-loader', '5');
+  assert.match(await page.inputValue('#rit-elem'), /^Fogo/);
+  assert.match(await page.textContent('#rit-elem-why'), /Litha/);
+  await page.selectOption('#rit-template-loader', '');
+  await page.fill('#rit-date', '2027-03-08'); // segunda-feira, longe das festas
+  await page.dispatchEvent('#rit-date', 'change');
+  assert.match(await page.inputValue('#rit-elem'), /^Água/);
+  // Lanterna: a confirmação usa a caixa da app (não a do browser)
+  await page.evaluate(() => { changeTheme('theme-lantern'); switchTab('journal'); clearJournal(); });
+  assert.ok(await page.evaluate(() => document.getElementById('night-choice').open));
+  await page.click('#night-choice [data-v=""]');
+  assert.ok((await page.inputValue('#journal-input')).length > 0);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

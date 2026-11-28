@@ -11,7 +11,7 @@
     <meta name="apple-mobile-web-app-title" content="Caminho Druídico">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-    <script>(function(){var t='theme-night';try{t=localStorage.getItem('druid_theme')||(matchMedia('(prefers-color-scheme: light)').matches?'theme-parchment':'theme-night')}catch(e){}document.documentElement.className=t;window.__theme=t;try{var z=localStorage.getItem('druid_text_size');if(z==='lg'||z==='xl')document.documentElement.classList.add('ts-'+z)}catch(e){}var h=document.documentElement,L='pt-PT';try{var q=(location.search.match(/[?&]lang=([a-z]{2})/i)||[])[1];if(q)localStorage.setItem('druid_lang',/^en/i.test(q)?'en-GB':'pt-PT');L=localStorage.getItem('druid_lang')||((navigator.languages||[navigator.language||'']).some(function(x){return /^pt/i.test(x)})?'pt-PT':'en-GB')}catch(e){}if(L!=='en-GB')L='pt-PT';h.lang=L;window.__lang=L;if(L==='en-GB'){h.classList.add('i18n-wait');setTimeout(function(){h.classList.remove('i18n-wait')},3000);document.write('<scr'+'ipt src="'+(location.protocol==='file:'?'https://inoxllor.github.io/caminho-druidico/':'')+'i18n/en-GB.js"></scr'+'ipt>')}})()</script>
+    <script>(function(){var t='theme-night';try{t=localStorage.getItem('druid_theme')||(matchMedia('(prefers-color-scheme: light)').matches?'theme-parchment':'theme-night')}catch(e){}document.documentElement.className=t;window.__theme=t;if(t==='theme-lantern'){var mc=document.querySelector('meta[name=theme-color]');if(mc)mc.content='#120404'}try{var z=localStorage.getItem('druid_text_size');if(z==='lg'||z==='xl')document.documentElement.classList.add('ts-'+z)}catch(e){}var h=document.documentElement,L='pt-PT';try{var q=(location.search.match(/[?&]lang=([a-z]{2})/i)||[])[1];if(q)localStorage.setItem('druid_lang',/^en/i.test(q)?'en-GB':'pt-PT');L=localStorage.getItem('druid_lang')||((navigator.languages||[navigator.language||'']).some(function(x){return /^pt/i.test(x)})?'pt-PT':'en-GB')}catch(e){}if(L!=='en-GB')L='pt-PT';h.lang=L;window.__lang=L;if(L==='en-GB'){h.classList.add('i18n-wait');setTimeout(function(){h.classList.remove('i18n-wait')},3000);document.write('<scr'+'ipt src="'+(location.protocol==='file:'?'https://inoxllor.github.io/caminho-druidico/':'')+'i18n/en-GB.js"></scr'+'ipt>')}})()</script>
     <link rel="alternate" hreflang="pt-PT" href="https://inoxllor.github.io/caminho-druidico/?lang=pt">
     <link rel="alternate" hreflang="en-GB" href="https://inoxllor.github.io/caminho-druidico/?lang=en">
     <link rel="preload" href="fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -1666,4 +1666,5 @@ Verso 3..." class="w-full h-72 lg:h-80 theme-inner border rounded-xl p-5 theme-t
 <script src="js/38-bosque-desenho.js"></script>
 <script src="js/38-bosque-som.js"></script>
 <script src="js/38-bosque.js"></script>
+<script src="js/39-fluxo.js"></script>
 </body></html>

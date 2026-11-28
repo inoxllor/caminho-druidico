@@ -2348,3 +2348,90 @@ html.bq-med-on { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .bq-med-bar span { transition: none; } }
 .bq-tb-med { background: var(--btn-primary); border-color: var(--btn-primary); color: var(--btn-primary-text, #fff); }
 .bq-tb-med .ic { color: inherit; }
+
+/* ============================================================
+   Fluxo e usabilidade (js/39-fluxo.js)
+   ============================================================ */
+/* ——— Percurso de 2 minutos no «Hoje» ——— */
+.tm2-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .75rem; padding: .55rem .6rem .55rem .9rem; border: 1px solid color-mix(in srgb, var(--text-accent) 35%, var(--border-color)); border-radius: var(--r-lg); background: color-mix(in srgb, var(--text-accent) 7%, var(--bg-card)); }
+.tm2-eyebrow { display: flex; align-items: center; gap: .6rem; margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-accent); }
+.tm2-time { font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text-muted); }
+.tm2-done-tag { letter-spacing: 0; text-transform: none; color: var(--ok); }
+.tm2-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .35rem; }
+.tm2-steps a { display: inline-flex; align-items: center; gap: .4rem; min-height: 40px; padding: .2rem .7rem .2rem .3rem; border-radius: 999px; background: var(--bg-inner); border: 1px solid var(--border-color); font-size: .82rem; font-weight: 600; color: var(--text-title); text-decoration: none; }
+.tm2-steps a:hover, .tm2-steps a:focus-visible { border-color: var(--border-hover); }
+.tm2-n { display: inline-grid; place-items: center; flex: none; width: 1.6rem; height: 1.6rem; border-radius: 50%; font-size: .8rem; font-weight: 700; line-height: 1; color: var(--on-primary); background: var(--btn-primary); }
+.tm2-steps .is-done .tm2-n, .tm2-n.is-done { background: transparent; color: var(--ok); border: 1px solid currentColor; }
+/* números dos passos 1 e 2 no cartão principal */
+.has-2min .tf-stat, .has-2min .tf-art { position: relative; }
+.has-2min .tf-stat::after, .has-2min .tf-art::after { position: absolute; top: .4rem; right: .45rem; display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; font-size: .7rem; font-weight: 700; line-height: 1; color: var(--on-primary); background: var(--btn-primary); opacity: .9; pointer-events: none; }
+.has-2min .tf-stat:nth-child(1)::after { content: "1"; }
+.has-2min .tf-stat:nth-child(2)::after, .has-2min .tf-art::after { content: "2"; }
+.has-2min #first-steps { display: none; } /* o percurso substitui os «Primeiros passos» */
+.tm2-flash { outline: 2px solid var(--text-accent); outline-offset: 3px; transition: outline-color .6s ease; }
+/* passo 3: registo rápido */
+.tm2-log { border-radius: var(--r-lg); padding: 1rem 1.1rem 1.05rem; }
+.tm2-log-head { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.tm2-title { margin: 0; font-size: 1.02rem; font-weight: 700; color: var(--text-title); flex: 1 1 auto; }
+.tm2-title:focus { outline: none; }
+.tm2-where { display: inline-flex; align-items: center; gap: .35rem; font-size: .78rem; color: var(--text-muted); }
+.tm2-where .ic { width: 15px; height: 15px; }
+.tm2-kinds { display: flex; flex-wrap: wrap; gap: .35rem; margin: .75rem 0 .6rem; }
+.tm2-kinds button { min-height: 40px; padding: 0 .85rem; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-inner); color: var(--text-muted); font-size: .85rem; font-weight: 600; cursor: pointer; }
+.tm2-kinds button.is-on { border-color: var(--text-accent); color: var(--text-title); background: color-mix(in srgb, var(--text-accent) 14%, var(--bg-inner)); }
+.tm2-form { display: flex; gap: .5rem; }
+.tm2-form input { flex: 1; min-width: 0; min-height: 46px; padding: 0 .85rem; border-radius: .65rem; border: 1px solid var(--border-color); background: var(--bg-inner); color: var(--text-title); font-size: 16px; }
+.tm2-form input[aria-invalid="true"] { border-color: var(--danger); }
+.tm2-save { flex: none; min-height: 46px; padding: 0 1.1rem; border-radius: .65rem; background: var(--btn-primary); color: var(--on-primary); font-weight: 700; font-size: .9rem; cursor: pointer; border: 0; }
+.tm2-hint { margin: .5rem 0 0; font-size: .8rem; color: var(--text-muted); line-height: 1.45; }
+.tm2-saved { margin: .55rem 0 .2rem; font-size: .92rem; color: var(--text-title); line-height: 1.5; overflow-wrap: anywhere; }
+.tm2-actions { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+@media (max-width: 479px) {
+  .tm2-head { padding: .5rem .55rem .55rem .7rem; }
+  .tm2-steps { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tm2-steps a { gap: .3rem; min-height: 38px; padding: .2rem .35rem .2rem .25rem; border-radius: .7rem; font-size: .74rem; line-height: 1.15; }
+  .tm2-steps .tm2-n { width: 1.35rem; height: 1.35rem; font-size: .72rem; }
+  .tm2-form { flex-direction: column; }
+}
+
+/* ——— Liturgia: dia do rito e elemento sugerido ——— */
+.rit-date-row { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; }
+.rit-date-row input { min-height: 42px; }
+.rit-date-row .text-xs { flex-basis: 100%; }
+.rit-elem-why { margin: .4rem 0 0; font-size: .78rem; line-height: 1.45; color: var(--text-muted); }
+.rit-elem-why b { color: var(--text-title); }
+
+/* ——— Caixa de escolha com o tema (substitui confirm() e avisa no modo Lanterna) ——— */
+.night-choice { max-width: 24rem; }
+.nc-text { margin: .5rem 0 0; font-size: .9rem; line-height: 1.5; color: var(--text-muted); }
+.nc-actions { display: grid; gap: .5rem; margin-top: 1rem; }
+.nc-actions button { min-height: 46px; padding: .55rem .9rem; border-radius: .7rem; font-weight: 700; font-size: .92rem; text-align: left; cursor: pointer; border: 1px solid var(--border-color); background: var(--bg-inner); color: var(--text-title); }
+.nc-actions button small { display: block; margin-top: .15rem; font-weight: 500; font-size: .78rem; color: var(--text-muted); }
+.nc-actions .nc-primary { background: var(--btn-primary); border-color: var(--btn-primary); color: var(--on-primary); }
+.nc-actions .nc-primary small { color: inherit; opacity: .85; }
+.nc-actions .nc-danger { border-color: var(--danger); color: var(--danger); }
+.nc-actions button:hover { border-color: var(--border-hover); }
+
+/* ——— Modo Lanterna: tudo em vermelho, nada acende ——— */
+.theme-lantern { --btn-primary: #8f1d1d; --on-primary: #fecaca; --glyph-highlight: #f2765a; --sun-color: #f2765a; }
+html.theme-lantern dialog::backdrop { background: rgba(8, 0, 0, .72); }
+html.theme-lantern :is(.modal, .sheet, .settings-dialog, .search-dialog, .guide-modal, .onboard, .app-toast) { box-shadow: 0 18px 48px rgba(0, 0, 0, .6); }
+html.theme-lantern :is(input, select, textarea) { color-scheme: dark; }
+html.theme-lantern ::selection { background: #7f1d1d; color: #fecaca; }
+html.theme-lantern { scrollbar-color: #5b1515 #0a0202; }
+/* runas, sigilos e oráculos: o dourado passa a vermelho */
+html.theme-lantern :is(.oracle-panel, .oracle-tarot, .oracle-runes, .oracle-head, .oracle-sigil, #tab-ancestors) { --oracle-tint: #f87171; }
+html.theme-lantern .oracle-runes .oracle-sigil { color: #f87171; }
+html.theme-lantern :is(.stone-glyph, .oe-stones span, .mix-stone, .rl-stone, .rq-prompt.rq-glyph, .rq-glyphs .rq-opt, .rs-map .rs-dot, .rp-stone.is-chosen::after) { color: #f87171 !important; text-shadow: 0 0 8px rgba(185, 28, 28, .45) !important; }
+html.theme-lantern .rp-stone:is(:hover, :focus-visible) { outline-color: #f87171; }
+html.theme-lantern .oc-msg { border-left-color: #7f1d1d; }
+html.theme-lantern #tab-ancestors { --anc-m: #f87171; --anc-p: #fca5a5; --anc-o: #fecaca; --anc-me: #f2765a; }
+html.theme-lantern :is(.origin-antigo, .origin-medieval, .origin-moderno) { color: #f87171; }
+/* cartas de tarot (verso e frente) e outras imagens em vermelho escuro */
+html.theme-lantern :is(.tarot-card-back, .tarot-card-front, .tarot-static, .tarot-tile, .tr-card, .tc-plate) { filter: grayscale(1) sepia(1) saturate(5) hue-rotate(-35deg) brightness(.8); }
+/* botões de apoio (amarelo) */
+html.theme-lantern .btn-coffee { background: #7f1d1d; color: #fecaca; }
+html.theme-lantern .btn-coffee:hover { background: #991b1b; }
+html.theme-lantern .st-coffee .sc-cup { background: #3b1010; }
+/* QR do ritual: mantém o contraste para ler, mas sem branco puro */
+html.theme-lantern .qr-box { background: #d4a0a0; }
