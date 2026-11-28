@@ -970,7 +970,7 @@ const HERB_PLATE = {
   'erva-cidreira': 'herb-erva-cidreira', 'teixo': 'tree-Ioho'
 };
 // O HTML único aberto a partir de um ficheiro vai buscar as gravuras ao site publicado.
-const PLATE_BASE = location.protocol === 'file:' ? 'https://inoxllor.github.io/caminho-druidico/' : '';
+const PLATE_BASE = location.protocol === 'file:' ? 'https://druid.eu.org/' : '';
 const plateSrc = key => `${PLATE_BASE}img/plantas/${key}.webp`;
 const commonsUrl = file => 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(file.replace(/ /g, '_'));
 

@@ -5,7 +5,7 @@ Aplicação web progressiva (PWA) *offline-first* com ferramentas para a explora
 
 ## Usar
 
-- **No site:** abra a página publicada no GitHub Pages. Em *Mais › Sobre* aparece o botão **Instalar app**; depois da primeira visita funciona sem rede.
+- **No site:** abra <https://druid.eu.org/> (também responde em inoxllor.github.io/caminho-druidico, que reencaminha). Em *Mais › Sobre* aparece o botão **Instalar app**; depois da primeira visita funciona sem rede.
 - **Em inglês (en-GB):** escolha o idioma em *Ambiente & ajustes* ou abra o site com `?lang=en` (e `?lang=pt` para voltar). Num browser em inglês (ou noutra língua que não o português), a app abre logo em inglês.
 - **Num só ficheiro:** o ramo `HTML-UNICO` guarda a versão num só ficheiro (o site publicado já não oferece o download).
 

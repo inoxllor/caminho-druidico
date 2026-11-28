@@ -386,7 +386,7 @@ async function buildTreeImage(name) {
 
   // Rodapé
   ctx.font = `600 22px ${SANS}`; ctx.fillStyle = INK2;
-  ctx.fillText('Caminho Druídico · inoxllor.github.io/caminho-druidico', W / 2, H - 82);
+  ctx.fillText('Caminho Druídico · druid.eu.org', W / 2, H - 82);
   return cv;
 }
 

@@ -672,7 +672,7 @@ window.I18N_EN = {
 "Caminhe devagar sobre as pedras. Sinta atrás de si a fila dos que vieram antes: pais, avós, bisavós.":"Walk slowly over the stones. Feel behind you the line of those who came before: parents, grandparents, great-grandparents.",
 "Caminho Druídico":"Druidic Path",
 "CAMINHO DRUÍDICO":"DRUIDIC PATH",
-"Caminho Druídico · inoxllor.github.io/caminho-druidico":"Druidic Path · inoxllor.github.io/caminho-druidico",
+"Caminho Druídico · druid.eu.org":"Druidic Path · druid.eu.org",
 "Caminho Druídico • Prática diária do caminho druídico":"Druidic Path • Daily practice on the druid path",
 "Caminho Druídico é um projeto pessoal e gratuito. Os seus escritos ficam guardados apenas neste dispositivo.":"Druidic Path is a personal, free project. Your writing is kept only on this device.",
 "CAMINHO DRUÍDICO PRO ULTIMATE • GUIÃO RITUAL":"DRUIDIC PATH PRO ULTIMATE • RITUAL SCRIPT",
