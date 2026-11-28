@@ -2346,3 +2346,5 @@ html.bq-med-on { overflow: hidden; }
 .theme-lantern .bq-med-title, .theme-lantern .bq-med-step { color: #ff6a5a; }
 .theme-lantern .bq-med-btn.is-main, .theme-lantern .bq-med-bar span { background: #b3261e; border-color: #b3261e; color: #fff; }
 @media (prefers-reduced-motion: reduce) { .bq-med-bar span { transition: none; } }
+.bq-tb-med { background: var(--btn-primary); border-color: var(--btn-primary); color: var(--btn-primary-text, #fff); }
+.bq-tb-med .ic { color: inherit; }
