@@ -126,8 +126,17 @@
         }
         if ($('daily-elem-desc')) $('daily-elem-desc').textContent = dayElem.quality;
 
-        let weatherSummary = 'Sem dados de clima';
-        let weatherAssoc = 'Toque em «Atualizar GPS & Clima», acima, para ver o tempo da sua localização.';
+        // Sem dados: dizer porquê e o que fazer (não parecer avaria)
+        const hasLoc = !!localStorage.getItem('druid_lat');
+        const why = (weatherData && weatherData.state) || (hasLoc ? 'loading' : 'noloc');
+        const EMPTY = {
+            noloc: ['Sem localização', 'Toque em «Atualizar GPS & Clima» para ver o tempo onde está. O browser vai pedir autorização; o elemento do dia não precisa dela.'],
+            loading: ['A obter o tempo…', 'Se demorar, verifique a ligação à rede.'],
+            denied: ['Localização recusada', 'Para ver o tempo, permita a localização deste site nas definições do browser e toque de novo em «Atualizar GPS & Clima».'],
+            offline: ['Sem rede: tempo indisponível', 'Volte a tentar quando tiver ligação. A Lua, o Sol e o elemento do dia funcionam sem rede.'],
+            error: ['O serviço do tempo não respondeu', 'Tente de novo daqui a pouco em «Atualizar GPS & Clima».']
+        };
+        let [weatherSummary, weatherAssoc] = EMPTY[why] || EMPTY.noloc;
         let tempStr = '—°C';
         let wElemKey = dayElem.key;
 
@@ -140,13 +149,17 @@
             tempStr = `${temp}°C`;
             weatherSummary = `${condLabel} · Vento ${wind} km/h`;
             weatherAssoc = `Ressonância atmosférica de ${elemNames[wKey]}: ${assocText}`;
+            if (weatherData.cachedAt) {
+                const t = new Date(weatherData.cachedAt);
+                weatherSummary += ` · sem rede, dados das ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+            }
         }
 
         if ($('weather-temp')) $('weather-temp').textContent = tempStr;
         if ($('weather-cond')) $('weather-cond').textContent = weatherSummary;
         if ($('weather-elem-assoc')) $('weather-elem-assoc').textContent = weatherAssoc;
 
-        const locName = localStorage.getItem('druid_loc_label') || 'Alenquer, PT (Padrão)';
+        const locName = localStorage.getItem('druid_loc_label') || 'Sem localização';
         if ($('weather-loc-badge')) $('weather-loc-badge').textContent = locName;
 
         // Atualizar card no painel "Hoje"
@@ -169,7 +182,10 @@
     async function fetchLocalWeather(lat, lon) {
         try {
             const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,wind_speed_10m&timezone=auto`;
-            const res = await fetch(url);
+            const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+            const timer = ctl && setTimeout(() => ctl.abort(), 8000);
+            const res = await fetch(url, ctl ? { signal: ctl.signal } : undefined);
+            if (timer) clearTimeout(timer);
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const data = await res.json();
             localStorage.setItem('druid_weather_cache', JSON.stringify({ ts: Date.now(), data }));
@@ -178,10 +194,10 @@
             // Fallback offline com cache se existir
             try {
                 const cached = JSON.parse(localStorage.getItem('druid_weather_cache') || 'null');
-                if (cached && cached.data) renderElementAndWeather(cached.data);
-                else renderElementAndWeather(null);
+                if (cached && cached.data) renderElementAndWeather({ ...cached.data, cachedAt: cached.ts });
+                else renderElementAndWeather({ state: navigator.onLine === false ? 'offline' : 'error' });
             } catch {
-                renderElementAndWeather(null);
+                renderElementAndWeather({ state: 'error' });
             }
         }
     }
@@ -198,6 +214,7 @@
             }
 
             showToast('A atualizar GPS e clima local...');
+            renderElementAndWeather({ state: 'loading' });
             const geoOpts = {
                 enableHighAccuracy: true,
                 timeout: 15000,
@@ -241,11 +258,21 @@
                 showToast(`GPS e Clima atualizados com sucesso (${locLabel})!`);
             }, err => {
                 console.warn('Erro GPS ao atualizar:', err);
-                showToast('Falha no sinal GPS. A usar cache/coordenadas anteriores.');
-                fetchLocalWeather(defaultLat, defaultLon);
+                if (err && err.code === 1) {
+                    showToast('Localização recusada. Pode permiti-la nas definições do browser.');
+                    if (localStorage.getItem('druid_lat')) fetchLocalWeather(defaultLat, defaultLon);
+                    else renderElementAndWeather({ state: 'denied' });
+                    return;
+                }
+                showToast('Sem sinal de GPS. A usar a última localização conhecida.');
+                if (localStorage.getItem('druid_lat')) fetchLocalWeather(defaultLat, defaultLon);
+                else renderElementAndWeather({ state: 'noloc' });
             }, geoOpts);
-        } else {
+        } else if (localStorage.getItem('druid_lat')) {
+            // Só pede o tempo sozinho depois de a pessoa ter escolhido uma localização
             fetchLocalWeather(defaultLat, defaultLon);
+        } else {
+            renderElementAndWeather({ state: 'noloc' });
         }
     };
 
@@ -257,7 +284,6 @@
 
     window.addEventListener('DOMContentLoaded', () => {
         updateAstronomyCharts();
-        renderElementAndWeather(null);
         refreshWeatherAndElement(false);
     });
 })();

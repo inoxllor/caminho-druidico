@@ -1,9 +1,9 @@
 const OGHAM_DATA = [
     { symbol: "ᚁ", name: "Beith", tree: "Vidoeiro (Birch)", aicme: "Aicme Beithe", month: "24 Dez – 20 Jan", herb: "Casca de Vidoeiro & Dente-de-Leão", meaning: "Novos começos, purificação, renovação espiritual e limpeza de energias estagnadas." },
-    { symbol: "ᚂ", name: "Luis", tree: "Sorveira (Rowan)", aicme: "Aicme Beithe", month: "21 Jan – 17 Feb", herb: "Bagas de Sorveira & Verbena", meaning: "Proteção contra ilusões, despertar da visão interior e discernimento." },
-    { symbol: "ᚃ", name: "Fearn", tree: "Amieiro (Alder)", aicme: "Aicme Beithe", month: "18 Fev – 17 Mar", herb: "Folhas de Amieiro & Ulmeira", meaning: "Coragem para atravessar pontes entre mundos, resiliência e proteção espiritual." },
-    { symbol: "ᚄ", name: "Saille", tree: "Salgueiro (Willow)", aicme: "Aicme Beithe", month: "18 Mar – 14 Abr", herb: "Casca de Salgueiro & Artemísia", meaning: "Intuição lunar, fluidez emocional, sonhos proféticos e ciclos femininos." },
-    { symbol: "ᚅ", name: "Nion", tree: "Freixo (Ash)", aicme: "Aicme Beithe", month: "15 Abr – 12 Mai", herb: "Sementes de Freixo & Agrimónia", meaning: "Conexão entre o microcosmo e o macrocosmo (Yggdrasil / Árvore do Mundo), poder da palavra." },
+    { symbol: "ᚂ", name: "Luis", tree: "Sorveira (Rowan)", aicme: "Aicme Beithe", month: "21 Jan – 17 Fev", herb: "Bagas de Sorveira & Verbena", meaning: "Proteção contra ilusões, despertar da visão interior e discernimento." },
+    { symbol: "ᚃ", name: "Fearn", tree: "Amieiro (Alder)", aicme: "Aicme Beithe", month: "18 Mar – 14 Abr", herb: "Folhas de Amieiro & Ulmeira", meaning: "Coragem para atravessar pontes entre mundos, resiliência e proteção espiritual." },
+    { symbol: "ᚄ", name: "Saille", tree: "Salgueiro (Willow)", aicme: "Aicme Beithe", month: "15 Abr – 12 Mai", herb: "Casca de Salgueiro & Artemísia", meaning: "Intuição lunar, fluidez emocional, sonhos proféticos e ciclos femininos." },
+    { symbol: "ᚅ", name: "Nion", tree: "Freixo (Ash)", aicme: "Aicme Beithe", month: "18 Fev – 17 Mar", herb: "Sementes de Freixo & Agrimónia", meaning: "Conexão entre o microcosmo e o macrocosmo (Yggdrasil / Árvore do Mundo), poder da palavra." },
     { symbol: "ᚆ", name: "Huath", tree: "Espinheiro (Hawthorn)", aicme: "Aicme hÚatha", month: "13 Mai – 09 Jun", herb: "Flores de Espinheiro & Rosa Silvestre", meaning: "Cura do coração, paciência sagrada, proteção dos limiares e magia das fadas." },
     { symbol: "ᚇ", name: "Duir", tree: "Carvalho (Oak)", aicme: "Aicme hÚatha", month: "10 Jun – 07 Jul", herb: "Bolota, Musgo de Carvalho & Viscum", meaning: "Força soberana, resistência, porta de entrada para os mistérios e nobreza de espírito." },
     { symbol: "ᚈ", name: "Tinne", tree: "Azevinho (Holly)", aicme: "Aicme hÚatha", month: "08 Jul – 04 Ago", herb: "Folhas de Azevinho & Cardo Santo", meaning: "Justiça, equilíbrio das forças opostas, defesa honrada e liderança." },
@@ -12,8 +12,8 @@ const OGHAM_DATA = [
     { symbol: "ᚋ", name: "Muin", tree: "Videira (Vine)", aicme: "Aicme Muine", month: "02 Set – 29 Set", herb: "Folha de Videira & Amora Silvestre", meaning: "Colheita interior, verdade revelada sem filtros, êxtase espiritual e profecia." },
     { symbol: "ᚌ", name: "Gort", tree: "Hera (Ivy)", aicme: "Aicme Muine", month: "30 Set – 27 Out", herb: "Hera Terrestre & Alecrim", meaning: "Persistência na espiral da vida, superação de obstáculos e determinação." },
     { symbol: "ᚍ", name: "Ngetal", tree: "Junco (Reed)", aicme: "Aicme Muine", month: "28 Out – 24 Nov", herb: "Raiz de Junco & Valeriana", meaning: "Ação direta, harmonia musical, alinhamento de propósito e cura profunda." },
-    { symbol: "ᚎ", name: "Straif", tree: "Abrunheiro (Blackthorn)", aicme: "Aicme Muine", month: "25 Nov – 23 Dez", herb: "Abrunhos & Absinto", meaning: "Confronto necessário com a sombra, disciplina rigorosa e transformação inevitável." },
-    { symbol: "ᚏ", name: "Ruis", tree: "Sabugueiro (Elder)", aicme: "Aicme Muine", month: "Fim de Ciclo / Solstício", herb: "Flor e Baga de Sabugueiro", meaning: "Fim de um ciclo e renascimento, regeneração profunda e sabedoria da Anciã." },
+    { symbol: "ᚎ", name: "Straif", tree: "Abrunheiro (Blackthorn)", aicme: "Aicme Muine", month: "Sem mês no calendário de Graves", herb: "Abrunhos & Absinto", meaning: "Confronto necessário com a sombra, disciplina rigorosa e transformação inevitável." },
+    { symbol: "ᚏ", name: "Ruis", tree: "Sabugueiro (Elder)", aicme: "Aicme Muine", month: "25 Nov – 23 Dez", herb: "Flor e Baga de Sabugueiro", meaning: "Fim de um ciclo e renascimento, regeneração profunda e sabedoria da Anciã." },
     { symbol: "ᚐ", name: "Ailm", tree: "Abeto / Pinheiro (Fir)", aicme: "Aicme Ailme", month: "Solstício de Inverno", herb: "Agulhas de Pinheiro & Resina", meaning: "Visão elevada, clareza de horizonte, cura respiratória e perspetiva superior." },
     { symbol: "ᚑ", name: "Onn", tree: "Tojo (Gorse)", aicme: "Aicme Ailme", month: "Equinócio de Primavera", herb: "Flores Douradas de Tojo & Calêndula", meaning: "Esperança luminosa, abundância solar, energia vital e otimismo." },
     { symbol: "ᚒ", name: "Ur", tree: "Urze (Heather)", aicme: "Aicme Ailme", month: "Solstício de Verão", herb: "Flores de Urze & Lavanda", meaning: "Paixão pela vida, generosidade, cura emocional e abertura do coração." },
@@ -576,7 +576,19 @@ function initGeoAndCompass() {
         return arr[Math.round(deg / 45) % 8];
     };
 
+    // Sem eventos do sensor em 3 s: dizer que o aparelho não tem bússola (não parecer avaria)
+    let gotHeading = false;
+    const labelWait = document.getElementById('heading-cardinal');
+    if (labelWait) labelWait.textContent = 'À espera do sensor…';
+    setTimeout(() => {
+        if (gotHeading) return;
+        if (labelWait) labelWait.textContent = 'Sem bússola';
+        if (gpsInfoEl) gpsInfoEl.textContent = 'Este aparelho não tem bússola (é normal num computador). Use os quatro quadrantes abaixo: o Norte é a Terra, o Este o Ar, o Sul o Fogo e o Oeste a Água.';
+    }, 3000);
+
     const handleOrientation = (e) => {
+        if (e.alpha == null && e.webkitCompassHeading == null) return;
+        gotHeading = true;
         const heading = e.webkitCompassHeading || (360 - (e.alpha || 0));
         const deg = Math.round(heading % 360);
         
@@ -592,13 +604,16 @@ function initGeoAndCompass() {
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
         DeviceOrientationEvent.requestPermission().then(res => {
             if (res === 'granted') window.addEventListener('deviceorientation', handleOrientation);
+            else { gotHeading = true; if (labelWait) labelWait.textContent = 'Sensores recusados'; if (gpsInfoEl) gpsInfoEl.textContent = 'Recusou o acesso aos sensores. Para usar a bússola, feche e volte a abrir o site e permita o acesso ao movimento.'; }
         }).catch(() => {
+            gotHeading = true;
+            if (labelWait) labelWait.textContent = 'Sensores recusados';
             showToast('Permissão de sensores recusada.');
         });
     } else {
         window.addEventListener('deviceorientationabsolute', handleOrientation);
         window.addEventListener('deviceorientation', handleOrientation);
-        showToast(isFileProtocol ? 'Modo de simulação local ativo na bússola.' : 'Bússola ativa!');
+        showToast(isFileProtocol ? 'Modo de simulação local ativo na bússola.' : 'A ligar a bússola…');
     }
 }
 

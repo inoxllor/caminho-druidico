@@ -127,6 +127,7 @@ function watchFound(cfg) {
 /* ——— Continuar onde parei ——— */
 const SKIP = new Set(['today']);
 function tabLabel(id) {
+  if (window.DruidNav && DruidNav.label(id)) return DruidNav.label(id);
   const b = $('desk-nav-' + id);
   return b ? b.textContent.trim() : '';
 }

@@ -21,8 +21,8 @@ const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'O
 
 /* ——— As 13 luas arbóreas (as mesmas datas de getCelticTree) ——— */
 const MONTHS = [
-  ['Beith', 12, 24], ['Luis', 1, 21], ['Fearn', 2, 18], ['Saille', 3, 18], ['Nion', 4, 15], ['Huath', 5, 13], ['Duir', 6, 10],
-  ['Tinne', 7, 8], ['Coll', 8, 5], ['Muin', 9, 2], ['Gort', 9, 30], ['Ngetal', 10, 28], ['Straif', 11, 25]
+  ['Beith', 12, 24], ['Luis', 1, 21], ['Nion', 2, 18], ['Fearn', 3, 18], ['Saille', 4, 15], ['Huath', 5, 13], ['Duir', 6, 10],
+  ['Tinne', 7, 8], ['Coll', 8, 5], ['Muin', 9, 2], ['Gort', 9, 30], ['Ngetal', 10, 28], ['Ruis', 11, 25]
 ];
 /** Início (24 Dez) do ciclo arbóreo que contém a data d. */
 function cycleStart(d = new Date()) {
@@ -80,14 +80,14 @@ function renderTodayFeature() {
         ${plateHTML(o, 'tf-plate')}
       </button>
       <div class="tf-main">
-        <p class="eyebrow">Mês arbóreo · ${escH(monthRange(m))}</p>
+        <p class="eyebrow">Mês arbóreo · ${escH(monthRange(m))} <span class="src-tag src-trad" title="Tradição: correspondência simbólica, antiga ou moderna. Não é uma medição."><span aria-hidden="true">✦</span> Tradição</span></p>
         <h3 class="tf-title font-cinzel"><span class="tf-glyph" aria-hidden="true">${escH(o.symbol)}</span>${escH(o.name)} <span class="tf-tree">· ${escH(treeName(o))}</span></h3>
         <p class="tf-meaning">${escH(o.meaning)}</p>
         <p class="tf-left">${daysLeft <= 1 ? 'Último dia desta lua arbórea.' : `Faltam ${daysLeft} dias para a lua de ${escH(cycleMonths(now)[(cycleMonths(now).findIndex(x => x.name === m.name) + 1) % 13].name)}.`}</p>
         <div class="tf-stats">
           <button type="button" class="tf-stat" onclick="switchTab('astro')">
             <span class="tf-moon" aria-hidden="true">${moonArt}</span>
-            <span class="tf-st"><span class="t-lb">Lua</span><span class="t-v">${escH(L ? L.name : '—')}</span><span class="t-sub">${L ? `${L.illumPct}% iluminada${nextFull ? ` · Cheia a ${escH(nextFull)}` : ''}` : ''}</span></span>
+            <span class="tf-st"><span class="t-lb">Lua <span class="src-tag src-mini src-calc" title="Calculado ou medido: astronomia (algoritmos de Jean Meeus) e meteorologia (Open-Meteo)."><span aria-hidden="true">⊙</span> Calculado</span></span><span class="t-v">${escH(L ? L.name : '—')}</span><span class="t-sub">${L ? `${L.illumPct}% iluminada${nextFull ? ` · Cheia a ${escH(nextFull)}` : ''}` : ''}</span></span>
           </button>
           <button type="button" class="tf-stat" onclick="switchTab('wheel')">
             <span class="tf-ic" aria-hidden="true">${ico('wheel')}</span>

@@ -68,6 +68,7 @@ const PATTERNS = [
   [/^A mostrar (\d+) de (\d+) (\S+)$/, m => `Showing ${m[1]} of ${m[2]} ${T(m[3])}`],
   [/^Este mês: (\d+) tiragens registadas · (\d+) sonhos no caderno · sequência atual (\d+) dia\(s\)\.$/,
     m => `This month: ${pl(m[1], 'spread', 'spreads')} recorded · ${pl(m[2], 'dream', 'dreams')} in the notebook · current streak ${pl(m[3], 'day', 'days')}.`],
+  [/^sem rede, dados das (\d{1,2}:\d\d)$/, m => `offline, data from ${m[1]}`],
   [/^(.+?) às (\d{1,2}:\d\d)(.*)$/, m => { const pre = tx(m[1] + ' às'); return `${pre || T(m[1]) + ' at'} ${m[2]}${m[3]}`; }],
   [/^Erva de (\S+)$/, m => `Herb of ${m[1]}`],
   [/^(\d+) resultados?$/, m => pl(m[1], 'result', 'results')],

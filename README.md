@@ -1,5 +1,6 @@
-# Caminho Druídico Pro Ultimate
-(Edição baseada na OBOD)
+# Caminho Druídico
+
+Projeto independente, sem ligação à OBOD (Order of Bards, Ovates and Druids) nem a qualquer outra ordem.
 
 Aplicação web progressiva (PWA) *offline-first* com ferramentas para a exploração do caminho druídico: oráculos de Ogham, Runas e Tarot nórdico, ciclo lunar com fases astronómicas reais, Roda do Ano, altar, rituais, diário bárdico, meditações guiadas e estudo do Ogham.
 

@@ -78,34 +78,7 @@
             </div>
         </div>
         <nav class="flex-1 overflow-y-auto px-3 py-3" aria-label="Secções">
-            <button type="button" onclick="switchTab('today')" id="desk-nav-today" class="nav-item active" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-today"></use></svg>Hoje</button>
-            <button type="button" onclick="switchTab('portal-oraculos')" id="desk-nav-portal-oraculos" class="nav-group nav-portal" data-realm="oraculos">Oráculos<svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
-            <button type="button" onclick="switchTab('runes')" id="desk-nav-runes" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-runes"></use></svg>Runas</button>
-            <button type="button" onclick="switchTab('tarot')" id="desk-nav-tarot" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-tarot"></use></svg>Tarot nórdico</button>
-            <button type="button" onclick="switchTab('oracle')" id="desk-nav-oracle" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-ogham"></use></svg>Ogham</button>
-            <button type="button" onclick="switchTab('portal-ciclos')" id="desk-nav-portal-ciclos" class="nav-group nav-portal" data-realm="ciclos">Ciclos<svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
-            <button type="button" onclick="switchTab('astro')" id="desk-nav-astro" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-astro"></use></svg>Astronomia</button>
-            <button type="button" onclick="switchTab('wheel')" id="desk-nav-wheel" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-wheel"></use></svg>Roda do Ano</button>
-            <button type="button" onclick="switchTab('treewheel')" id="desk-nav-treewheel" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-treewheel"></use></svg>Roda das árvores</button>
-            <button type="button" onclick="switchTab('compass')" id="desk-nav-compass" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-compass"></use></svg>Bússola</button>
-            <button type="button" onclick="switchTab('portal-pratica')" id="desk-nav-portal-pratica" class="nav-group nav-portal" data-realm="pratica">Prática<svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
-            <button type="button" onclick="switchTab('altar')" id="desk-nav-altar" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-altar"></use></svg>Altar</button>
-            <button type="button" onclick="switchTab('ritual')" id="desk-nav-ritual" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-ritual"></use></svg>Liturgia & rituais</button>
-            <button type="button" onclick="switchTab('journal')" id="desk-nav-journal" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-journal"></use></svg>Diário</button>
-            <button type="button" onclick="switchTab('grounding')" id="desk-nav-grounding" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-sound"></use></svg>Meditação & som</button>
-            <button type="button" onclick="switchTab('ancestors')" id="desk-nav-ancestors" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-ancestors"></use></svg>Constelações & antepassados</button>
-            <button type="button" onclick="switchTab('portal-saber')" id="desk-nav-portal-saber" class="nav-group nav-portal" data-realm="saber">Saber<svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
-            <button type="button" onclick="switchTab('herbal')" id="desk-nav-herbal" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-herbal"></use></svg>Árvores & ervas</button>
-            <button type="button" onclick="switchTab('runelore')" id="desk-nav-runelore" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-runes"></use></svg>Runas: guia & treino</button>
-            <button type="button" onclick="switchTab('triads')" id="desk-nav-triads" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-triads"></use></svg>Tríades</button>
-            <button type="button" onclick="switchTab('library')" id="desk-nav-library" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-library"></use></svg>Biblioteca</button>
-            <button type="button" onclick="switchTab('obod')" id="desk-nav-obod" class="nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-obod"></use></svg>Graus OBOD</button>
-            <button type="button" onclick="openGlossary()" id="desk-nav-glossary" class="nav-item theme-muted" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-library"></use></svg>Glossário</button>
-            <div class="nav-minor" aria-label="Comunidade">
-                <button type="button" onclick="switchTab('orgs')" id="desk-nav-orgs" class="nav-minor-item">Organizações</button>
-                <button type="button" onclick="switchTab('grove')" id="desk-nav-grove" class="nav-minor-item">Grove local</button>
-                <button type="button" onclick="switchTab('about')" id="desk-nav-about" class="nav-minor-item">Sobre & apoio</button>
-            </div>
+            <!-- Preenchido por js/18-navegacao.js (a única definição da navegação) -->
         </nav>
         <div class="p-3 border-t border-[var(--border-color)] zen-hide">
             <button type="button" onclick="openSettings()" class="nav-item theme-muted w-full" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-sliders"></use></svg>Ambiente & ajustes</button>
@@ -127,14 +100,8 @@
         </div>
     </header>
 
-    <!-- BARRA INFERIOR MOBILE: 4 destinos + Mais -->
-    <nav class="bottom-nav" aria-label="Navegação principal">
-        <button type="button" onclick="switchTab('today')" id="bot-nav-today" class="bot-nav-item active" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-today"></use></svg><span>Hoje</span></button>
-        <button type="button" onclick="openNavGroup('oracles')" id="bot-nav-oracles" class="bot-nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-oracles"></use></svg><span>Oráculos</span></button>
-        <button type="button" onclick="openNavGroup('cycles')" id="bot-nav-cycles" class="bot-nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-astro"></use></svg><span>Ciclos</span></button>
-        <button type="button" onclick="switchTab('journal')" id="bot-nav-journal" class="bot-nav-item theme-muted"><svg class="ic" aria-hidden="true"><use href="#i-journal"></use></svg><span>Diário</span></button>
-        <button type="button" onclick="openMore()" id="bot-nav-more" class="bot-nav-item theme-muted" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg><span>Mais</span></button>
-    </nav>
+    <!-- BARRA INFERIOR MOBILE: os mesmos 5 destinos, preenchida por js/18-navegacao.js -->
+    <nav class="bottom-nav" aria-label="Navegação principal"></nav>
 
     <!-- PESQUISA GLOBAL -->
     <dialog id="settings-dialog" class="modal settings-dialog" aria-labelledby="settings-title">
@@ -154,6 +121,11 @@
         <select id="theme-selector-desktop" onchange="changeTheme(this.value)" class="w-full bg-[var(--bg-inner)] border border-[var(--border-color)] text-sm rounded-lg px-3 py-2 cursor-pointer"><option value="theme-night">Noite Mística</option><option value="theme-forest">Floresta Profunda</option><option value="theme-stone">Pedra Ancestral</option><option value="theme-autumn">Outono Dourado</option><option value="theme-mist">Neblina Mística</option><option value="theme-gold">Solstício Dourado</option><option value="theme-lantern">Lanterna Ritual (noturno)</option><option value="theme-parchment">Luz de Musgo (claro)</option></select>
         <p class="st-group">Apoiar</p>
         <a href="https://www.buymeacoffee.com/inoxllor" target="_blank" rel="noopener noreferrer" class="st-coffee"><span class="sc-cup" aria-hidden="true">☕</span><span><b>Oferecer um café</b><span>O projeto é gratuito e sem publicidade. Um café ajuda a mantê-lo vivo.</span></span><span class="sc-go" aria-hidden="true">↗</span></a>
+        <p class="st-group">Mais</p>
+        <div class="st-more">
+            <button type="button" onclick="closeSettings();switchTab('about')" class="btn-sec theme-title">Sobre &amp; apoio</button>
+            <button type="button" onclick="closeSettings();switchTab('grove')" class="btn-sec theme-title">Comunidade</button>
+        </div>
         <p class="text-xs theme-muted mt-4">Tudo fica guardado só neste aparelho. <button type="button" class="underline cursor-pointer" onclick="closeSettings();switchTab('about');setTimeout(()=>document.getElementById('privacy')?.scrollIntoView(),300)">Privacidade</button></p>
     </dialog>
     <dialog id="search-dialog" class="search-dialog" aria-labelledby="search-title">
@@ -168,27 +140,6 @@
     </dialog>
 
     <!-- FOLHA "MAIS" (mobile) -->
-    <dialog id="more-sheet" class="sheet" aria-labelledby="more-title">
-        <div class="flex items-center justify-between">
-            <h2 id="more-title" class="font-cinzel text-lg font-bold theme-title">Mais</h2>
-            <button type="button" class="icon-btn" onclick="closeMore()" aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
-        </div>
-        <button type="button" class="sheet-search" onclick="closeMore();openSearch()"><svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg><span>Pesquisar letras, runas, ervas, festas…</span></button>
-        <div class="realm-grid" role="group" aria-label="Os quatro portais">
-            <button type="button" class="realm-tile" data-realm="oraculos" onclick="switchTab('portal-oraculos')"><span class="rt-ic" aria-hidden="true"><svg class="ic"><use href="#i-oracles"></use></svg></span><span class="rt-name font-cinzel">Oráculos</span><span class="rt-sub">Ogham · Runas · Tarot</span></button>
-            <button type="button" class="realm-tile" data-realm="ciclos" onclick="switchTab('portal-ciclos')"><span class="rt-ic" aria-hidden="true"><svg class="ic"><use href="#i-astro"></use></svg></span><span class="rt-name font-cinzel">Ciclos</span><span class="rt-sub">Lua · Roda do Ano · Árvores</span></button>
-            <button type="button" class="realm-tile" data-realm="pratica" onclick="switchTab('portal-pratica')"><span class="rt-ic" aria-hidden="true"><svg class="ic"><use href="#i-altar"></use></svg></span><span class="rt-name font-cinzel">Prática</span><span class="rt-sub">Altar · Rituais · Meditação</span></button>
-            <button type="button" class="realm-tile" data-realm="saber" onclick="switchTab('portal-saber')"><span class="rt-ic" aria-hidden="true"><svg class="ic"><use href="#i-library"></use></svg></span><span class="rt-name font-cinzel">Saber</span><span class="rt-sub">Ervas · Runas · Tríades</span></button>
-        </div>
-        <div class="nav-group">Comunidade</div>
-        <div class="sheet-grid">
-            <button type="button" onclick="switchTab('orgs')" data-tab="orgs" class="sheet-item"><svg class="ic" aria-hidden="true"><use href="#i-orgs"></use></svg>Organizações</button>
-            <button type="button" onclick="switchTab('grove')" data-tab="grove" class="sheet-item"><svg class="ic" aria-hidden="true"><use href="#i-grove"></use></svg>Grove local</button>
-            <button type="button" onclick="switchTab('about')" data-tab="about" class="sheet-item"><svg class="ic" aria-hidden="true"><use href="#i-about"></use></svg>Sobre & apoio</button>
-        </div>
-        <button type="button" onclick="closeMore();openSettings()" class="sheet-search"><svg class="ic" aria-hidden="true"><use href="#i-sliders"></use></svg><span>Ambiente & ajustes: tema, texto, Lanterna, Zen</span></button>
-        <button type="button" onclick="closeMore();openGlossary()" class="sheet-search"><svg class="ic" aria-hidden="true"><use href="#i-library"></use></svg><span>Glossário: Awen, aett, aicme, Futhark…</span></button>
-    </dialog>
 
     <!-- CONTEÚDO PRINCIPAL -->
     <div class="flex-1 lg:pl-72 flex flex-col min-h-screen">
@@ -375,6 +326,7 @@
 
             <!-- ASTRONOMIA, SOLSTÍCIOS & HORAS MÁGICAS OBOD -->
             <section id="tab-astro" class="tab-content space-y-6 tab-in hidden">
+                <p class="src-legend text-sm theme-muted"><span class="src-tag src-calc" title="Calculado ou medido: astronomia (algoritmos de Jean Meeus) e meteorologia (Open-Meteo)."><span aria-hidden="true">⊙</span> Calculado</span> vem de cálculo astronómico ou de medição. <span class="src-tag src-trad" title="Tradição: correspondência simbólica, antiga ou moderna. Não é uma medição."><span aria-hidden="true">✦</span> Tradição</span> é correspondência simbólica: um sentido dado pela tradição, não um dado.</p>
                 <!-- ELEMENTO DO DIA & METEOROLOGIA LOCAL -->
                 <div class="theme-card border rounded-2xl p-5 lg:p-8 space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -392,28 +344,28 @@
                                 <svg class="ic ic-xl theme-glyph" aria-hidden="true"><use id="daily-elem-use" href="#i-earth"></use></svg>
                             </div>
                             <div class="space-y-1.5 min-w-0 flex-1">
-                                <span id="daily-elem-badge" class="text-[11px] uppercase tracking-widest font-bold px-2 py-0.5 rounded border badge-hl inline-block">Elemento do Dia</span>
+                                <span id="daily-elem-badge" class="text-[11px] uppercase tracking-widest font-bold px-2 py-0.5 rounded border badge-hl inline-block">Elemento do Dia</span> <span class="src-tag src-trad" title="Tradição: correspondência simbólica, antiga ou moderna. Não é uma medição."><span aria-hidden="true">✦</span> Tradição</span>
                                 <h3 id="daily-elem-title" class="font-cinzel text-base sm:text-lg font-bold theme-info-hl leading-snug">—</h3>
-                                <p id="daily-elem-desc" class="text-xs sm:text-sm theme-muted leading-relaxed">A calcular regência elemental do dia...</p>
+                                <p id="daily-elem-desc" class="text-xs sm:text-sm theme-muted leading-relaxed">O elemento do dia segue o planeta que a tradição associa a cada dia da semana.</p>
                             </div>
                         </div>
                         <div class="theme-inner border rounded-xl p-4 lg:p-5 flex flex-col justify-between space-y-2">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <span class="text-[11px] uppercase tracking-widest theme-accent font-semibold">Meteorologia &amp; Ressonância</span>
-                                <span id="weather-loc-badge" class="text-[11px] theme-muted px-2 py-0.5 rounded theme-card border">Alenquer / GPS Padrão</span>
+                                <span class="text-[11px] uppercase tracking-widest theme-accent font-semibold">Meteorologia &amp; Ressonância</span> <span class="src-tag src-calc" title="Calculado ou medido: astronomia (algoritmos de Jean Meeus) e meteorologia (Open-Meteo)."><span aria-hidden="true">⊙</span> Calculado</span>
+                                <span id="weather-loc-badge" class="text-[11px] theme-muted px-2 py-0.5 rounded theme-card border">Sem localização</span>
                             </div>
                             <div class="flex flex-wrap items-baseline gap-2.5">
                                 <span id="weather-temp" class="font-cinzel text-2xl font-bold theme-info-hl">—°C</span>
-                                <span id="weather-cond" class="text-sm font-semibold theme-title">A sincronizar atmosfera...</span>
+                                <span id="weather-cond" class="text-sm font-semibold theme-title">Sem localização</span>
                             </div>
-                            <p id="weather-elem-assoc" class="text-xs sm:text-sm theme-muted leading-relaxed">Associação elemental da meteorologia atual ao seu rito e contemplação.</p>
+                            <p id="weather-elem-assoc" class="text-xs sm:text-sm theme-muted leading-relaxed">Toque em «Atualizar GPS &amp; Clima» para ver o tempo onde está. O browser vai pedir autorização; o elemento do dia não precisa dela.</p>
                         </div>
                     </div>
                 </div>
 
                 <!-- CÉU DE HOJE: CICLO LUNAR & ARCO SOLAR -->
                 <div class="theme-card border rounded-2xl p-5 lg:p-8 space-y-5 sky-today">
-                    <div><p class="eyebrow">Lua e Sol</p><h2 class="font-cinzel text-xl lg:text-2xl font-bold theme-title mt-1">Céu de hoje</h2></div>
+                    <div><p class="eyebrow">Lua e Sol <span class="src-tag src-calc" title="Calculado ou medido: astronomia (algoritmos de Jean Meeus) e meteorologia (Open-Meteo)."><span aria-hidden="true">⊙</span> Calculado</span></p><h2 class="font-cinzel text-xl lg:text-2xl font-bold theme-title mt-1">Céu de hoje</h2></div>
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
                     <!-- CICLO LUNAR COM GRÁFICO SINÓDICO -->
                     <div class="theme-inner border rounded-xl p-5 lg:p-6 flex flex-col justify-between space-y-5 sky-part">
@@ -530,7 +482,7 @@
                 <div class="theme-card border rounded-2xl p-5 lg:p-8 space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                            <div class="eyebrow">Ciclo do mês</div>
+                            <div class="eyebrow">Ciclo do mês <span class="src-tag src-calc" title="Calculado ou medido: astronomia (algoritmos de Jean Meeus) e meteorologia (Open-Meteo)."><span aria-hidden="true">⊙</span> Calculado</span></div>
                             <h3 class="font-cinzel text-xl font-bold theme-title mt-1">Mapa lunar</h3>
                             <p class="text-sm theme-muted mt-1">Fases astronómicas reais (hora local) · navegue entre meses ou exporte o mapa</p>
                         </div>
@@ -561,7 +513,7 @@
                 <div class="theme-card border rounded-2xl p-6 lg:p-8 space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                            <h3 class="font-cinzel text-xl font-bold theme-title">Solstícios e equinócios</h3>
+                            <h3 class="font-cinzel text-xl font-bold theme-title">Solstícios e equinócios</h3> <span class="src-tag src-calc" title="Calculado ou medido: astronomia (algoritmos de Jean Meeus) e meteorologia (Open-Meteo)."><span aria-hidden="true">⊙</span> Calculado</span>
                             <p class="text-sm theme-muted">Momento exato calculado matematicamente (algoritmo de Jean Meeus) para a sua coordenada e ano civil atual.</p>
                         </div>
                         <button onclick="calculateExactSolarFestivals(); refreshWeatherAndElement(true);" class="bg-[var(--btn-primary)] text-[var(--on-primary)] font-bold text-sm py-2.5 px-4 rounded-lg transition cursor-pointer">
@@ -592,7 +544,7 @@
                     <div class="flex items-center gap-5">
                         <div id="celtic-month-symbol" class="text-6xl theme-glyph font-bold select-none">ᚍ</div>
                         <div>
-                            <span class="text-[11px] uppercase tracking-widest theme-accent font-semibold">Calendário Arbóreo Celta (Beth-Luis-Nion)</span>
+                            <span class="text-[11px] uppercase tracking-widest theme-accent font-semibold">Calendário arbóreo de Graves (Beth-Luis-Nion)</span> <span class="src-tag src-trad" title="Tradição: correspondência simbólica, antiga ou moderna. Não é uma medição."><span aria-hidden="true">✦</span> Tradição</span>
                             <h3 id="celtic-month-title" class="font-cinzel text-xl lg:text-2xl theme-info-hl font-bold mt-1">Ngetal — Junco (Reed)</h3>
                             <p id="celtic-month-desc" class="text-sm lg:text-[15px] theme-muted mt-1 leading-relaxed">Ação direta, harmonia musical, alinhamento de propósito e cura profunda. Erva: Raiz de Junco &amp; Valeriana.</p>
                         </div>
@@ -613,7 +565,7 @@
                     </div>
 
                     <div id="gps-info" class="theme-inner border rounded-lg p-3.5 text-sm theme-accent max-w-md mx-auto">
-                        Toque em «Ativar GPS & Giroscópio» para orientar o mostrador.
+                        Toque em «Ativar GPS & Giroscópio» para orientar o mostrador. Precisa de um telemóvel ou tablet com bússola; no computador, use os quatro quadrantes abaixo como guia.
                     </div>
 
                     <!-- BÚSSOLA ROTATIVA -->
@@ -644,7 +596,7 @@
                         <div class="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
                             <div class="bg-[var(--bg-card)]/95 px-4 py-2 rounded-xl border border-[var(--border-color)] text-center">
                                 <span id="heading-deg" class="text-lg font-bold theme-title tracking-wider block">—</span>
-                                <span id="heading-cardinal" class="text-[11px] uppercase tracking-widest theme-accent block">Sem sensor</span>
+                                <span id="heading-cardinal" class="text-[11px] uppercase tracking-widest theme-accent block">Desligada</span>
                             </div>
                         </div>
                     </div>
@@ -710,19 +662,11 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 gap-4">
                     <div class="theme-card border rounded-2xl p-4 lg:p-5 space-y-2">
                         <h3 class="font-cinzel text-base font-bold theme-title">Conselho da Lua</h3>
                         <p id="lunar-counsel" class="text-sm theme-title leading-relaxed">—</p>
                         <p id="lunar-counsel-phase" class="text-xs theme-muted"></p>
-                    </div>
-                    <div class="theme-card border rounded-2xl p-4 lg:p-5 space-y-3">
-                        <h3 class="font-cinzel text-base font-bold theme-title">Intenção da semana</h3>
-                        <p id="week-intention-display" class="text-sm theme-muted italic">Ainda não definiu uma intenção.</p>
-                        <div class="flex gap-2">
-                            <input id="week-intention-input" type="text" maxlength="160" placeholder="Ex: Cultivar escuta e paciência…" aria-label="Intenção da semana" class="flex-1 min-w-0 theme-inner border rounded-lg px-3 h44 text-sm">
-                            <button type="button" onclick="saveWeekIntention()" class="shrink-0 bg-[var(--btn-primary)] text-[var(--on-primary)] font-semibold text-sm px-4 h44 rounded-lg cursor-pointer">Guardar</button>
-                        </div>
                     </div>
                 </div>
 
@@ -759,23 +703,7 @@
                     </div>
                 </details>
 
-                <details id="festival-checklist-card" class="today-more theme-card border rounded-2xl" data-key="festival">
-                    <summary><span class="tm-ic" aria-hidden="true"><svg class="ic"><use href="#i-wheel"></use></svg></span><span class="tm-title">Preparação: <span id="fest-check-name">—</span></span><span class="tm-hint">Lista para a próxima festa</span></summary>
-                    <div class="tm-body space-y-3">
-                        <div id="fest-prep-steps" class="text-sm theme-muted space-y-1"></div>
-                        <div id="fest-offerings" class="text-xs theme-muted"></div>
-                        <ul id="festival-checklist" class="space-y-2 text-sm"></ul>
-                        <button type="button" onclick="switchTab('wheel')" class="btn-link">Abrir a Roda do Ano</button>
-                    </div>
-                </details>
 
-                <details class="today-more theme-card border rounded-2xl" data-key="stats">
-                    <summary><span class="tm-ic" aria-hidden="true"><svg class="ic"><use href="#i-astro"></use></svg></span><span class="tm-title">Estatísticas do mês</span><span class="tm-hint" id="tm-hint-stats">—</span></summary>
-                    <div class="tm-body space-y-3">
-                        <div id="month-stats-bars" class="space-y-2"></div>
-                        <p id="month-review-text" class="text-sm theme-muted"></p>
-                    </div>
-                </details>
                 </div>
             </section>
 
@@ -819,6 +747,7 @@
                     <div class="max-w-xl mx-auto space-y-1">
                         <h2 class="font-cinzel text-2xl lg:text-3xl font-bold theme-title">A Roda do Ano Céltica</h2>
                         <p class="text-sm lg:text-[15px] theme-muted">Os 8 festivais sagrados da Terra. Escolha um festival para revelar a sua essência; o anel tracejado marca o próximo.</p>
+                        <p class="text-sm theme-muted"><span class="src-tag src-calc" title="Calculado ou medido: astronomia (algoritmos de Jean Meeus) e meteorologia (Open-Meteo)."><span aria-hidden="true">⊙</span> Calculado</span> Os solstícios e os equinócios são calculados para o ano. <span class="src-tag src-trad" title="Tradição: correspondência simbólica, antiga ou moderna. Não é uma medição."><span aria-hidden="true">✦</span> Tradição</span> Samhain, Imbolc, Beltane e Lughnasadh seguem as datas tradicionais.</p>
                         <button type="button" onclick="exportFestivalsICS()" class="mt-2 theme-inner border text-sm font-semibold py-2 px-4 rounded-lg cursor-pointer hover:border-[var(--border-hover)] transition">Exportar festivais para o calendário (.ics)</button>
                     </div>
                     <div class="relative w-full max-w-md mx-auto aspect-square">
@@ -848,6 +777,14 @@
                         <p id="fest-ritual-desc" class="text-sm theme-muted italic pt-3 border-t border-[var(--border-color)]"></p>
                     </div>
                 </div>
+                <details id="festival-checklist-card" class="today-more theme-card border rounded-2xl" data-key="festival">
+                    <summary><span class="tm-ic" aria-hidden="true"><svg class="ic"><use href="#i-wheel"></use></svg></span><span class="tm-title">Preparação: <span id="fest-check-name">—</span></span><span class="tm-hint">Lista para a próxima festa</span></summary>
+                    <div class="tm-body space-y-3">
+                        <div id="fest-prep-steps" class="text-sm theme-muted space-y-1"></div>
+                        <div id="fest-offerings" class="text-xs theme-muted"></div>
+                        <ul id="festival-checklist" class="space-y-2 text-sm"></ul>
+                                            </div>
+                </details>
             </section>
 
             <!-- GRAUS & OBOD -->
@@ -856,6 +793,7 @@
                     <div class="text-center space-y-1">
                         <h2 class="font-cinzel text-2xl lg:text-3xl font-bold theme-title">Três Graus Tradicionais (OBOD)</h2>
                         <p class="text-sm lg:text-[15px] theme-muted">A estrutura evolutiva formativa da Order of Bards, Ovates and Druids.</p>
+                        <p class="indep-note text-sm theme-muted">O Caminho Druídico é um projeto independente: não tem ligação à OBOD nem a qualquer outra ordem, e não foi revisto nem aprovado por elas.</p>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-left">
@@ -890,6 +828,7 @@
                     <div class="text-center space-y-1">
                         <h2 class="font-cinzel text-2xl lg:text-3xl font-bold theme-title">Organizações Druídicas &amp; Comunidade</h2>
                         <p class="text-sm lg:text-[15px] theme-muted">Explore portais oficiais, ordens internacionais e recursos formativos de referência mundial.</p>
+                        <p class="indep-note text-sm theme-muted">O Caminho Druídico é um projeto independente: não tem ligação à OBOD nem a qualquer outra ordem, e não foi revisto nem aprovado por elas.</p>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -923,8 +862,8 @@
             <section id="tab-treewheel" class="tab-content hidden space-y-6">
                 <div class="theme-card border rounded-2xl p-5 lg:p-8 space-y-5">
                     <div class="max-w-2xl">
-                        <h2 class="font-cinzel text-2xl lg:text-3xl font-bold theme-title">Roda das árvores</h2>
-                        <p class="text-sm lg:text-[15px] theme-muted mt-1">As 13 luas do calendário arbóreo celta, de Beith a Straif. O mês atual está em destaque, o ponteiro marca o dia de hoje e as pequenas luas mostram as Luas Cheias do ano. Toque num mês para abrir a árvore.</p>
+                        <h2 class="font-cinzel text-2xl lg:text-3xl font-bold theme-title">Roda das árvores</h2> <span class="src-tag src-trad" title="Tradição: correspondência simbólica, antiga ou moderna. Não é uma medição."><span aria-hidden="true">✦</span> Tradição</span>
+                        <p class="text-sm lg:text-[15px] theme-muted mt-1">As 13 luas do calendário arbóreo celta, de Beith a Ruis, segundo Robert Graves (A Deusa Branca, 1948): é uma criação moderna, não um calendário dos antigos celtas. Graves deixa o 23 de dezembro como «dia sem nome»; aqui conta com Ruis. O mês atual está em destaque, o ponteiro marca o dia de hoje e as pequenas luas mostram as Luas Cheias do ano. Toque num mês para abrir a árvore.</p>
                     </div>
                     <div id="tree-wheel" class="tw-layout"></div>
                 </div>
@@ -1050,14 +989,28 @@
                         </div>
                     </div>
 
-                    <div id="pin-settings-box" class="hidden theme-inner border rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+                    <div id="pin-settings-box" class="hidden theme-inner border rounded-xl p-4 space-y-3 text-sm">
                         <div class="space-y-0.5">
                             <strong class="theme-title block">Proteção por PIN Local</strong>
-                            <span class="theme-muted text-xs">O PIN cifra o Diário e o Caderno bárdico neste dispositivo (AES-256). Use pelo menos 4 caracteres; uma frase é mais segura. Se esquecer o PIN, o texto não pode ser recuperado: faça antes uma cópia de segurança.</span>
+                            <span class="theme-muted text-xs">O PIN cifra o Diário e o Caderno bárdico neste dispositivo (AES-256). Use pelo menos 4 caracteres; uma frase é mais segura.</span>
                         </div>
-                        <div class="flex items-center gap-2">
+                        <div class="pin-warn tone-danger border rounded-lg p-3 space-y-2" role="note">
+                            <p class="font-semibold">Se esquecer o PIN, ninguém consegue recuperar o que escreveu. Nem nós.</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" onclick="exportBackupJSON()" class="theme-card border px-3 py-1.5 rounded-lg cursor-pointer theme-title font-semibold">Fazer cópia de segurança agora</button>
+                                <span class="text-xs theme-muted">Guarda um ficheiro com tudo, ainda por cifrar.</span>
+                            </div>
+                            <label class="flex items-start gap-2 cursor-pointer">
+                                <input type="checkbox" id="pin-ack" class="mt-0.5 shrink-0">
+                                <span>Percebo que, se esquecer o PIN, perco as notas do diário e do caderno.</span>
+                            </label>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label class="sr-only" for="new-pin-input">Novo PIN</label>
                             <input type="password" id="new-pin-input" maxlength="64" autocomplete="new-password" placeholder="Novo PIN" class="w-36 text-center theme-card border rounded-lg px-2.5 py-1.5 theme-title">
-                            <button onclick="saveNewJournalPin()" class="bg-[var(--btn-primary)] text-[var(--on-primary)] font-bold px-3 py-1.5 rounded-lg cursor-pointer">Ativar</button>
+                            <label class="sr-only" for="new-pin-repeat">Repetir o PIN</label>
+                            <input type="password" id="new-pin-repeat" maxlength="64" autocomplete="new-password" placeholder="Repetir o PIN" class="w-36 text-center theme-card border rounded-lg px-2.5 py-1.5 theme-title">
+                            <button id="pin-activate" onclick="saveNewJournalPin()" class="bg-[var(--btn-primary)] text-[var(--on-primary)] font-bold px-3 py-1.5 rounded-lg cursor-pointer">Ativar</button>
                             <button onclick="removeJournalPin()" class="border px-3 py-1.5 rounded-lg cursor-pointer tone-danger">Remover</button>
                         </div>
                     </div>
@@ -1104,7 +1057,7 @@
                         <div class="theme-inner border rounded-xl p-4 space-y-3">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                 <div>
-                                    <h3 class="font-cinzel text-sm font-bold theme-accent">Gerador de Haikus &amp; Inspiração Poética (OBOD)</h3>
+                                    <h3 class="font-cinzel text-sm font-bold theme-accent">Gerador de Haikus &amp; Inspiração Poética</h3>
                                     <p class="text-sm theme-muted">Combina aleatoriamente elementos celtas, estações e natureza para desbloquear a inspiração e criar Tríades.</p>
                                 </div>
                                 <button onclick="generateHaiku()" class="bg-[var(--btn-primary)] text-[var(--on-primary)] font-bold text-sm py-2.5 px-4 rounded-lg transition cursor-pointer shrink-0">
@@ -1144,6 +1097,24 @@ Verso 3..." class="w-full h-72 lg:h-80 theme-inner border rounded-xl p-5 theme-t
                         </div>
                         <button onclick="clearJournal()" class="border text-sm py-2.5 px-4 rounded-lg transition cursor-pointer tone-danger">Limpar Diário</button>
                     </div>
+                </div>
+                <!-- Intenção da semana e estatísticas (vieram do Hoje, que é só para ler) -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 journal-extras">
+                    <div class="theme-card border rounded-2xl p-4 lg:p-5 space-y-3">
+                        <h3 class="font-cinzel text-base font-bold theme-title">Intenção da semana</h3>
+                        <p id="week-intention-display" class="text-sm theme-muted italic">Ainda não definiu uma intenção.</p>
+                        <div class="flex gap-2">
+                            <input id="week-intention-input" type="text" maxlength="160" placeholder="Ex: Cultivar escuta e paciência…" aria-label="Intenção da semana" class="flex-1 min-w-0 theme-inner border rounded-lg px-3 h44 text-sm">
+                            <button type="button" onclick="saveWeekIntention()" class="shrink-0 bg-[var(--btn-primary)] text-[var(--on-primary)] font-semibold text-sm px-4 h44 rounded-lg cursor-pointer">Guardar</button>
+                        </div>
+                    </div>
+                <details class="today-more journal-more theme-card border rounded-2xl" data-key="stats">
+                    <summary><span class="tm-ic" aria-hidden="true"><svg class="ic"><use href="#i-astro"></use></svg></span><span class="tm-title">Estatísticas do mês</span><span class="tm-hint" id="tm-hint-stats">—</span></summary>
+                    <div class="tm-body space-y-3">
+                        <div id="month-stats-bars" class="space-y-2"></div>
+                        <p id="month-review-text" class="text-sm theme-muted"></p>
+                    </div>
+                </details>
                 </div>
             </section>
 
@@ -1266,6 +1237,18 @@ Verso 3..." class="w-full h-72 lg:h-80 theme-inner border rounded-xl p-5 theme-t
             <!-- SOBRE & APOIO -->
 
             <!-- BIBLIOTECA DE SÍMBOLOS -->
+            <!-- ELEMENTOS (Saber): Terra, Água, Fogo, Ar e Espírito; conteúdo em js/37-elementos.js -->
+            <section id="tab-elements" class="tab-content hidden space-y-5">
+                <div class="theme-card border rounded-2xl p-5 lg:p-8 space-y-4">
+                    <div>
+                        <h2 class="font-cinzel text-2xl font-bold theme-title">Os elementos</h2>
+                        <p id="elements-intro" class="text-sm theme-muted mt-1"></p>
+                    </div>
+                    <p id="elements-origin" class="text-sm theme-muted"></p>
+                    <div id="elements-list" class="el-grid"></div>
+                </div>
+            </section>
+
             <section id="tab-library" class="tab-content hidden space-y-5">
                 <div class="theme-card border rounded-2xl p-5 lg:p-8 space-y-4">
                     <div>
@@ -1317,6 +1300,7 @@ Verso 3..." class="w-full h-72 lg:h-80 theme-inner border rounded-xl p-5 theme-t
                     <div class="text-center space-y-1">
                         <h2 class="font-cinzel text-2xl lg:text-3xl font-bold theme-title">Sobre & apoio</h2>
                         <p class="text-sm lg:text-[15px] theme-muted">Caminho Druídico é um projeto pessoal e gratuito. Os seus escritos ficam guardados apenas neste dispositivo.</p>
+                        <p class="indep-note text-sm theme-muted">O Caminho Druídico é um projeto independente: não tem ligação à OBOD nem a qualquer outra ordem, e não foi revisto nem aprovado por elas.</p>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div class="theme-inner border rounded-xl p-4 space-y-3 flex flex-col justify-between">
@@ -1333,7 +1317,7 @@ Verso 3..." class="w-full h-72 lg:h-80 theme-inner border rounded-xl p-5 theme-t
                         <p class="text-sm theme-muted leading-relaxed">Não há contas, publicidade nem estatísticas de visitas. O diário, as leituras, os ajustes e as listas ficam guardados <strong>só neste aparelho</strong> (no armazenamento do browser). O diário e o caderno bárdico podem ser cifrados com um PIN.</p>
                         <p class="text-sm theme-muted leading-relaxed">As letras do site (Cinzel, Inter, Noto Sans Ogham e Rúnica) e os códigos QR são feitos aqui mesmo: abrir o site não faz pedidos a terceiros. Só quando usa estas funções é que o browser contacta um serviço externo:</p>
                         <ul class="text-sm theme-muted list-disc pl-5 space-y-1">
-                            <li><strong>Meteorologia</strong> (Open-Meteo, open-meteo.com): as coordenadas, ao tocar em «Atualizar GPS & Clima».</li>
+                            <li><strong>Meteorologia</strong> (Open-Meteo, open-meteo.com): as coordenadas, ao tocar em «Atualizar GPS & Clima» e, depois disso, ao abrir a app, para manter o tempo em dia.</li>
                             <li><strong>Nome do lugar</strong> (Nominatim, OpenStreetMap): as mesmas coordenadas, para mostrar o nome da localidade.</li>
                             <li><strong>Exportar PDF</strong> (cdnjs, Cloudflare): descarrega a biblioteca necessária; não envia os seus dados.</li>
                             <li><strong>Aprofundar IA</strong> (o serviço que configurar): a tiragem e a pergunta, com a sua chave.</li>
@@ -1609,7 +1593,7 @@ Verso 3..." class="w-full h-72 lg:h-80 theme-inner border rounded-xl p-5 theme-t
 <script src="js/15-sincronizacao-lunar.js"></script>
 <script src="js/16-ritual-baralhar.js"></script>
 <script src="js/17-hoje-recolhiveis.js"></script>
-<script src="js/18-navegacao-grupos.js"></script>
+<script src="js/18-navegacao.js"></script>
 <dialog id="onboard" class="modal onboard" aria-labelledby="ob-title">
   <div class="ob-dots" aria-hidden="true"><i></i><i></i><i></i></div>
   <section class="ob-step" data-step="0">
@@ -1674,4 +1658,5 @@ Verso 3..." class="w-full h-72 lg:h-80 theme-inner border rounded-xl p-5 theme-t
 <script src="js/34-antepassados.js"></script>
 <script src="js/35-chakras-som.js"></script>
 <script src="js/36-tarot-avancado.js"></script>
+<script src="js/37-elementos.js"></script>
 </body></html>
