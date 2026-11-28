@@ -2456,3 +2456,9 @@ html.theme-lantern .btn-coffee:hover { background: #991b1b; }
 html.theme-lantern .st-coffee .sc-cup { background: #3b1010; }
 /* QR do ritual: mantém o contraste para ler, mas sem branco puro */
 html.theme-lantern .qr-box { background: #d4a0a0; }
+
+/* ——— Tríades: origem e contagem (js/41-triades.js) ——— */
+.triad-src { margin: .25rem 0 0; font-size: .8rem; line-height: 1.45; color: var(--text-muted); font-style: normal; }
+.triad-src .origin-tag { margin-right: .35rem; }
+.triad-src-inline { display: block; margin-top: .35rem; }
+.triad-count { margin: .5rem 0 0; font-size: .8rem; color: var(--text-muted); }
