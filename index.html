@@ -8093,11 +8093,12 @@ ${reading.items.map(it => `- ${it.pos}${it.hint ? ' (' + it.hint + ')' : ''}: ${
     showToast(apiKey ? 'Configuração IA guardada neste dispositivo.' : 'Chave removida — só interpretação local.');
   };
 
-  // Configuração rápida: serviços grátis compatíveis com OpenAI (sugestão de 2026-11)
+  // Configuração rápida: serviços grátis compatíveis com OpenAI (revisto a 2026-11-29:
+  // o Groq desligou o llama-3.3-70b-versatile em agosto de 2026)
   const AI_PRESETS = {
-    groq: { name: 'Groq', baseUrl: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile', keyUrl: 'https://console.groq.com/keys', prefix: 'gsk_' },
+    groq: { name: 'Groq', baseUrl: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-120b', keyUrl: 'https://console.groq.com/keys', prefix: 'gsk_' },
     gemini: { name: 'Google Gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.8-flash', keyUrl: 'https://aistudio.google.com/apikey', prefix: 'AIza' },
-    openrouter: { name: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', model: 'meta-llama/llama-3.3-70b-instruct:free', keyUrl: 'https://openrouter.ai/settings/keys', prefix: 'sk-or-' },
+    openrouter: { name: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', model: 'openai/gpt-oss-120b:free', keyUrl: 'https://openrouter.ai/settings/keys', prefix: 'sk-or-' },
     openai: { name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', keyUrl: 'https://platform.openai.com/api-keys', prefix: 'sk-' }
   };
   const PRESET_STEPS = {
@@ -8143,11 +8144,11 @@ ${reading.items.map(it => `- ${it.pos}${it.hint ? ' (' + it.hint + ')' : ''}: ${
       const res = await fetch(base + '/chat/completions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey },
-        body: JSON.stringify({ model, messages: [{ role: 'user', content: 'Responde só: ok' }], max_tokens: 5 })
+        body: JSON.stringify({ model, messages: [{ role: 'user', content: 'Responde só: ok' }], max_tokens: 32 })
       });
       if (res.ok) { saveAIConfig(); say('Ligação a funcionar. Configuração guardada.', true); return; }
       say(res.status === 401 || res.status === 403 ? 'A chave não foi aceite. Confirme que a copiou toda.'
-        : res.status === 404 ? 'O modelo ou o endereço não existe. Escolha de novo um dos serviços acima.'
+        : res.status === 404 ? 'O modelo ou o endereço não existe (os serviços retiram modelos antigos). Carregue de novo no botão do serviço para repor o modelo recomendado.'
         : res.status === 429 ? 'Limite de pedidos atingido. Espere um minuto e tente outra vez.'
         : `O serviço respondeu com erro ${res.status}.`, false);
     } catch {
@@ -8207,6 +8208,14 @@ ${reading.items.map(it => `- ${it.pos}${it.hint ? ' (' + it.hint + ')' : ''}: ${
     if (cfg.apiKey && cur) document.querySelector(`#ai-config-box .ai-preset[data-preset="${cur}"]`)?.setAttribute('aria-pressed', 'true');
   }
   window.AI_PRESETS = AI_PRESETS;
+  // Modelos que os serviços já desligaram: troca-os pelo recomendado, sem pedir nada
+  const RETIRED = ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'meta-llama/llama-3.3-70b-instruct:free'];
+  (function migrateRetiredModel() {
+    const cfg = getAIConfig();
+    if (!cfg.model || !RETIRED.includes(cfg.model)) return;
+    const id = Object.keys(AI_PRESETS).find(k => AI_PRESETS[k].baseUrl === (cfg.baseUrl || '').replace(/\/$/, ''));
+    if (id) setAIConfig({ ...cfg, model: AI_PRESETS[id].model });
+  })();
 
   document.addEventListener('DOMContentLoaded', () => {
     setTimeout(injectAISettings, 400);
