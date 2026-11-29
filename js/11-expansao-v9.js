@@ -135,10 +135,11 @@ function renderFestivalChecklist() {
 }
 
 // ——— Yes / No ———
+const RUNE_YN_SYMMETRIC = { Hagalaz: 'Não', Isa: 'Não' };
 window.drawYesNo = function (system) {
   try {
     const leanYes = Math.random() < 0.5;
-    const answer = leanYes ? 'Sim' : 'Não';
+    let answer = leanYes ? 'Sim' : 'Não';
     const runes = (typeof RUNES_DATA !== 'undefined' && RUNES_DATA) || window.RUNES_DATA;
     const ogham = (typeof OGHAM_DATA !== 'undefined' && OGHAM_DATA) || window.OGHAM_DATA;
     const tarot = (typeof NORDIC_TAROT_DECK !== 'undefined' && NORDIC_TAROT_DECK) || window.NORDIC_TAROT_DECK;
@@ -146,6 +147,9 @@ window.drawYesNo = function (system) {
     if (system === 'runes') {
       if (!runes || !runes.length) { showToast('Dados de runas indisponíveis.'); return; }
       const r = castRune(runes[Math.floor(Math.random() * runes.length)]);
+      // A resposta vem da runa: direita Sim, invertida Não; as simétricas
+      // (não se invertem) respondem pelo sentido
+      answer = r.reversed ? 'Não' : (RUNE_YN_SYMMETRIC[r.baseName || r.name] || 'Sim');
       lastRuneReading = [r];
       window.lastRuneSpreadInfo = null;
       renderOracleReading('runes', [r], ['Sim ou Não'], { answer });
