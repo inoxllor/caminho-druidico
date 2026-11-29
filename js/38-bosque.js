@@ -424,7 +424,8 @@
       if (c === 'm') base = shade(MOSS[env.season], (r() - .5) * .06 + (l - 1) * .04);
       if (c === 'l') base = shade(env.season === 'winter' ? '#8a8270' : '#8f7a4e', (r() - .5) * .08);
       diamond(ctx, sx, sy); ctx.fillStyle = base; ctx.fill();
-      ctx.strokeStyle = 'rgba(0,0,0,.07)'; ctx.lineWidth = 1; ctx.stroke();
+      // Juntas de chumbo entre as casas, como num vitral (js/42)
+      ctx.strokeStyle = 'rgba(26,18,6,.6)'; ctx.lineWidth = 1.4; ctx.stroke();
       if (c === 'w') {
         if (mode === 'mask') {
           // Máscara: só a água à vista fica opaca; o que se desenha depois apaga-a

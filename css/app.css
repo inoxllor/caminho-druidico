@@ -445,6 +445,7 @@ details.today-more { padding: 0 !important; }
   transition: transform .4s ease;
 }
 .card-art-box.is-reversed .pixel-svg { transform: rotate(180deg); }
+.card-art-box .vitral-svg { image-rendering: auto; } /* vitral celta (js/42): vetorial, sem píxeis */
 
 /* Placa do nome */
 .tc-plate {
