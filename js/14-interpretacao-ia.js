@@ -261,6 +261,68 @@ ${reading.items.map(it => `- ${it.pos}${it.hint ? ' (' + it.hint + ')' : ''}: ${
     showToast(apiKey ? 'Configuração IA guardada neste dispositivo.' : 'Chave removida — só interpretação local.');
   };
 
+  // Configuração rápida: serviços grátis compatíveis com OpenAI (sugestão de 2026-11)
+  const AI_PRESETS = {
+    groq: { name: 'Groq', baseUrl: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile', keyUrl: 'https://console.groq.com/keys', prefix: 'gsk_' },
+    gemini: { name: 'Google Gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.8-flash', keyUrl: 'https://aistudio.google.com/apikey', prefix: 'AIza' },
+    openrouter: { name: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', model: 'meta-llama/llama-3.3-70b-instruct:free', keyUrl: 'https://openrouter.ai/settings/keys', prefix: 'sk-or-' },
+    openai: { name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', keyUrl: 'https://platform.openai.com/api-keys', prefix: 'sk-' }
+  };
+  const PRESET_STEPS = {
+    groq: ['Abra console.groq.com e entre com Google ou e-mail (não pede cartão).', 'Carregue em «Create API Key», dê-lhe um nome e copie a chave (começa por gsk_).', 'Cole a chave aqui em baixo e carregue em «Testar e guardar».'],
+    gemini: ['Abra o Google AI Studio e entre com a sua conta Google (não pede cartão).', 'Carregue em «Create API key» e copie a chave (começa por AIza).', 'Cole a chave aqui em baixo e carregue em «Testar e guardar».'],
+    openrouter: ['Abra openrouter.ai e crie uma conta com Google ou e-mail (não pede cartão).', 'Em «Keys», carregue em «Create Key» e copie a chave (começa por sk-or-).', 'Cole a chave aqui em baixo e carregue em «Testar e guardar».'],
+    openai: ['Abra a página de chaves da OpenAI (é paga: precisa de créditos).', 'Crie uma chave nova e copie-a (começa por sk-).', 'Cole a chave aqui em baixo e carregue em «Testar e guardar».']
+  };
+  function presetFromKey(k) {
+    if (!k) return null;
+    if (k.startsWith('gsk_')) return 'groq';
+    if (k.startsWith('AIza')) return 'gemini';
+    if (k.startsWith('sk-or-')) return 'openrouter';
+    if (k.startsWith('sk-') && !k.startsWith('sk-or-')) return 'openai';
+    return null;
+  }
+  function fillPreset(id, quiet) {
+    const p = AI_PRESETS[id]; if (!p) return;
+    if ($('ai-base-url')) $('ai-base-url').value = p.baseUrl;
+    if ($('ai-model')) $('ai-model').value = p.model;
+    document.querySelectorAll('#ai-config-box .ai-preset').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.preset === id)));
+    const steps = $('ai-preset-steps');
+    if (steps) {
+      steps.hidden = false;
+      steps.innerHTML = `<ol>${PRESET_STEPS[id].map(t => `<li>${esc(t)}</li>`).join('')}</ol><a href="${p.keyUrl}" target="_blank" rel="noopener" class="ai-key-link">Abrir a página da chave ↗</a>`;
+    }
+    if (!quiet) $('ai-api-key')?.focus();
+  }
+  window.chooseAIPreset = id => fillPreset(id, false);
+
+  // Testa com um pedido mínimo e só depois guarda
+  window.testAIConfig = async function () {
+    const out = $('ai-test-result');
+    const apiKey = $('ai-api-key')?.value?.trim() || '';
+    const say = (t, ok) => { if (out) { out.textContent = t; out.className = 'ai-test ' + (ok ? 'is-ok' : 'is-err'); } };
+    if (!apiKey) { say('Falta a chave: cole-a no campo «Chave API».', false); return; }
+    const guess = presetFromKey(apiKey);
+    if (guess && !$('ai-base-url').value.trim()) fillPreset(guess, true);
+    const base = ($('ai-base-url')?.value?.trim() || 'https://api.openai.com/v1').replace(/\/$/, '');
+    const model = $('ai-model')?.value?.trim() || 'gpt-4o-mini';
+    say('A testar a ligação…', true);
+    try {
+      const res = await fetch(base + '/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey },
+        body: JSON.stringify({ model, messages: [{ role: 'user', content: 'Responde só: ok' }], max_tokens: 5 })
+      });
+      if (res.ok) { saveAIConfig(); say('Ligação a funcionar. Configuração guardada.', true); return; }
+      say(res.status === 401 || res.status === 403 ? 'A chave não foi aceite. Confirme que a copiou toda.'
+        : res.status === 404 ? 'O modelo ou o endereço não existe. Escolha de novo um dos serviços acima.'
+        : res.status === 429 ? 'Limite de pedidos atingido. Espere um minuto e tente outra vez.'
+        : `O serviço respondeu com erro ${res.status}.`, false);
+    } catch {
+      say('Sem ligação ao serviço. Verifique a internet e o endereço.', false);
+    }
+  };
+
   function injectAISettings() {
     const host = $('profile-panel') || $('tab-about');
     if (!host || $('ai-config-box')) return;
@@ -271,10 +333,20 @@ ${reading.items.map(it => `- ${it.pos}${it.hint ? ' (' + it.hint + ')' : ''}: ${
     box.innerHTML = `
       <h3 class="font-cinzel text-lg font-bold theme-title">Interpretação IA (opcional)</h3>
       <p class="text-sm theme-muted">A interpretação local funciona sempre offline. Para «Aprofundar IA», use uma API compatível com OpenAI (a chave fica só neste browser).</p>
+      <div class="ai-presets" role="group" aria-labelledby="ai-presets-h">
+        <p id="ai-presets-h" class="text-sm font-semibold theme-title">Configuração rápida</p>
+        <div class="ai-preset-row">
+          <button type="button" class="ai-preset" data-preset="groq" aria-pressed="false" onclick="chooseAIPreset('groq')"><b>Groq</b><span>Grátis · recomendado</span></button>
+          <button type="button" class="ai-preset" data-preset="gemini" aria-pressed="false" onclick="chooseAIPreset('gemini')"><b>Google Gemini</b><span>Grátis · conta Google</span></button>
+          <button type="button" class="ai-preset" data-preset="openrouter" aria-pressed="false" onclick="chooseAIPreset('openrouter')"><b>OpenRouter</b><span>Grátis · modelos «free»</span></button>
+          <button type="button" class="ai-preset" data-preset="openai" aria-pressed="false" onclick="chooseAIPreset('openai')"><b>OpenAI</b><span>Pago</span></button>
+        </div>
+        <div id="ai-preset-steps" class="ai-preset-steps" hidden></div>
+      </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div class="sm:col-span-2">
           <label class="text-xs theme-muted block mb-1" for="ai-api-key">Chave API</label>
-          <input id="ai-api-key" type="password" autocomplete="off" placeholder="sk-…" class="w-full theme-inner border rounded-lg px-3 py-2 text-sm" value="${esc(cfg.apiKey || '')}">
+          <input id="ai-api-key" type="password" autocomplete="off" placeholder="Cole aqui a chave" class="w-full theme-inner border rounded-lg px-3 py-2 text-sm" value="${esc(cfg.apiKey || '')}">
         </div>
         <div>
           <label class="text-xs theme-muted block mb-1" for="ai-base-url">Base URL</label>
@@ -285,12 +357,24 @@ ${reading.items.map(it => `- ${it.pos}${it.hint ? ' (' + it.hint + ')' : ''}: ${
           <input id="ai-model" type="text" placeholder="gpt-4o-mini" class="w-full theme-inner border rounded-lg px-3 py-2 text-sm" value="${esc(cfg.model || 'gpt-4o-mini')}">
         </div>
       </div>
-      <button type="button" onclick="saveAIConfig()" class="bg-[var(--btn-primary)] text-[var(--on-primary)] font-semibold text-sm px-4 py-2 rounded-lg cursor-pointer">Guardar configuração IA</button>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="testAIConfig()" class="bg-[var(--btn-primary)] text-[var(--on-primary)] font-semibold text-sm px-4 py-2 rounded-lg cursor-pointer">Testar e guardar</button>
+        <button type="button" onclick="saveAIConfig()" class="theme-inner theme-title border border-[var(--border-color)] font-semibold text-sm px-4 py-2 rounded-lg cursor-pointer">Guardar configuração IA</button>
+      </div>
+      <p id="ai-test-result" class="ai-test" role="status" aria-live="polite"></p>
       <p class="text-xs theme-muted">A chave nunca é enviada para os servidores desta app — só para o endpoint que indicar, quando usar «Aprofundar IA».</p>
       <p class="text-xs bot-warn" role="note">⚠ A chave fica guardada <strong>sem cifra</strong> neste browser: quem usar este aparelho pode vê-la. Use uma chave com limite de gastos e apague-a em aparelhos partilhados. As leituras enviadas para a IA saem do aparelho.</p>
       <button type="button" onclick="document.getElementById('ai-api-key').value='';saveAIConfig()" class="theme-inner theme-title border border-[var(--border-color)] font-semibold text-sm px-4 py-2 rounded-lg cursor-pointer">Apagar a chave</button>`;
     host.appendChild(box);
+    // Ao colar a chave, reconhece o serviço pelo início e preenche o resto
+    $('ai-api-key')?.addEventListener('input', e => {
+      const id = presetFromKey(e.target.value.trim());
+      if (id && $('ai-base-url').value.trim() !== AI_PRESETS[id].baseUrl) fillPreset(id, true);
+    });
+    const cur = Object.keys(AI_PRESETS).find(k => AI_PRESETS[k].baseUrl === (cfg.baseUrl || '').replace(/\/$/, ''));
+    if (cfg.apiKey && cur) document.querySelector(`#ai-config-box .ai-preset[data-preset="${cur}"]`)?.setAttribute('aria-pressed', 'true');
   }
+  window.AI_PRESETS = AI_PRESETS;
 
   document.addEventListener('DOMContentLoaded', () => {
     setTimeout(injectAISettings, 400);
