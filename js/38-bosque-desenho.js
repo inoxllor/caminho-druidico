@@ -15,7 +15,9 @@
   /* O que muda com o bosque e a hora chega por aqui (posto por js/38-bosque.js) */
   const live = P.live = { t: null, amp: () => .03, avatar: () => P.AVATARS[0] };
 
-  /* ——— Peças de desenho ——— */
+  /* ——— Peças de desenho ———
+     Vitral celta (como o tarot, js/42): cada peça leva um contorno de «chumbo» escuro. */
+  const LEAD = 'rgba(26,18,6,.85)';
   function blob(ctx, x, y, r, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
   function cluster(ctx, cx, cy, rx, ry, col, seed, n = 7) {
     const r = rng(seed), pts = [];
@@ -24,6 +26,7 @@
       pts.push([cx + Math.cos(a) * rx * d, cy + Math.sin(a) * ry * d, Math.min(rx, ry) * (.5 + r() * .25)]);
     }
     pts.sort((a, b) => a[1] - b[1]);
+    pts.forEach(([x, y, br]) => blob(ctx, x, y, br + 1.4, LEAD));
     pts.forEach(([x, y, br]) => blob(ctx, x + 1.5, y + 2.5, br, shade(col, -.3)));
     pts.forEach(([x, y, br]) => blob(ctx, x, y, br, col));
     pts.forEach(([x, y, br]) => { if (y < cy + ry * .15) blob(ctx, x - br * .25, y - br * .3, br * .5, shade(col, .16)); });
@@ -32,6 +35,7 @@
   function trunk(ctx, x, y, h, w, col) {
     ctx.fillStyle = col;
     ctx.beginPath(); ctx.moveTo(x - w / 2 - 1, y); ctx.lineTo(x - w / 2 + .6, y - h); ctx.lineTo(x + w / 2 - .6, y - h); ctx.lineTo(x + w / 2 + 1, y); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = LEAD; ctx.lineWidth = 1.1; ctx.lineJoin = 'round'; ctx.stroke();
     ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(x + w * .1, y - h, w * .4, h);
   }
   function branches(ctx, x, y, len, ang, depth, col, w) {
@@ -98,6 +102,7 @@
           const f = i / tiers, w = r * (1.05 - f * .55), by = y - h * (.15 + f * .62), ty = by - h * .42;
           ctx.fillStyle = shade(leaf, -.18 + f * .1);
           ctx.beginPath(); ctx.moveTo(x - w, by); ctx.lineTo(x, ty); ctx.lineTo(x + w, by); ctx.quadraticCurveTo(x, by + 6, x - w, by); ctx.fill();
+          ctx.strokeStyle = LEAD; ctx.lineWidth = 1.2; ctx.lineJoin = 'round'; ctx.stroke();
           ctx.fillStyle = shade(leaf, .1 + f * .1);
           ctx.beginPath(); ctx.moveTo(x - w * .9, by - 1); ctx.lineTo(x, ty); ctx.lineTo(x - w * .05, by + 3); ctx.fill();
           pts.push([x - w * .4, by - 5, 4], [x + w * .4, by - 4, 4]);
@@ -163,6 +168,7 @@
     ctx.moveTo(x - w / 2, y); ctx.lineTo(x - w / 2 + 1 + lean, y - h * .8);
     ctx.quadraticCurveTo(x + lean, y - h - 3, x + w / 2 - 1 + lean, y - h * .78);
     ctx.lineTo(x + w / 2, y); ctx.quadraticCurveTo(x, y + 3, x - w / 2, y); ctx.fill();
+    ctx.strokeStyle = LEAD; ctx.lineWidth = 1.3; ctx.lineJoin = 'round'; ctx.stroke();
     ctx.fillStyle = shade(body, -.28);
     ctx.beginPath(); ctx.moveTo(x + w * .08, y + 1.5); ctx.lineTo(x + w * .08 + lean, y - h * .92); ctx.quadraticCurveTo(x + w * .4 + lean, y - h * .88, x + w / 2 - 1 + lean, y - h * .78); ctx.lineTo(x + w / 2, y); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.09)';

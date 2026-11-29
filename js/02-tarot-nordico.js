@@ -53,7 +53,7 @@ const NORDIC_RANKS = [
 ];
 
 
-// Descrições detalhadas da arte pixel (Maiores + template para Menores)
+// Descrições detalhadas da arte (Maiores + template para Menores); o desenho em vitral está em js/42
 const TAROT_ART_DESC = {
   loki: 'Loki de túnica verde-esmeralda e elmo dourado de dois chifres, olhos verdes e sorriso astuto, segurando uma pequena chama alaranjada à direita, contra o vazio escuro do Ginnungagap.',
   odin: 'Odin de chapéu azul de aba larga, barba branca e manto azul, com um olho em sombra e o outro brilhante; à direita ergue Gungnir, a lança dourada de ponta branca, e à esquerda voam dois corvos negros.',
@@ -75,21 +75,21 @@ const TAROT_ART_DESC = {
   star: 'Uma estrela dourada de quatro pontas brilha no céu noturno sobre águas azuis e serenas.',
   moon: 'Lua crescente prateada no céu de Jotunheim; em baixo, duas rochas escuras e, entre elas, a pequena silhueta do lobo Hati.',
   sun: 'Um sol dourado radiante, com quatro raios, ergue-se sobre um prado verde.',
-  heimdall: 'Heimdall de armadura branca e capuz claro, com uma faixa dourada ao centro, a soprar a trompa Gjallarhorn, curva e dourada, à direita.',
+  heimdall: 'Heimdall de armadura branca e capuz claro, com uma faixa dourada ao centro, a soprar a trompa Gjallarhorn, curva e dourada, à direita, diante do arco-íris Bifröst.',
   world: 'A Yggdrasil — copa verde, tronco e raízes castanhos — dentro de um anel verde que simboliza os nove mundos, com um ponto dourado no centro do eixo.'
 };
 
 function describeTarotArt(card) {
   if (card.artDesc) return card.artDesc;
   if (card.art && TAROT_ART_DESC[card.art]) return TAROT_ART_DESC[card.art];
-  if (card.suit === 'major') return 'Ilustração pixel art nórdica dos Arcanos Maiores, com figura central e símbolos rúnicos.';
+  if (card.suit === 'major') return 'Vitral nórdico dos Arcanos Maiores, com figura central e símbolos rúnicos.';
   const SUIT = {
     wands: { one: 'lança flamejante', many: 'lanças flamejantes', f: true, color: 'laranja', scene: 'em cenário de Muspelheim, em laranjas e ocres de fogo criativo' },
     cups: { one: 'taça de hidromel', many: 'taças de hidromel', f: true, color: 'azul-celeste', scene: 'em tons de água e prata, evocando a emoção e a poesia de Vanaheim' },
     swords: { one: 'espada de lâmina clara', many: 'espadas de lâmina clara', f: true, color: 'cinzento-azulado', scene: 'sob o céu frio de Niflheim, em azuis e cinzas' },
     pentacles: { one: 'anel de ouro (Draupnir)', many: 'anéis de ouro (Draupnir)', f: false, color: 'dourado', scene: 'sobre a terra fértil de Midgard, em dourados e ocres' }
   }[card.suit];
-  if (!SUIT) return 'Símbolo do naipe em estética pixel nórdica.';
+  if (!SUIT) return 'Símbolo do naipe em vitral nórdico.';
   const r = Number(card.rank);
   if (r === 1) {
     const aceArt = card.suit === 'pentacles'
