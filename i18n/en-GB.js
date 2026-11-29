@@ -1337,7 +1337,7 @@ window.I18N_EN = {
 "A testar a ligação…":"Testing the connection…",
 "Ligação a funcionar. Configuração guardada.":"Connection working. Settings saved.",
 "A chave não foi aceite. Confirme que a copiou toda.":"The key was not accepted. Check that you copied all of it.",
-"O modelo ou o endereço não existe. Escolha de novo um dos serviços acima.":"The model or address does not exist. Choose one of the services above again.",
+"O modelo ou o endereço não existe (os serviços retiram modelos antigos). Carregue de novo no botão do serviço para repor o modelo recomendado.":"The model or address does not exist (services retire old models). Press the service button again to restore the recommended model.",
 "Limite de pedidos atingido. Espere um minuto e tente outra vez.":"Request limit reached. Wait a minute and try again.",
 "Sem ligação ao serviço. Verifique a internet e o endereço.":"No connection to the service. Check the internet and the address.",
 "Guardar no Diário":"Save in the Journal",
