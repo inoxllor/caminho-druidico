@@ -186,6 +186,20 @@ test('oráculos: Ogham, Runas e Tarot tiram cartas', async () => {
     const sel = sys === 'ogham' ? '#ogham-card' : sys === 'runes' ? '#rune-card' : '#tarot-card-container';
     assert.match(await page.textContent(`${sel} .oc-answer b`), /^(Sim|Não)$/);
   }
+  // Sim ou Não das runas: a resposta vem da runa (direita Sim, invertida Não; Isa e Hagalaz Não)
+  const yn = await page.evaluate(() => {
+    switchTab('runes');
+    const out = [];
+    for (let i = 0; i < 60; i++) {
+      drawYesNo('runes');
+      const r = lastRuneReading[0];
+      out.push([r.reversed, r.baseName || r.name, document.querySelector('#rune-card .oc-answer b').textContent]);
+    }
+    return out;
+  });
+  for (const [rev, name, ans] of yn) {
+    assert.equal(ans, rev || name === 'Isa' || name === 'Hagalaz' ? 'Não' : 'Sim', `${name}${rev ? ' invertida' : ''} → ${ans}`);
+  }
   assert.equal(await page.$$eval('#tab-oracle .spread-card', e => e.length), 4);
   assert.equal(await page.$$eval('#tab-runes .spread-card', e => e.length), 9);
   assert.equal(await page.$$eval('#tab-tarot .spread-card', e => e.length), 9);
