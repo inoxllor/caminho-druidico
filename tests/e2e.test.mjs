@@ -999,17 +999,20 @@ test('tríades: tradicionais com origem, na Tríade do dia e em Saber', async ()
 
 test('IA: configuração rápida com 3 serviços grátis, chave reconhecida e teste da ligação', async () => {
   const { ctx, page, errors } = await open(base);
+  await page.addInitScript(() => { if (!sessionStorage.getItem('mig')) { sessionStorage.setItem('mig', '1'); localStorage.setItem('druid_ai_config', JSON.stringify({ apiKey: 'gsk_velha', baseUrl: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' })); } });
+  await page.reload();
   await page.route('https://api.groq.com/**', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"choices":[{"message":{"content":"ok"}}]}' }));
   await page.waitForSelector('#ai-config-box', { state: 'attached' });
   const free = await page.$$eval('#ai-config-box .ai-preset', bs => bs.filter(b => /Grátis/.test(b.textContent)).map(b => b.dataset.preset));
   assert.deepEqual(free, ['groq', 'gemini', 'openrouter']);
+  assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('druid_ai_config'))).model, 'openai/gpt-oss-120b', 'modelo retirado trocado');
   // Colar uma chave reconhece o serviço e preenche o endereço e o modelo
   await page.evaluate(() => { const k = document.getElementById('ai-api-key'); k.value = 'AIzaTESTE'; k.dispatchEvent(new Event('input', { bubbles: true })); });
   assert.equal(await page.inputValue('#ai-base-url'), 'https://generativelanguage.googleapis.com/v1beta/openai');
   assert.equal(await page.$eval('#ai-preset-steps', e => e.hidden), false);
   // Escolher o Groq e testar guarda a configuração
   await page.evaluate(() => { chooseAIPreset('groq'); document.getElementById('ai-api-key').value = 'gsk_teste'; });
-  assert.equal(await page.inputValue('#ai-model'), 'llama-3.3-70b-versatile');
+  assert.equal(await page.inputValue('#ai-model'), 'openai/gpt-oss-120b');
   await page.evaluate(() => testAIConfig());
   await page.waitForFunction(() => document.getElementById('ai-test-result').classList.contains('is-ok') && /guardada/.test(document.getElementById('ai-test-result').textContent));
   const saved = await page.evaluate(() => Object.keys(localStorage).map(k => localStorage.getItem(k)).find(v => v && v.includes('gsk_teste')));
