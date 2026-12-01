@@ -93,36 +93,61 @@ window.renderFestivalChecklist = function () {
 };
 
 // ——— 2. Biblioteca de símbolos ———
+// Lista compacta por grupos (revisão de densidade): uma linha por símbolo;
+// tocar numa linha mostra o texto completo.
+let libFilter = 'all', libAll = false;
 window.renderSymbolLibrary = function () {
   const box = $('library-results');
   if (!box) return;
   const q = ($('library-search')?.value || '').toLowerCase().trim();
-  const filter = $('library-filter')?.value || 'all';
-  const items = [];
   const runes = (typeof RUNES_DATA !== 'undefined' && RUNES_DATA) || window.RUNES_DATA || [];
   const ogham = (typeof OGHAM_DATA !== 'undefined' && OGHAM_DATA) || window.OGHAM_DATA || [];
   const tarot = (typeof NORDIC_TAROT_DECK !== 'undefined' && NORDIC_TAROT_DECK) || window.NORDIC_TAROT_DECK || [];
-  if (filter === 'all' || filter === 'rune') {
-    runes.forEach(r => items.push({ type: 'Runa', sym: r.symbol, name: r.name, text: r.meaning }));
+  const groups = [
+    { key: 'rune', title: 'Runas', items: runes.map(r => ({ sym: r.symbol, name: r.name, short: r.meaning, text: r.meaning })) },
+    { key: 'ogham', title: 'Ogham', items: ogham.map(o => ({ sym: o.symbol, name: `${o.name} · ${o.tree || ''}`, short: o.meaning, text: o.meaning })) },
+    { key: 'tarot', title: 'Tarot', items: tarot.map(c => ({ sym: '✦', name: c.name, short: c.upright || c.title || '', text: (c.artDesc ? c.artDesc + ' — ' : '') + (c.upright || c.title || '') + (c.reversed ? ' | Inv: ' + c.reversed : '') })) }
+  ];
+  const fbox = $('library-filter');
+  if (fbox && !fbox.dataset.ready) {
+    fbox.dataset.ready = '1';
+    fbox.addEventListener('click', e => {
+      const b = e.target.closest('button[data-v]');
+      if (!b) return;
+      libFilter = b.dataset.v; libAll = false;
+      fbox.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+      renderSymbolLibrary();
+    });
   }
-  if (filter === 'all' || filter === 'ogham') {
-    ogham.forEach(o => items.push({ type: 'Ogham', sym: o.symbol, name: `${o.name} · ${o.tree || ''}`, text: o.meaning }));
-  }
-  if (filter === 'all' || filter === 'tarot') {
-    tarot.forEach(c => items.push({ type: 'Tarot', sym: '✦', name: c.name, text: (c.artDesc ? c.artDesc + ' — ' : '') + (c.upright || c.title || '') + (c.reversed ? ' | Inv: ' + c.reversed : '') }));
-  }
-  const filtered = q ? items.filter(it => (it.name + it.text + it.type).toLowerCase().includes(q)) : items;
-  box.innerHTML = filtered.slice(0, 60).map(it => `
+  const LIMIT = 60;
+  let shown = 0, total = 0, html = '';
+  groups.forEach(g => {
+    if (libFilter !== 'all' && libFilter !== g.key) return;
+    const list = q ? g.items.filter(it => (it.name + it.text + g.title).toLowerCase().includes(q)) : g.items;
+    total += list.length;
+    const room = libAll || q ? list.length : Math.max(0, LIMIT - shown);
+    const part = list.slice(0, room);
+    shown += part.length;
+    if (!part.length) return;
+    html += `<h3 class="lib-group">${g.title} · ${list.length}</h3>` + part.map(it => `
     <article class="library-item">
-      <div class="flex items-start gap-3">
-        <span class="sym theme-glyph">${it.sym}</span>
-        <div>
-          <div class="text-[10px] uppercase tracking-wider theme-muted">${esc(it.type)}</div>
-          <h4 class="font-cinzel font-bold theme-title text-sm">${esc(it.name)}</h4>
-          <p class="text-xs theme-muted mt-1 leading-relaxed">${esc(it.text)}</p>
-        </div>
-      </div>
-    </article>`).join('') || '<p class="text-sm theme-muted">Nenhum símbolo encontrado.</p>';
+      <button type="button" class="lib-row" aria-expanded="false">
+        <span class="sym theme-glyph" aria-hidden="true">${it.sym}</span>
+        <span class="lib-txt"><span class="lib-name font-cinzel font-bold theme-title">${esc(it.name)}</span>
+        <span class="lib-short theme-muted">${esc(it.short)}</span><span class="lib-full theme-muted">${esc(it.text)}</span></span>
+      </button>
+    </article>`).join('');
+  });
+  if (shown < total) html += `<button type="button" class="lib-more btn-link">Mostrar todos (${total})</button>`;
+  box.innerHTML = html || '<p class="text-sm theme-muted">Nenhum símbolo encontrado.</p>';
+  if (!box.dataset.ready) {
+    box.dataset.ready = '1';
+    box.addEventListener('click', e => {
+      if (e.target.closest('.lib-more')) { libAll = true; renderSymbolLibrary(); return; }
+      const r = e.target.closest('.lib-row');
+      if (r) r.setAttribute('aria-expanded', String(r.getAttribute('aria-expanded') !== 'true'));
+    });
+  }
 };
 
 // ——— 3. Comparar tiragens ———
@@ -498,7 +523,7 @@ if (typeof _rt === 'function') {
 const _st = window.switchTab;
 window.switchTab = function (tabId) {
   _st(tabId);
-  if (tabId === 'library') { renderSymbolLibrary(); renderCompareSlots(); }
+  if (tabId === 'library') renderSymbolLibrary();
   if (tabId === 'journal') loadDreams();
   if (tabId === 'today') {
     try { updateLunarCounsel(); renderWeekIntention(); renderMonthReview(); } catch {}

@@ -799,7 +799,7 @@ window.I18N_EN = {
 "Conexão entre o microcosmo e o macrocosmo (Yggdrasil / Árvore do Mundo), poder da palavra.":"Connection between microcosm and macrocosm (Yggdrasil / World Tree), the power of the word.",
 "Configuração IA guardada neste dispositivo.":"AI settings saved on this device.",
 "Configurar PIN":"Set up PIN",
-"Configure a chave API em Sobre → Interpretação IA.":"Set up the API key in About → AI interpretation.",
+"Configure a chave API em Ajustes → Interpretação IA.":"Set up the API key in Settings → AI interpretation.",
 "Confirmar a árvore: o teixo é parecido e mortal. Evitar na gravidez.":"Make sure of the tree: yew looks similar and is deadly. Avoid in pregnancy.",
 "Conflitos familiares, apego excessivo ao passado ou sensação de desenraizamento.":"Family conflicts, excessive attachment to the past or a sense of uprootedness.",
 "Confronto necessário com a sombra, disciplina rigorosa e transformação inevitável.":"A necessary confrontation with the shadow, strict discipline and inevitable transformation.",
@@ -2969,5 +2969,14 @@ window.I18N_EN = {
 "Elementos":"Elements",
 "Os elementos":"The elements",
 "Lua & Sol · Caminho Druídico":"Moon & Sun · Druidic Path",
-"Elementos · Caminho Druídico":"Elements · Druidic Path"
+"Elementos · Caminho Druídico":"Elements · Druidic Path",
+"Mostrar todos":"Show all",
+"Pesquisar símbolos":"Search symbols",
+"Tipo de símbolo":"Symbol type",
+"Que serviços externos usa?":"Which outside services does it use?",
+"A app e os seus dados":"The app and your data",
+"Perfil, lembrete e exportações":"Profile, reminder and exports",
+"Instalar e modo offline":"Install and offline mode",
+"Nome, grau, .ics e PDF":"Name, grade, .ics and PDF",
+"A instalação da app, o perfil, os lembretes, as exportações e a interpretação IA estão agora em":"Installing the app, the profile, reminders, exports and AI interpretation are now in"
 };

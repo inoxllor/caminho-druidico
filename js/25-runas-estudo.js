@@ -120,7 +120,9 @@ function renderStudy() {
           <span class="rq-cell" title="${esc(r.name)}"><b>${esc(r.symbol)}</b><i>${esc((RUNE_LORE[r.name] || {}).sound || '')}</i></span>`).join('')}</div></div>`).join('')}
       </div>
     </details>`;
-  host.appendChild(box);
+  // O treino vem antes do guia (revisão de densidade)
+  const gallery = $('rune-gallery');
+  if (gallery && gallery.parentElement === host) gallery.before(box); else host.appendChild(box);
   box.querySelectorAll('.rq-mode').forEach(b => b.addEventListener('click', () => {
     mode = b.dataset.mode; store.set('druid_rune_quiz_mode', mode);
     box.querySelectorAll('.rq-mode').forEach(x => x.setAttribute('aria-pressed', String(x === b)));

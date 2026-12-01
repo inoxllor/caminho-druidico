@@ -109,7 +109,7 @@
     const host = document.getElementById('elements-list');
     if (!host || host.childElementCount) return;
     host.innerHTML = ELEMENTS.map(e => `
-      <article class="el-card theme-inner border rounded-xl" id="el-${e.key}" style="--el:${e.color}">
+      <article class="el-card theme-inner border rounded-xl" id="el-${e.key}" role="tabpanel" style="--el:${e.color}">
         <header class="el-head">
           <span class="el-ic" aria-hidden="true"><svg class="ic ic-lg"><use href="#i-${e.icon}"></use></svg></span>
           <h3 class="font-cinzel text-lg font-bold theme-title">${esc(e.name)}</h3>
@@ -123,11 +123,39 @@
           <button type="button" class="btn-link" onclick="switchTab('tarot')">Ver o naipe no Tarot</button>
         </div>
       </article>`).join('');
+    // Um elemento de cada vez (revisão de densidade): filtros por cima
+    const tabs = document.createElement('div');
+    tabs.className = 'subnav-2 el-tabs';
+    tabs.setAttribute('role', 'tablist');
+    tabs.setAttribute('aria-label', 'Elementos');
+    tabs.innerHTML = ELEMENTS.map(e => `<button type="button" role="tab" data-el="${e.key}" aria-controls="el-${e.key}">${esc(e.name)}</button>`).join('');
+    host.before(tabs);
+    let cur = null;
+    try { cur = localStorage.getItem('druid_element_tab'); } catch { /* nada */ }
+    const show = key => {
+      if (!ELEMENTS.some(e => e.key === key)) key = ELEMENTS[0].key;
+      tabs.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.el === key)));
+      host.querySelectorAll('.el-card').forEach(c => { c.hidden = c.id !== 'el-' + key; });
+      try { localStorage.setItem('druid_element_tab', key); } catch { /* nada */ }
+    };
+    tabs.addEventListener('click', ev => { const b = ev.target.closest('button[data-el]'); if (b) show(b.dataset.el); });
+    show(cur);
+    window.showElement = show;
   }
   const intro = document.getElementById('elements-intro');
   if (intro) intro.innerHTML = `${esc(T_INTRO)}`;
   const origin = document.getElementById('elements-origin');
-  if (origin) origin.innerHTML = `${TAG} ${esc(T_ORIGIN)}`;
+  if (origin) {
+    // A nota de origem fica em duas linhas; tocar mostra o resto
+    origin.innerHTML = `${TAG} ${esc(T_ORIGIN)}`;
+    origin.classList.add('el-origin');
+    origin.tabIndex = 0;
+    origin.setAttribute('role', 'button');
+    origin.setAttribute('aria-expanded', 'false');
+    const tog = () => origin.setAttribute('aria-expanded', String(origin.getAttribute('aria-expanded') !== 'true'));
+    origin.addEventListener('click', tog);
+    origin.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tog(); } });
+  }
   render();
   window.DruidElements = ELEMENTS;
 })();
