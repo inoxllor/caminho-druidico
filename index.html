@@ -2604,6 +2604,12 @@ html.theme-lantern .qr-box { background: #d4a0a0; }
 #privacy .privacy-more[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
 #privacy .privacy-more > :not(summary) + * { margin-top: .5rem; }
 .moved-note .btn-link { display: inline; min-height: 0; margin: 0; padding: 0; vertical-align: baseline; }
+
+/* Meditação em blocos (revisão de densidade, proposta 2) */
+.med-folded { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+.med-folded > div:first-child > h2, .med-folded > div:first-child > .eyebrow, .med-folded > .eyebrow { display: none; }
+.med-fold .tm-body > .med-folded::before, .med-fold .tm-body > .med-folded::after { display: none; }
+.med-fold #chakra-freqs { text-align: center; }
 </style>
 </head>
 <body id="app-body" data-design-version="10" class="min-h-screen flex flex-col lg:flex-row pb-20 lg:pb-0">
@@ -21139,6 +21145,83 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     mo.observe(document.body, { childList: true, subtree: true });
   };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+<script>
+/* ============================================================
+   Prática › Meditação mais curta (revisão de densidade, proposta 2)
+   As meditações guiadas vêm primeiro. Os sons e o canto do Awen,
+   os chakras, a respiração e o temporizador do Nemeton ficam em
+   blocos recolhidos, cada um com um resumo. O estado aberto/fechado
+   fica guardado. Os conteúdos continuam a ser criados pelos seus
+   ficheiros (index.html, js/22 e js/35); aqui só mudam de sítio.
+   ============================================================ */
+(() => {
+  const $ = id => document.getElementById(id);
+  const ls = {
+    get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* nada */ } }
+  };
+  const BLOCKS = [
+    ['sons', 'Sons e canto do Awen', 'Chuva, vento e drones'],
+    ['chakras', 'Chakras', '7 frequências · 396–963 Hz'],
+    ['respiracao', 'Respiração', 'Ciclo guiado 4-4'],
+    ['nemeton', 'Temporizador do Nemeton', '5 a 30 min, com taça']
+  ];
+
+  function block(key, title, hint) {
+    const d = document.createElement('details');
+    d.className = 'today-more med-fold theme-card border rounded-2xl';
+    d.dataset.key = key;
+    d.innerHTML = `<summary><span class="tm-title">${title}</span><span class="tm-hint">${hint}</span></summary><div class="tm-body"></div>`;
+    const k = 'druid_med_open_' + key;
+    if (ls.get(k) === '1') d.open = true;
+    d.addEventListener('toggle', () => ls.set(k, d.open ? '1' : '0'));
+    return d;
+  }
+
+  function init() {
+    const tab = $('tab-grounding');
+    const guided = $('guided-meditations');
+    const chakras = $('chakra-freqs');
+    if (!tab || !guided || !chakras || tab.querySelector('.med-folds')) return !!(tab && tab.querySelector('.med-folds'));
+    const grid = tab.querySelector(':scope > .grid');
+    if (!grid) return true;
+    const [sound, nemeton] = grid.querySelectorAll(':scope > .theme-card');
+    const breath = $('breath-circle') && $('breath-circle').parentElement;
+    if (!sound || !nemeton || !breath) return true;
+
+    // 1) As meditações guiadas passam para o topo
+    grid.before(guided);
+
+    // 2) Blocos recolhidos
+    const wrap = document.createElement('div');
+    wrap.className = 'med-folds space-y-3';
+    const B = Object.fromEntries(BLOCKS.map(([k, t, h]) => [k, block(k, t, h)]));
+    BLOCKS.forEach(([k]) => wrap.appendChild(B[k]));
+    guided.after(wrap);
+
+    const body = k => B[k].querySelector('.tm-body');
+    // Respiração e chakras saem do cartão dos sons
+    breath.classList.remove('pt-4', 'border-t');
+    body('respiracao').appendChild(breath);
+    body('chakras').appendChild(chakras);
+    // O cartão dos sons (com «Silenciar Áudio») e o do Nemeton entram inteiros
+    [sound, nemeton].forEach(c => c.classList.add('med-folded'));
+    body('sons').appendChild(sound);
+    body('nemeton').appendChild(nemeton);
+    grid.remove();
+    return true;
+  }
+
+  const start = () => {
+    if (init()) return;
+    // Os painéis das meditações e dos chakras podem chegar depois
+    const mo = new MutationObserver(() => { if (init()) mo.disconnect(); });
+    mo.observe(document.body, { childList: true, subtree: true });
+  };
+  window.MeditationFolds = { init };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
