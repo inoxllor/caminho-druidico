@@ -17,6 +17,8 @@ const ORIGINS = {
     ['Poemas rúnicos anglo-saxónico, norueguês e islandês', 'Inscrições do Futhark antigo (c. 150–800 d.C.)']],
   oracle: ['misto', 'O Ogham é antigo: há pedras gravadas na Irlanda e na Grã-Bretanha dos séculos IV a VI. As listas de palavras (Bríatharogam) são medievais. O uso do Ogham como oráculo é moderno.',
     ['Pedras com inscrições Ogham (séc. IV–VI)', 'Auraicept na nÉces e In Lebor Ogaim (manuscritos irlandeses medievais)']],
+  oghamlore: ['misto', 'As letras e a escrita ao longo do druim vêm das pedras gravadas (séc. IV a VI). Os nomes antigos e os kennings do Bríatharogam são medievais. A ligação de cada letra a uma árvore e a um mês é em parte moderna.',
+    ['Pedras com inscrições Ogham (séc. IV–VI)', 'Auraicept na nÉces e In Lebor Ogaim (manuscritos irlandeses medievais)']],
   herbal: ['misto', 'As letras Ogham são antigas, mas a ligação de cada letra a uma árvore só está completa nos textos medievais. As ervas de cada letra são uma escolha moderna. Os usos de fitoterapia são tradicionais e servem só para informação.',
     ['Auraicept na nÉces (medieval)', 'Gravuras de O. W. Thomé, «Flora von Deutschland» (1885), domínio público', 'Em caso de intoxicação: CIAV 800 250 250']],
   treewheel: ['moderno', 'O calendário de 13 meses arbóreos foi proposto por Robert Graves em «The White Goddess» (1948). Não há prova de que os antigos celtas o usassem; é hoje uma tradição moderna, muito usada no druidismo.',
@@ -75,7 +77,9 @@ function addOrigins() {
     const box = originBox(id);
     // Logo depois do cabeçalho do primeiro cartão da secção
     const head = sec.querySelector('h2');
-    const anchor = head && (head.closest('header, .text-center, div') || head);
+    let anchor = head && (head.closest('header, .text-center, div') || head);
+    // Se o título está numa linha com outras coisas (pesquisa, botões), a caixa vai por baixo da linha toda
+    if (anchor && anchor.parentElement && anchor.parentElement !== sec && /\bjustify-between\b/.test(anchor.parentElement.className)) anchor = anchor.parentElement;
     if (anchor && anchor !== sec) anchor.after(box); else sec.prepend(box);
   });
 }

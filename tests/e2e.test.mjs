@@ -497,7 +497,7 @@ test('Prática › Bosque: festas, peças novas, céu, animais, tamanho, vários
 test('runas no Saber: guia completo e treino', async () => {
   const { ctx, page, errors } = await open(base);
   await page.evaluate(() => switchTab('runes'));
-  await page.click('#rune-mode-gallery');
+  await page.click('[data-sub="runelore"]:visible');
   assert.equal(await page.evaluate(() => document.body.dataset.tab), 'runelore');
   assert.equal(await page.evaluate(() => document.body.dataset.realm), 'oraculos');
   assert.equal(await page.$$eval('#rune-gallery-grid .rl-card', els => els.length), 24);
@@ -718,8 +718,14 @@ test('estudo do Ogham: escrever em Ogham, saber antigo e treino', async () => {
   assert.equal(await page.evaluate(() => toOgham('Beith')), '᚛ᚁᚓᚔᚈᚆ᚜');
   assert.equal(await page.evaluate(() => toOgham('Ana Luísa')), '᚛ᚐᚅᚐ ᚂᚗᚄᚐ᚜');
   assert.equal(await page.evaluate(() => toOgham('Ana Luísa', { useForfeda: false })), '᚛ᚐᚅᚐ ᚂᚒᚔᚄᚐ᚜');
+  // O estudo vive agora em Oráculos › Ogham › Aprender; as Plantas abrem no guia
+  assert.equal(await page.$('#tab-herbal #ogham-study'), null);
+  await page.evaluate(() => switchTab('oracle'));
+  await page.click('[data-sub="oghamlore"]:visible');
+  assert.equal(await page.evaluate(() => document.body.dataset.realm), 'oraculos');
   await page.fill('#ogham-write-input', 'Coll');
   assert.equal(await page.textContent('#ogham-write-out'), '᚛ᚉᚑᚂᚂ᚜');
+  await page.evaluate(() => switchTab('herbal'));
   const lore = await page.$$eval('#tree-list .ogham-lore', els => els.length);
   assert.equal(lore, 20, 'cada letra deve ter o nome antigo e o Bríatharogam');
   const plates = await page.$$eval('#tree-list .bot-plate img', els => els.length);
@@ -736,7 +742,8 @@ test('estudo do Ogham: escrever em Ogham, saber antigo e treino', async () => {
   await page.click('dialog.bot-zoom [data-close]');
   await page.click('#ficha-dialog [data-close]');
   await page.waitForFunction(() => document.querySelectorAll('#tree-list > [data-tree]').length === 20); // a ficha volta ao seu lugar
-  await page.click('#ogham-quiz-options button');
+  await page.evaluate(() => switchTab('oghamlore'));
+  await page.click('#ogham-quiz-options button >> nth=0');
   assert.match(await page.textContent('#ogham-quiz-score'), /Acertos: \d de 1/);
   await page.click('#ogham-quiz-next');
   assert.equal(await page.$$eval('#ogham-quiz-options button:not([disabled])', b => b.length), 4);

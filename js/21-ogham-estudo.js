@@ -103,7 +103,7 @@ if (typeof baseRender === 'function') {
 
 /* ——— Painel de estudo ——— */
 function renderStudyPanel() {
-  const host = $('tab-herbal');
+  const host = $('tab-oghamlore');
   if (!host || $('ogham-study')) return;
   const panel = document.createElement('div');
   panel.id = 'ogham-study';
@@ -148,8 +148,7 @@ function renderStudyPanel() {
       </div>
       <p class="text-xs theme-muted">Os nomes antigos e os kennings do Bríatharogam vêm dos manuscritos irlandeses medievais. As traduções são aproximadas: vários nomes têm sentido incerto, e a associação de cada letra a uma árvore e a um mês é em parte uma leitura moderna (o «calendário das árvores» é do séc. XX).</p>
     </div>`;
-  const first = host.firstElementChild;
-  host.insertBefore(panel, first ? first.nextSibling : null);
+  host.appendChild(panel); // depois dos seletores (Ogham/Runas/Tarot e Tirar/Aprender)
 
   // Escrever
   const input = $('ogham-write-input'), out = $('ogham-write-out'), forf = $('ogham-write-forfeda');
@@ -217,24 +216,8 @@ function renderScore() {
   if (el) el.textContent = s.total ? `Acertos: ${s.right} de ${s.total} (${Math.round(100 * s.right / s.total)}%)` : 'Ainda sem respostas.';
 }
 
-/* Atalho a partir do oráculo de Ogham */
-function addOracleShortcut() {
-  const tab = $('tab-oracle');
-  if (!tab || $('ogham-study-link')) return;
-  const p = document.createElement('p');
-  p.id = 'ogham-study-link';
-  p.className = 'text-center';
-  p.innerHTML = '<button type="button" class="theme-inner theme-muted border text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Estudar as letras e escrever em Ogham</button>';
-  p.querySelector('button').addEventListener('click', () => {
-    switchTab('herbal');
-    setTimeout(() => $('ogham-study')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
-  });
-  const hist = $('reading-history');
-  tab.insertBefore(p, hist || null);
-}
-
 window.OGHAM_LORE = OGHAM_LORE;
 window.OGHAM_FORFEDA = FORFEDA;
-const init = () => { renderStudyPanel(); addOracleShortcut(); if ($('tree-list')) window.renderHerbalList($('herbal-search')?.value || ''); };
+const init = () => { renderStudyPanel(); if ($('tree-list')) window.renderHerbalList($('herbal-search')?.value || ''); };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
