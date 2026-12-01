@@ -2978,5 +2978,11 @@ window.I18N_EN = {
 "Perfil, lembrete e exportações":"Profile, reminder and exports",
 "Instalar e modo offline":"Install and offline mode",
 "Nome, grau, .ics e PDF":"Name, grade, .ics and PDF",
-"A instalação da app, o perfil, os lembretes, as exportações e a interpretação IA estão agora em":"Installing the app, the profile, reminders, exports and AI interpretation are now in"
+"A instalação da app, o perfil, os lembretes, as exportações e a interpretação IA estão agora em":"Installing the app, the profile, reminders, exports and AI interpretation are now in",
+"Sons e canto do Awen":"Sounds and Awen chant",
+"Chuva, vento e drones":"Rain, wind and drones",
+"7 frequências · 396–963 Hz":"7 frequencies · 396–963 Hz",
+"Ciclo guiado 4-4":"Guided 4-4 cycle",
+"Temporizador do Nemeton":"Nemeton timer",
+"5 a 30 min, com taça":"5 to 30 min, with a bowl"
 };

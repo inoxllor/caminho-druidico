@@ -928,6 +928,8 @@ test('versão en-GB: tradução, datas, pesquisa e voltar ao português', async 
 test('frequências dos chakras: 7 chakras, duas afinações, tocar e silenciar', async () => {
   const { ctx, page, errors } = await open(base);
   await page.evaluate(() => switchTab('grounding'));
+  await page.click('.med-fold[data-key="chakras"] > summary');
+  await page.click('.med-fold[data-key="sons"] > summary');
   assert.equal(await page.locator('#chakra-freqs .ck-item').count(), 7);
   assert.match(await page.textContent('#chakra-freqs'), /Coração.*639 Hz/s);
   assert.match(await page.textContent('#chakra-freqs'), /não substitui cuidados médicos/);
@@ -1081,6 +1083,12 @@ test('Densidade: Biblioteca em lista, Elementos um a um, Sobre curto e Runas com
   await page.evaluate(() => openSettingsAt('ia'));
   assert.equal(await page.isVisible('#ai-api-key'), true);
   await page.evaluate(() => closeSettings());
+  // Meditação: as guiadas primeiro e as outras ferramentas em blocos fechados
+  await page.evaluate(() => switchTab('grounding'));
+  await page.waitForSelector('#tab-grounding .med-folds');
+  assert.equal(await page.evaluate(() => document.querySelector('#tab-grounding .med-folds').previousElementSibling.id), 'guided-meditations');
+  assert.deepEqual(await page.$$eval('#tab-grounding .med-fold', d => d.map(x => x.dataset.key + (x.open ? '+' : ''))), ['sons', 'chakras', 'respiracao', 'nemeton']);
+  assert.ok(await page.evaluate(() => !!document.querySelector('.med-fold[data-key="nemeton"] #btn-med-toggle')));
   // Runas › Aprender: o treino vem antes do guia
   await page.evaluate(() => switchTab('runelore'));
   assert.equal(await page.evaluate(() => !!(document.getElementById('rune-study').compareDocumentPosition(document.getElementById('rune-gallery')) & Node.DOCUMENT_POSITION_FOLLOWING)), true);

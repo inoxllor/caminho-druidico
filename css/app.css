@@ -2587,3 +2587,9 @@ html.theme-lantern .qr-box { background: #d4a0a0; }
 #privacy .privacy-more[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
 #privacy .privacy-more > :not(summary) + * { margin-top: .5rem; }
 .moved-note .btn-link { display: inline; min-height: 0; margin: 0; padding: 0; vertical-align: baseline; }
+
+/* Meditação em blocos (revisão de densidade, proposta 2) */
+.med-folded { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+.med-folded > div:first-child > h2, .med-folded > div:first-child > .eyebrow, .med-folded > .eyebrow { display: none; }
+.med-fold .tm-body > .med-folded::before, .med-fold .tm-body > .med-folded::after { display: none; }
+.med-fold #chakra-freqs { text-align: center; }
