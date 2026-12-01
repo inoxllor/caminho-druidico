@@ -78,11 +78,11 @@ dialog{padding:0}
 }
 .theme-stone {
     --bg-body: #101214; --bg-header: #16191e; --bg-card: #1e2229; --bg-inner: #13161b;
-    --border-color: #2e333c; --border-hover: #94a3b8;
-    --text-title: #f1f5f9; --text-accent: #cbd5e1; --text-muted: #94a3b8;
-    --glyph-highlight: #38bdf8; --info-highlight: #bae6fd;
+    --border-color: #2e333c; --border-hover: #c9a54a;
+    --text-title: #f1f5f9; --text-accent: #ecd28c; --text-muted: #94a3b8;
+    --glyph-highlight: #f2c14e; --info-highlight: #f5dc95;
     --moon-color: #f1f5f9; --sun-color: #fde68a;
-    --btn-primary: #475569; --on-primary: #ffffff;
+    --btn-primary: #57524a; --on-primary: #ffffff;
     --elem-earth: #fbbf24; --elem-air: #7dd3fc; --elem-fire: #f87171; --elem-water: #60a5fa;
     --ok: #6ee7b7; --danger: #fca5a5;
 }
@@ -1910,16 +1910,16 @@ html.ts-xl .bot-nav-item .ic { width: 1.6rem; height: 1.6rem; } html.ts-xl .bot-
 .today-resume .ic { width: 1.1rem; height: 1.1rem; color: var(--text-accent); }
 
 /* ——— Hoje mais compacto no telemóvel ——— */
+/* Gravura em cima, a toda a largura; texto e cartões da Lua e da festa por baixo, sem apertos */
 @media (max-width: 639px) {
-  .tf-card { grid-template-columns: 6rem minmax(0, 1fr); gap: .9rem; align-items: start; }
-  .tf-art { height: 8rem; overflow: hidden; padding: .3rem; }
-  .tf-plate { min-height: 0; height: 100%; max-height: none; }
+  .tf-card { grid-template-columns: 1fr; gap: .9rem; padding: 1rem; }
+  .tf-art { height: 10.5rem; overflow: hidden; padding: .35rem; }
+  .tf-plate { min-height: 0; height: 100%; width: 100%; max-height: none; object-fit: contain; }
   .tf-title { font-size: 1.3rem; }
   .tf-meaning { font-size: .95rem; }
-  .tf-stats { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; margin-left: -6.9rem; }
-  .tf-stat { min-height: 0; padding: .55rem .6rem; gap: .5rem; }
-  .tf-stat .tf-moon, .tf-stat .tf-ic { width: 32px; height: 32px; }
-  .tf-foot { margin-left: -6.9rem; }
+  .tf-stats { grid-template-columns: 1fr; }
+  .tf-stat { min-height: 0; padding: .6rem .75rem; gap: .65rem; }
+  .tf-stat .tf-moon, .tf-stat .tf-ic { width: 36px; height: 36px; }
 }
 
 /* ——— Menos ornamento: o traço das etiquetas e os cantos só nos oráculos;
@@ -2405,7 +2405,8 @@ html.bq-med-on { overflow: hidden; }
 .has-2min .tf-stat, .has-2min .tf-art { position: relative; }
 .has-2min .tf-stat::after, .has-2min .tf-art::after { position: absolute; top: .4rem; right: .45rem; display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; font-size: .7rem; font-weight: 700; line-height: 1; color: var(--on-primary); background: var(--btn-primary); opacity: .9; pointer-events: none; }
 .has-2min .tf-stat:nth-child(1)::after { content: "1"; }
-.has-2min .tf-stat:nth-child(2)::after, .has-2min .tf-art::after { content: "2"; }
+.has-2min .tf-art::after { content: "2"; }
+.has-2min .tf-stat:nth-child(2)::after { content: none; }
 .has-2min #first-steps { display: none; } /* o percurso substitui os «Primeiros passos» */
 .tm2-flash { outline: 2px solid var(--text-accent); outline-offset: 3px; transition: outline-color .6s ease; }
 /* passo 3: registo rápido */
@@ -2429,7 +2430,7 @@ html.bq-med-on { overflow: hidden; }
   .tm2-head { padding: .5rem .55rem .55rem .7rem; }
   .tm2-steps { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .tm2-steps a { gap: .3rem; min-height: 38px; padding: .2rem .35rem .2rem .25rem; border-radius: .7rem; font-size: .74rem; line-height: 1.15; }
-  .tm2-steps .tm2-n { width: 1.35rem; height: 1.35rem; font-size: .72rem; }
+  .tm2-steps .tm2-n { width: 1.35rem; height: 1.35rem; font-size: 12px; }
   .tm2-form { flex-direction: column; }
 }
 
@@ -2493,6 +2494,36 @@ html.theme-lantern .qr-box { background: #d4a0a0; }
 .ai-test { font-size: .85rem; min-height: 1.2em; }
 .ai-test.is-ok { color: var(--text-accent); }
 .ai-test.is-err { color: #f87171; }
+
+/* Revisão de dezembro: o guia de tiragem é um link discreto, não um terceiro nível de botões */
+.oracle-head .oracle-guide-link { display: flex; margin: .25rem auto 0; font-size: .8125rem; }
+/* Diário: cópias e exportação recolhidas num só botão; apagar fica separado no fim */
+.journal-export > summary { list-style: none; display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; }
+.journal-export > summary::-webkit-details-marker { display: none; }
+.journal-export > summary::after { content: ""; width: .5rem; height: .5rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform .2s; }
+.journal-export[open] > summary::after { transform: rotate(-135deg) translateY(-1px); }
+.jx-body { display: grid; gap: .6rem; margin-top: .9rem; }
+.jx-h { font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); margin-top: .25rem; }
+.jx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .5rem; }
+.jx-grid .jx-btn { text-align: center; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+.jx-danger { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin-top: .6rem; padding-top: .9rem; border-top: 1px dashed var(--border-color); }
+
+/* Revisão de dezembro: as marcas ⊙ Calculado e ✦ Tradição ficam neutras (o símbolo já distingue),
+   para que cada ecrã tenha uma só cor de destaque: a do reino */
+.src-tag { font-size: 12px; }
+.src-calc, .src-trad { color: var(--text-muted); border-color: var(--border-color); background: color-mix(in srgb, var(--text-muted) 8%, transparent); }
+.src-tag.src-mini { font-size: 12px; }
+
+/* Revisão de dezembro: nenhum texto abaixo de 12 px (rótulos, chips, calendário lunar, barra de baixo) */
+.text-\[11px\], .text-\[10px\],
+.bot-nav-item, .bot-nav-item span, .tm2-n, .tm2-steps a, .origin-tag, .rq-cell i,
+.lunar-cal-weekdays span, .lunar-day .ld-num, .tw-extra span, .oc-extra span, .anc-help-h, .ck-skt, .gm-grade-tag,
+.bq-sub, .bq-item small, #tab-bosque small, .hv-chip small, .tf-st .t-lb, .nav-group, .today-chip .t-lb, .today-tile .t-lb,
+.altar-status, .oc-chip, .oc-pos, .oc-answer span, .hdr-btn span, .bot-plate figcaption span, .bot-latin, .bot-zoom figcaption span,
+.ogham-lore .lore-k, .spreads-title, .eyebrow, .rl-mean b, .rl-rev b { font-size: 12px; }
+.lunar-day .ld-ev { font-size: 12px; letter-spacing: 0; }
+@media (max-width: 639px) { .lunar-cal-grid { gap: .25rem; } .lunar-day { height: 52px; padding: .15rem 0; } .lunar-day .ld-ev { font-size: 12px; font-weight: 600; letter-spacing: -.01em; } }
+@media (max-width: 359px) { .lunar-day .ld-ev { display: none; } } /* ecrãs muito estreitos: a lua desenhada e a legenda bastam */
 </style>
 </head>
 <body id="app-body" data-design-version="10" class="min-h-screen flex flex-col lg:flex-row pb-20 lg:pb-0">
@@ -2655,11 +2686,7 @@ html.theme-lantern .qr-box { background: #d4a0a0; }
                         <p class="eyebrow">Elder Futhark · 24 runas</p>
                         <h2 class="font-cinzel text-2xl lg:text-3xl font-bold theme-title">Oráculo de Runas</h2>
                         <p class="oracle-sub">Pedras gravadas com os símbolos ancestrais da sabedoria nórdica e germânica. Concentre-se numa pergunta e lance as runas.</p>
-                        <div class="seg" role="group" aria-label="Modo">
-                            <button type="button" onclick="switchRuneMode('draw')" id="rune-mode-draw" aria-pressed="true" class="bg-[var(--btn-primary)] text-[var(--on-primary)] text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer">Tiragem rúnica</button>
-                            <button type="button" onclick="switchTab('runelore')" id="rune-mode-gallery" class="theme-inner theme-muted border border-[var(--border-color)] text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer">Guia & treino (24) →</button>
-                            <button type="button" onclick="openReadingGuide('runes')" class="theme-inner theme-muted border border-[var(--border-color)] text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer">Guia de tiragem</button>
-                        </div>
+                        <button type="button" onclick="openReadingGuide('runes')" class="btn-link oracle-guide-link">Como fazer uma tiragem?</button>
                     </header>
 
                     <!-- Resultado em destaque (acima das opções de tiragem) -->
@@ -2698,8 +2725,8 @@ html.theme-lantern .qr-box { background: #d4a0a0; }
                         <div class="seg" role="group" aria-label="Modo">
                             <button type="button" onclick="switchTarotMode('draw')" id="tarot-mode-draw" class="bg-[var(--btn-primary)] text-[var(--on-primary)] text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer">Tiragem das Nornas</button>
                             <button type="button" onclick="switchTarotMode('gallery')" id="tarot-mode-gallery" class="theme-inner theme-muted border border-[var(--border-color)] text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer">Grimório (78 cartas)</button>
-                            <button type="button" onclick="openReadingGuide('tarot')" class="theme-inner theme-muted border border-[var(--border-color)] text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer">Guia de tiragem</button>
                         </div>
+                        <button type="button" onclick="openReadingGuide('tarot')" class="btn-link oracle-guide-link">Como fazer uma tiragem?</button>
                     </header>
 
                     <!-- Resultado em destaque (acima das opções de tiragem) -->
@@ -2764,9 +2791,7 @@ html.theme-lantern .qr-box { background: #d4a0a0; }
                         <p class="eyebrow">Bosque celta · 20 feda</p>
                         <h2 class="font-cinzel text-2xl lg:text-3xl font-bold theme-title">Oráculo de Ogham</h2>
                         <p class="oracle-sub">As letras das árvores sagradas, gravadas em varas de madeira. Segure a pergunta no coração e tire as varas do saco.</p>
-                        <div class="seg" role="group" aria-label="Ajuda">
-                            <button type="button" onclick="openReadingGuide('ogham')" class="theme-inner theme-muted border border-[var(--border-color)] text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer">Guia de tiragem</button>
-                        </div>
+                        <button type="button" onclick="openReadingGuide('ogham')" class="btn-link oracle-guide-link">Como fazer uma tiragem?</button>
                     </header>
 
                     <!-- Resultado em destaque (acima das opções de tiragem) -->
@@ -2848,7 +2873,7 @@ html.theme-lantern .qr-box { background: #d4a0a0; }
                     <div class="theme-inner border rounded-xl p-5 lg:p-6 flex flex-col justify-between space-y-5 sky-part">
                         <div class="flex items-center justify-between gap-4">
                             <div>
-                                <div class="eyebrow">Ciclo Lunar Sinódico (29.53d)</div>
+                                <div class="eyebrow">Ciclo lunar sinódico (29,5 dias)</div>
                                 <h2 id="moon-phase-name" class="font-cinzel text-2xl theme-info-hl font-bold mt-1">—</h2>
                                 <p id="moon-details" class="text-sm theme-muted mt-1"></p>
                             </div>
@@ -2871,19 +2896,19 @@ html.theme-lantern .qr-box { background: #d4a0a0; }
                                 <line x1="160" y1="14" x2="160" y2="162" stroke="var(--border-color)" stroke-width="1" opacity="0.6"/>
                                 <!-- Marcadores das 4 fases principais -->
                                 <circle cx="160" cy="150" r="7" fill="var(--bg-body)" stroke="var(--text-muted)" stroke-width="1.5"/>
-                                <text x="160" y="170" text-anchor="middle" font-size="9.5" fill="var(--text-muted)">Lua Nova (0d)</text>
+                                <text x="160" y="170" text-anchor="middle" font-size="9.5" fill="var(--text-muted)">Lua Nova (0 d)</text>
 
                                 <path d="M 222 81 A 7 7 0 0 1 222 95 Z" fill="var(--moon-color)"/>
                                 <circle cx="222" cy="88" r="7" fill="none" stroke="var(--text-muted)" stroke-width="1.2"/>
-                                <text x="234" y="91" text-anchor="start" font-size="9.5" fill="var(--text-muted)">Q. Cresc. (7.4d)</text>
+                                <text x="234" y="91" text-anchor="start" font-size="9.5" fill="var(--text-muted)">Q. Cresc. (7,4 d)</text>
 
                                 <!-- Lua Cheia: branca/prateada (não amarela) -->
                                 <circle cx="160" cy="26" r="7" fill="var(--moon-color)"/>
-                                <text x="160" y="11" text-anchor="middle" font-size="9.5" fill="var(--moon-color)" font-weight="bold">Lua Cheia (14.8d)</text>
+                                <text x="160" y="11" text-anchor="middle" font-size="9.5" fill="var(--moon-color)" font-weight="bold">Lua Cheia (14,8 d)</text>
 
                                 <path d="M 98 81 A 7 7 0 0 0 98 95 Z" fill="var(--moon-color)"/>
                                 <circle cx="98" cy="88" r="7" fill="none" stroke="var(--text-muted)" stroke-width="1.2"/>
-                                <text x="86" y="91" text-anchor="end" font-size="9.5" fill="var(--text-muted)">Q. Ming. (22.1d)</text>
+                                <text x="86" y="91" text-anchor="end" font-size="9.5" fill="var(--text-muted)">Q. Ming. (22,1 d)</text>
 
                                 <!-- Terra no centro -->
                                 <circle cx="160" cy="88" r="14" fill="color-mix(in srgb, var(--elem-water) 25%, var(--bg-card))" stroke="var(--elem-water)" stroke-width="1.5"/>
@@ -3562,19 +3587,30 @@ Verso 2...
 Verso 3..." class="w-full h-72 lg:h-80 theme-inner border rounded-xl p-5 theme-title font-cinzel text-sm leading-relaxed"></textarea>
                     </div>
                     
-                    <div class="flex flex-wrap gap-3 justify-between items-center pt-3 border-t border-[var(--border-color)]">
-                        <div class="flex flex-wrap gap-2.5">
-                            <button onclick="exportJournalTXT()" class="theme-inner theme-title border text-sm font-semibold py-2.5 px-4 rounded-lg transition hover:border-[var(--border-hover)] cursor-pointer">Exportar TXT</button>
-                            <button onclick="exportJournalPDF()" class="theme-inner theme-title border text-sm font-semibold py-2.5 px-4 rounded-lg transition hover:border-[var(--border-hover)] cursor-pointer">Exportar PDF</button>
-                            <button onclick="exportBackupJSON()" class="theme-inner theme-title border text-sm font-semibold py-2.5 px-4 rounded-lg transition hover:border-[var(--border-hover)] cursor-pointer">Backup JSON</button>
-                            <button onclick="showBackupQR()" class="theme-inner theme-title border text-sm font-semibold py-2.5 px-4 rounded-lg transition hover:border-[var(--border-hover)] cursor-pointer">Backup QR</button>
-                            <button onclick="exportShareCard('last')" class="theme-inner theme-title border text-sm font-semibold py-2.5 px-4 rounded-lg transition hover:border-[var(--border-hover)] cursor-pointer">Cartão PNG</button>
-                            <label class="theme-inner theme-title border text-sm font-semibold py-2.5 px-4 rounded-lg transition cursor-pointer hover:border-[var(--border-hover)]">
-                                Importar Backup <input type="file" id="import-json-file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
-                            </label>
+                    <!-- Cópias e exportação num só sítio; apagar fica à parte, no fim -->
+                    <details id="journal-export" class="journal-export pt-3 border-t border-[var(--border-color)]">
+                        <summary class="jx-summary theme-inner theme-title border text-sm font-semibold py-2.5 px-4 rounded-lg cursor-pointer">Cópia e exportação…</summary>
+                        <div class="jx-body">
+                            <p class="jx-h">Guardar uma cópia</p>
+                            <div class="jx-grid">
+                                <button type="button" onclick="exportBackupJSON()" class="jx-btn theme-inner theme-title border text-sm font-semibold py-2.5 px-4 rounded-lg transition hover:border-[var(--border-hover)] cursor-pointer">Cópia de segurança (JSON)</button>
+                                <button type="button" onclick="showBackupQR()" class="jx-btn theme-inner theme-title border text-sm font-semibold py-2.5 px-4 rounded-lg transition hover:border-[var(--border-hover)] cursor-pointer">Cópia por QR</button>
+                                <label class="jx-btn theme-inner theme-title border text-sm font-semibold py-2.5 px-4 rounded-lg transition hover:border-[var(--border-hover)] cursor-pointer">
+                                    Repor uma cópia <input type="file" id="import-json-file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
+                                </label>
+                            </div>
+                            <p class="jx-h">Ler ou partilhar</p>
+                            <div class="jx-grid">
+                                <button type="button" onclick="exportJournalTXT()" class="jx-btn theme-inner theme-title border text-sm font-semibold py-2.5 px-4 rounded-lg transition hover:border-[var(--border-hover)] cursor-pointer">Texto (TXT)</button>
+                                <button type="button" onclick="exportJournalPDF()" class="jx-btn theme-inner theme-title border text-sm font-semibold py-2.5 px-4 rounded-lg transition hover:border-[var(--border-hover)] cursor-pointer">PDF para imprimir</button>
+                                <button type="button" onclick="exportShareCard('last')" class="jx-btn theme-inner theme-title border text-sm font-semibold py-2.5 px-4 rounded-lg transition hover:border-[var(--border-hover)] cursor-pointer">Cartão PNG</button>
+                            </div>
+                            <div class="jx-danger">
+                                <p class="text-sm theme-muted">Apagar apaga todas as entradas deste dispositivo. Guarde antes uma cópia.</p>
+                                <button type="button" onclick="clearJournal()" class="border text-sm py-2.5 px-4 rounded-lg transition cursor-pointer tone-danger">Apagar o diário</button>
+                            </div>
                         </div>
-                        <button onclick="clearJournal()" class="border text-sm py-2.5 px-4 rounded-lg transition cursor-pointer tone-danger">Limpar Diário</button>
-                    </div>
+                    </details>
                 </div>
                 <!-- Intenção da semana e estatísticas (vieram do Hoje, que é só para ler) -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 journal-extras">
@@ -3702,6 +3738,9 @@ Verso 3..." class="w-full h-72 lg:h-80 theme-inner border rounded-xl p-5 theme-t
             </section>
 
             <!-- HERBAL -->
+            <!-- OGHAM: ESTUDO E ESCRITA (Oráculos › Ogham › Aprender); conteúdo em js/21-ogham-estudo.js -->
+            <section id="tab-oghamlore" class="tab-content space-y-6 tab-in hidden"></section>
+
             <section id="tab-herbal" class="tab-content space-y-6 tab-in hidden">
                 <div class="theme-card border rounded-2xl p-6 lg:p-8 space-y-5">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -4065,6 +4104,7 @@ const PATTERNS = [
   [/^"(.+)"$/, m => { const r = tx(m[1]); return r == null ? null : `"${r}"`; }],
   [/^(.+) — ([^—]+?) \| Inv: (.+)$/, m => `${T(m[1])} — ${T(m[2])} | Rev: ${T(m[3])}`],
   [/^(.+?\.) Erva: (.+)\.$/, m => `${T(m[1])} Herb: ${T(m[2])}.`],
+  [/^Idade: (\d+),(\d) dias • Iluminação: (\d+)% • (.+)$/, m => `Age: ${m[1]}.${m[2]} days • Illumination: ${m[3]}% • ${m[4]}`],
   [/^(\d+) runas? saíram? invertidas?\.$/, m => `${pl(m[1], 'rune', 'runes')} came out reversed.`],
   [/^(\d+) tiragens este mês$/, m => `${pl(m[1], 'spread', 'spreads')} this month`],
   [/^(\d+): (\d+) leituras?$/, m => `${m[1]}: ${pl(m[2], 'reading', 'readings')}`],
@@ -4969,7 +5009,7 @@ function updateAstronomy() {
     const moonArt = size => (window.moonDaySVG ? moonDaySVG(now, size) : icon);
     if (moonIconEl) moonIconEl.innerHTML = moonArt(56);
     if (moonNameEl) moonNameEl.textContent = phaseName;
-    if (moonDetailsEl) moonDetailsEl.textContent = `Idade: ${phaseAge.toFixed(1)} dias • Iluminação: ${illumination}% • ${now.toLocaleDateString('pt-PT')}`;
+    if (moonDetailsEl) moonDetailsEl.textContent = `Idade: ${phaseAge.toFixed(1).replace('.', ',')} dias • Iluminação: ${illumination}% • ${now.toLocaleDateString('pt-PT')}`;
     const topMoonIcon = document.getElementById('top-moon-icon');
     const topMoonText = document.getElementById('top-moon-text');
     if (topMoonIcon) topMoonIcon.innerHTML = moonArt(22);
@@ -8502,13 +8542,14 @@ ${reading.items.map(it => `- ${it.pos}${it.hint ? ' (' + it.hint + ')' : ''}: ${
   ];
   // Segunda linha: secções que pertencem a outra (a primeira é a própria)
   const CHILDREN = {
+    oracle: [['oracle', 'Tirar'], ['oghamlore', 'Aprender']],
     runes: [['runes', 'Tirar'], ['runelore', 'Aprender']],
     ritual: [['ritual', 'Liturgia'], ['altar', 'Altar'], ['compass', 'Bússola'], ['ancestors', 'Antepassados']],
     library: [['library', 'Biblioteca'], ['@glossary', 'Glossário'], ['obod', 'Graus'], ['orgs', 'Ordens'], ['grove', 'Grove local']]
   };
   // Nome completo de cada secção (título da página, pesquisa, «Continuar onde parei»)
   const NAMES = {
-    today: 'Hoje', oracle: 'Ogham', runes: 'Runas', runelore: 'Runas: guia & treino', tarot: 'Tarot nórdico',
+    today: 'Hoje', oracle: 'Ogham', oghamlore: 'Ogham: estudo & escrita', runes: 'Runas', runelore: 'Runas: guia & treino', tarot: 'Tarot nórdico',
     astro: 'Lua & Sol', wheel: 'Roda do Ano', treewheel: 'Roda das árvores',
     journal: 'Diário', ritual: 'Liturgia & rituais', altar: 'Altar', compass: 'Bússola', ancestors: 'Constelações & antepassados', grounding: 'Meditação & som', bosque: 'Bosque sagrado',
     herbal: 'Árvores & ervas', elements: 'Elementos', triads: 'Tríades', library: 'Biblioteca', obod: 'Graus OBOD', orgs: 'Organizações', grove: 'Grove local',
@@ -8919,7 +8960,7 @@ if (typeof baseRender === 'function') {
 
 /* ——— Painel de estudo ——— */
 function renderStudyPanel() {
-  const host = $('tab-herbal');
+  const host = $('tab-oghamlore');
   if (!host || $('ogham-study')) return;
   const panel = document.createElement('div');
   panel.id = 'ogham-study';
@@ -8964,8 +9005,7 @@ function renderStudyPanel() {
       </div>
       <p class="text-xs theme-muted">Os nomes antigos e os kennings do Bríatharogam vêm dos manuscritos irlandeses medievais. As traduções são aproximadas: vários nomes têm sentido incerto, e a associação de cada letra a uma árvore e a um mês é em parte uma leitura moderna (o «calendário das árvores» é do séc. XX).</p>
     </div>`;
-  const first = host.firstElementChild;
-  host.insertBefore(panel, first ? first.nextSibling : null);
+  host.appendChild(panel); // depois dos seletores (Ogham/Runas/Tarot e Tirar/Aprender)
 
   // Escrever
   const input = $('ogham-write-input'), out = $('ogham-write-out'), forf = $('ogham-write-forfeda');
@@ -9033,25 +9073,9 @@ function renderScore() {
   if (el) el.textContent = s.total ? `Acertos: ${s.right} de ${s.total} (${Math.round(100 * s.right / s.total)}%)` : 'Ainda sem respostas.';
 }
 
-/* Atalho a partir do oráculo de Ogham */
-function addOracleShortcut() {
-  const tab = $('tab-oracle');
-  if (!tab || $('ogham-study-link')) return;
-  const p = document.createElement('p');
-  p.id = 'ogham-study-link';
-  p.className = 'text-center';
-  p.innerHTML = '<button type="button" class="theme-inner theme-muted border text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Estudar as letras e escrever em Ogham</button>';
-  p.querySelector('button').addEventListener('click', () => {
-    switchTab('herbal');
-    setTimeout(() => $('ogham-study')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
-  });
-  const hist = $('reading-history');
-  tab.insertBefore(p, hist || null);
-}
-
 window.OGHAM_LORE = OGHAM_LORE;
 window.OGHAM_FORFEDA = FORFEDA;
-const init = () => { renderStudyPanel(); addOracleShortcut(); if ($('tree-list')) window.renderHerbalList($('herbal-search')?.value || ''); };
+const init = () => { renderStudyPanel(); if ($('tree-list')) window.renderHerbalList($('herbal-search')?.value || ''); };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
@@ -9740,7 +9764,7 @@ const PORTALS = {
     label: 'Saber', sigil: '⟁ ✧ ⟁', eyebrow: 'A tradição',
     intro: 'O conhecimento das árvores, das tríades e dos símbolos, e os graus da Ordem dos Bardos, Ovates e Druidas.',
     items: [
-      ['herbal', 'herbal', 'Árvores & ervas', 'O guia das 20 letras Ogham, o estudo das letras e escrever em Ogham.'],
+      ['herbal', 'herbal', 'Árvores & ervas', 'O guia das 20 letras Ogham com as suas árvores e ervas, e o que se colhe em cada mês.'],
       ['runelore', 'runes', 'Runas', 'O guia das 24 runas do Futhark antigo, com som, nome e sentido, e o treino para as decorar.'],
       ['triads', 'triads', 'Tríades', 'A sabedoria dos bardos galeses em grupos de três.'],
       ['library', 'library', 'Biblioteca', 'Símbolos, deuses e conceitos da tradição, num só lugar.'],
@@ -13002,6 +13026,8 @@ const ORIGINS = {
     ['Poemas rúnicos anglo-saxónico, norueguês e islandês', 'Inscrições do Futhark antigo (c. 150–800 d.C.)']],
   oracle: ['misto', 'O Ogham é antigo: há pedras gravadas na Irlanda e na Grã-Bretanha dos séculos IV a VI. As listas de palavras (Bríatharogam) são medievais. O uso do Ogham como oráculo é moderno.',
     ['Pedras com inscrições Ogham (séc. IV–VI)', 'Auraicept na nÉces e In Lebor Ogaim (manuscritos irlandeses medievais)']],
+  oghamlore: ['misto', 'As letras e a escrita ao longo do druim vêm das pedras gravadas (séc. IV a VI). Os nomes antigos e os kennings do Bríatharogam são medievais. A ligação de cada letra a uma árvore e a um mês é em parte moderna.',
+    ['Pedras com inscrições Ogham (séc. IV–VI)', 'Auraicept na nÉces e In Lebor Ogaim (manuscritos irlandeses medievais)']],
   herbal: ['misto', 'As letras Ogham são antigas, mas a ligação de cada letra a uma árvore só está completa nos textos medievais. As ervas de cada letra são uma escolha moderna. Os usos de fitoterapia são tradicionais e servem só para informação.',
     ['Auraicept na nÉces (medieval)', 'Gravuras de O. W. Thomé, «Flora von Deutschland» (1885), domínio público', 'Em caso de intoxicação: CIAV 800 250 250']],
   treewheel: ['moderno', 'O calendário de 13 meses arbóreos foi proposto por Robert Graves em «The White Goddess» (1948). Não há prova de que os antigos celtas o usassem; é hoje uma tradição moderna, muito usada no druidismo.',
@@ -13060,7 +13086,9 @@ function addOrigins() {
     const box = originBox(id);
     // Logo depois do cabeçalho do primeiro cartão da secção
     const head = sec.querySelector('h2');
-    const anchor = head && (head.closest('header, .text-center, div') || head);
+    let anchor = head && (head.closest('header, .text-center, div') || head);
+    // Se o título está numa linha com outras coisas (pesquisa, botões), a caixa vai por baixo da linha toda
+    if (anchor && anchor.parentElement && anchor.parentElement !== sec && /\bjustify-between\b/.test(anchor.parentElement.className)) anchor = anchor.parentElement;
     if (anchor && anchor !== sec) anchor.after(box); else sec.prepend(box);
   });
 }
@@ -19822,7 +19850,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (head.nextElementSibling !== first) first.before(head);
     const steps = [T('Lua e Sol', 'Moon & Sun'), T('Árvore e festa', 'Tree & festival'), T('Um registo', 'One entry')];
     head.innerHTML = `
-      <p class="tm2-eyebrow"><span>${T('Percurso de 2 minutos', '2-minute path')}</span>${done ? `<span class="tm2-done-tag">✓ ${T('Feito hoje', 'Done today')}</span>` : `<span class="tm2-time">≈ 2 min</span>`}</p>
+      <p class="tm2-eyebrow"><span>${T('Percurso de 2 minutos', '2-minute path')}</span>${done ? `<span class="tm2-done-tag">✓ ${T('Feito hoje', 'Done today')}</span>` : ''}</p>
       <ol class="tm2-steps" aria-label="${T('Percurso de 2 minutos', '2-minute path')}">
         ${steps.map((s, i) => `<li${i === 2 && done ? ' class="is-done"' : ''}><a href="#${i === 2 ? 'tm2-log' : 'today-feature'}" data-step="${i + 1}"><span class="tm2-n" aria-hidden="true">${i === 2 && done ? '✓' : i + 1}</span>${esc(s)}</a></li>`).join('')}
       </ol>`;
