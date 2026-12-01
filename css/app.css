@@ -61,11 +61,11 @@ dialog{padding:0}
 }
 .theme-stone {
     --bg-body: #101214; --bg-header: #16191e; --bg-card: #1e2229; --bg-inner: #13161b;
-    --border-color: #2e333c; --border-hover: #94a3b8;
-    --text-title: #f1f5f9; --text-accent: #cbd5e1; --text-muted: #94a3b8;
-    --glyph-highlight: #38bdf8; --info-highlight: #bae6fd;
+    --border-color: #2e333c; --border-hover: #c9a54a;
+    --text-title: #f1f5f9; --text-accent: #ecd28c; --text-muted: #94a3b8;
+    --glyph-highlight: #f2c14e; --info-highlight: #f5dc95;
     --moon-color: #f1f5f9; --sun-color: #fde68a;
-    --btn-primary: #475569; --on-primary: #ffffff;
+    --btn-primary: #57524a; --on-primary: #ffffff;
     --elem-earth: #fbbf24; --elem-air: #7dd3fc; --elem-fire: #f87171; --elem-water: #60a5fa;
     --ok: #6ee7b7; --danger: #fca5a5;
 }
@@ -1893,16 +1893,16 @@ html.ts-xl .bot-nav-item .ic { width: 1.6rem; height: 1.6rem; } html.ts-xl .bot-
 .today-resume .ic { width: 1.1rem; height: 1.1rem; color: var(--text-accent); }
 
 /* ——— Hoje mais compacto no telemóvel ——— */
+/* Gravura em cima, a toda a largura; texto e cartões da Lua e da festa por baixo, sem apertos */
 @media (max-width: 639px) {
-  .tf-card { grid-template-columns: 6rem minmax(0, 1fr); gap: .9rem; align-items: start; }
-  .tf-art { height: 8rem; overflow: hidden; padding: .3rem; }
-  .tf-plate { min-height: 0; height: 100%; max-height: none; }
+  .tf-card { grid-template-columns: 1fr; gap: .9rem; padding: 1rem; }
+  .tf-art { height: 10.5rem; overflow: hidden; padding: .35rem; }
+  .tf-plate { min-height: 0; height: 100%; width: 100%; max-height: none; object-fit: contain; }
   .tf-title { font-size: 1.3rem; }
   .tf-meaning { font-size: .95rem; }
-  .tf-stats { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; margin-left: -6.9rem; }
-  .tf-stat { min-height: 0; padding: .55rem .6rem; gap: .5rem; }
-  .tf-stat .tf-moon, .tf-stat .tf-ic { width: 32px; height: 32px; }
-  .tf-foot { margin-left: -6.9rem; }
+  .tf-stats { grid-template-columns: 1fr; }
+  .tf-stat { min-height: 0; padding: .6rem .75rem; gap: .65rem; }
+  .tf-stat .tf-moon, .tf-stat .tf-ic { width: 36px; height: 36px; }
 }
 
 /* ——— Menos ornamento: o traço das etiquetas e os cantos só nos oráculos;
@@ -2388,7 +2388,8 @@ html.bq-med-on { overflow: hidden; }
 .has-2min .tf-stat, .has-2min .tf-art { position: relative; }
 .has-2min .tf-stat::after, .has-2min .tf-art::after { position: absolute; top: .4rem; right: .45rem; display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; font-size: .7rem; font-weight: 700; line-height: 1; color: var(--on-primary); background: var(--btn-primary); opacity: .9; pointer-events: none; }
 .has-2min .tf-stat:nth-child(1)::after { content: "1"; }
-.has-2min .tf-stat:nth-child(2)::after, .has-2min .tf-art::after { content: "2"; }
+.has-2min .tf-art::after { content: "2"; }
+.has-2min .tf-stat:nth-child(2)::after { content: none; }
 .has-2min #first-steps { display: none; } /* o percurso substitui os «Primeiros passos» */
 .tm2-flash { outline: 2px solid var(--text-accent); outline-offset: 3px; transition: outline-color .6s ease; }
 /* passo 3: registo rápido */
@@ -2412,7 +2413,7 @@ html.bq-med-on { overflow: hidden; }
   .tm2-head { padding: .5rem .55rem .55rem .7rem; }
   .tm2-steps { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .tm2-steps a { gap: .3rem; min-height: 38px; padding: .2rem .35rem .2rem .25rem; border-radius: .7rem; font-size: .74rem; line-height: 1.15; }
-  .tm2-steps .tm2-n { width: 1.35rem; height: 1.35rem; font-size: .72rem; }
+  .tm2-steps .tm2-n { width: 1.35rem; height: 1.35rem; font-size: 12px; }
   .tm2-form { flex-direction: column; }
 }
 
@@ -2476,3 +2477,33 @@ html.theme-lantern .qr-box { background: #d4a0a0; }
 .ai-test { font-size: .85rem; min-height: 1.2em; }
 .ai-test.is-ok { color: var(--text-accent); }
 .ai-test.is-err { color: #f87171; }
+
+/* Revisão de dezembro: o guia de tiragem é um link discreto, não um terceiro nível de botões */
+.oracle-head .oracle-guide-link { display: flex; margin: .25rem auto 0; font-size: .8125rem; }
+/* Diário: cópias e exportação recolhidas num só botão; apagar fica separado no fim */
+.journal-export > summary { list-style: none; display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; }
+.journal-export > summary::-webkit-details-marker { display: none; }
+.journal-export > summary::after { content: ""; width: .5rem; height: .5rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform .2s; }
+.journal-export[open] > summary::after { transform: rotate(-135deg) translateY(-1px); }
+.jx-body { display: grid; gap: .6rem; margin-top: .9rem; }
+.jx-h { font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); margin-top: .25rem; }
+.jx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .5rem; }
+.jx-grid .jx-btn { text-align: center; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+.jx-danger { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin-top: .6rem; padding-top: .9rem; border-top: 1px dashed var(--border-color); }
+
+/* Revisão de dezembro: as marcas ⊙ Calculado e ✦ Tradição ficam neutras (o símbolo já distingue),
+   para que cada ecrã tenha uma só cor de destaque: a do reino */
+.src-tag { font-size: 12px; }
+.src-calc, .src-trad { color: var(--text-muted); border-color: var(--border-color); background: color-mix(in srgb, var(--text-muted) 8%, transparent); }
+.src-tag.src-mini { font-size: 12px; }
+
+/* Revisão de dezembro: nenhum texto abaixo de 12 px (rótulos, chips, calendário lunar, barra de baixo) */
+.text-\[11px\], .text-\[10px\],
+.bot-nav-item, .bot-nav-item span, .tm2-n, .tm2-steps a, .origin-tag, .rq-cell i,
+.lunar-cal-weekdays span, .lunar-day .ld-num, .tw-extra span, .oc-extra span, .anc-help-h, .ck-skt, .gm-grade-tag,
+.bq-sub, .bq-item small, #tab-bosque small, .hv-chip small, .tf-st .t-lb, .nav-group, .today-chip .t-lb, .today-tile .t-lb,
+.altar-status, .oc-chip, .oc-pos, .oc-answer span, .hdr-btn span, .bot-plate figcaption span, .bot-latin, .bot-zoom figcaption span,
+.ogham-lore .lore-k, .spreads-title, .eyebrow, .rl-mean b, .rl-rev b { font-size: 12px; }
+.lunar-day .ld-ev { font-size: 12px; letter-spacing: 0; }
+@media (max-width: 639px) { .lunar-cal-grid { gap: .25rem; } .lunar-day { height: 52px; padding: .15rem 0; } .lunar-day .ld-ev { font-size: 12px; font-weight: 600; letter-spacing: -.01em; } }
+@media (max-width: 359px) { .lunar-day .ld-ev { display: none; } } /* ecrãs muito estreitos: a lua desenhada e a legenda bastam */

@@ -18,13 +18,14 @@
   ];
   // Segunda linha: secções que pertencem a outra (a primeira é a própria)
   const CHILDREN = {
+    oracle: [['oracle', 'Tirar'], ['oghamlore', 'Aprender']],
     runes: [['runes', 'Tirar'], ['runelore', 'Aprender']],
     ritual: [['ritual', 'Liturgia'], ['altar', 'Altar'], ['compass', 'Bússola'], ['ancestors', 'Antepassados']],
     library: [['library', 'Biblioteca'], ['@glossary', 'Glossário'], ['obod', 'Graus'], ['orgs', 'Ordens'], ['grove', 'Grove local']]
   };
   // Nome completo de cada secção (título da página, pesquisa, «Continuar onde parei»)
   const NAMES = {
-    today: 'Hoje', oracle: 'Ogham', runes: 'Runas', runelore: 'Runas: guia & treino', tarot: 'Tarot nórdico',
+    today: 'Hoje', oracle: 'Ogham', oghamlore: 'Ogham: estudo & escrita', runes: 'Runas', runelore: 'Runas: guia & treino', tarot: 'Tarot nórdico',
     astro: 'Lua & Sol', wheel: 'Roda do Ano', treewheel: 'Roda das árvores',
     journal: 'Diário', ritual: 'Liturgia & rituais', altar: 'Altar', compass: 'Bússola', ancestors: 'Constelações & antepassados', grounding: 'Meditação & som', bosque: 'Bosque sagrado',
     herbal: 'Árvores & ervas', elements: 'Elementos', triads: 'Tríades', library: 'Biblioteca', obod: 'Graus OBOD', orgs: 'Organizações', grove: 'Grove local',

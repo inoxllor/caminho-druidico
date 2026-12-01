@@ -178,11 +178,7 @@
                         <p class="eyebrow">Elder Futhark · 24 runas</p>
                         <h2 class="font-cinzel text-2xl lg:text-3xl font-bold theme-title">Oráculo de Runas</h2>
                         <p class="oracle-sub">Pedras gravadas com os símbolos ancestrais da sabedoria nórdica e germânica. Concentre-se numa pergunta e lance as runas.</p>
-                        <div class="seg" role="group" aria-label="Modo">
-                            <button type="button" onclick="switchRuneMode('draw')" id="rune-mode-draw" aria-pressed="true" class="bg-[var(--btn-primary)] text-[var(--on-primary)] text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer">Tiragem rúnica</button>
-                            <button type="button" onclick="switchTab('runelore')" id="rune-mode-gallery" class="theme-inner theme-muted border border-[var(--border-color)] text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer">Guia & treino (24) →</button>
-                            <button type="button" onclick="openReadingGuide('runes')" class="theme-inner theme-muted border border-[var(--border-color)] text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer">Guia de tiragem</button>
-                        </div>
+                        <button type="button" onclick="openReadingGuide('runes')" class="btn-link oracle-guide-link">Como fazer uma tiragem?</button>
                     </header>
 
                     <!-- Resultado em destaque (acima das opções de tiragem) -->
@@ -221,8 +217,8 @@
                         <div class="seg" role="group" aria-label="Modo">
                             <button type="button" onclick="switchTarotMode('draw')" id="tarot-mode-draw" class="bg-[var(--btn-primary)] text-[var(--on-primary)] text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer">Tiragem das Nornas</button>
                             <button type="button" onclick="switchTarotMode('gallery')" id="tarot-mode-gallery" class="theme-inner theme-muted border border-[var(--border-color)] text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer">Grimório (78 cartas)</button>
-                            <button type="button" onclick="openReadingGuide('tarot')" class="theme-inner theme-muted border border-[var(--border-color)] text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer">Guia de tiragem</button>
                         </div>
+                        <button type="button" onclick="openReadingGuide('tarot')" class="btn-link oracle-guide-link">Como fazer uma tiragem?</button>
                     </header>
 
                     <!-- Resultado em destaque (acima das opções de tiragem) -->
@@ -287,9 +283,7 @@
                         <p class="eyebrow">Bosque celta · 20 feda</p>
                         <h2 class="font-cinzel text-2xl lg:text-3xl font-bold theme-title">Oráculo de Ogham</h2>
                         <p class="oracle-sub">As letras das árvores sagradas, gravadas em varas de madeira. Segure a pergunta no coração e tire as varas do saco.</p>
-                        <div class="seg" role="group" aria-label="Ajuda">
-                            <button type="button" onclick="openReadingGuide('ogham')" class="theme-inner theme-muted border border-[var(--border-color)] text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer">Guia de tiragem</button>
-                        </div>
+                        <button type="button" onclick="openReadingGuide('ogham')" class="btn-link oracle-guide-link">Como fazer uma tiragem?</button>
                     </header>
 
                     <!-- Resultado em destaque (acima das opções de tiragem) -->
@@ -371,7 +365,7 @@
                     <div class="theme-inner border rounded-xl p-5 lg:p-6 flex flex-col justify-between space-y-5 sky-part">
                         <div class="flex items-center justify-between gap-4">
                             <div>
-                                <div class="eyebrow">Ciclo Lunar Sinódico (29.53d)</div>
+                                <div class="eyebrow">Ciclo lunar sinódico (29,5 dias)</div>
                                 <h2 id="moon-phase-name" class="font-cinzel text-2xl theme-info-hl font-bold mt-1">—</h2>
                                 <p id="moon-details" class="text-sm theme-muted mt-1"></p>
                             </div>
@@ -394,19 +388,19 @@
                                 <line x1="160" y1="14" x2="160" y2="162" stroke="var(--border-color)" stroke-width="1" opacity="0.6"/>
                                 <!-- Marcadores das 4 fases principais -->
                                 <circle cx="160" cy="150" r="7" fill="var(--bg-body)" stroke="var(--text-muted)" stroke-width="1.5"/>
-                                <text x="160" y="170" text-anchor="middle" font-size="9.5" fill="var(--text-muted)">Lua Nova (0d)</text>
+                                <text x="160" y="170" text-anchor="middle" font-size="9.5" fill="var(--text-muted)">Lua Nova (0 d)</text>
 
                                 <path d="M 222 81 A 7 7 0 0 1 222 95 Z" fill="var(--moon-color)"/>
                                 <circle cx="222" cy="88" r="7" fill="none" stroke="var(--text-muted)" stroke-width="1.2"/>
-                                <text x="234" y="91" text-anchor="start" font-size="9.5" fill="var(--text-muted)">Q. Cresc. (7.4d)</text>
+                                <text x="234" y="91" text-anchor="start" font-size="9.5" fill="var(--text-muted)">Q. Cresc. (7,4 d)</text>
 
                                 <!-- Lua Cheia: branca/prateada (não amarela) -->
                                 <circle cx="160" cy="26" r="7" fill="var(--moon-color)"/>
-                                <text x="160" y="11" text-anchor="middle" font-size="9.5" fill="var(--moon-color)" font-weight="bold">Lua Cheia (14.8d)</text>
+                                <text x="160" y="11" text-anchor="middle" font-size="9.5" fill="var(--moon-color)" font-weight="bold">Lua Cheia (14,8 d)</text>
 
                                 <path d="M 98 81 A 7 7 0 0 0 98 95 Z" fill="var(--moon-color)"/>
                                 <circle cx="98" cy="88" r="7" fill="none" stroke="var(--text-muted)" stroke-width="1.2"/>
-                                <text x="86" y="91" text-anchor="end" font-size="9.5" fill="var(--text-muted)">Q. Ming. (22.1d)</text>
+                                <text x="86" y="91" text-anchor="end" font-size="9.5" fill="var(--text-muted)">Q. Ming. (22,1 d)</text>
 
                                 <!-- Terra no centro -->
                                 <circle cx="160" cy="88" r="14" fill="color-mix(in srgb, var(--elem-water) 25%, var(--bg-card))" stroke="var(--elem-water)" stroke-width="1.5"/>
@@ -1085,19 +1079,30 @@ Verso 2...
 Verso 3..." class="w-full h-72 lg:h-80 theme-inner border rounded-xl p-5 theme-title font-cinzel text-sm leading-relaxed"></textarea>
                     </div>
                     
-                    <div class="flex flex-wrap gap-3 justify-between items-center pt-3 border-t border-[var(--border-color)]">
-                        <div class="flex flex-wrap gap-2.5">
-                            <button onclick="exportJournalTXT()" class="theme-inner theme-title border text-sm font-semibold py-2.5 px-4 rounded-lg transition hover:border-[var(--border-hover)] cursor-pointer">Exportar TXT</button>
-                            <button onclick="exportJournalPDF()" class="theme-inner theme-title border text-sm font-semibold py-2.5 px-4 rounded-lg transition hover:border-[var(--border-hover)] cursor-pointer">Exportar PDF</button>
-                            <button onclick="exportBackupJSON()" class="theme-inner theme-title border text-sm font-semibold py-2.5 px-4 rounded-lg transition hover:border-[var(--border-hover)] cursor-pointer">Backup JSON</button>
-                            <button onclick="showBackupQR()" class="theme-inner theme-title border text-sm font-semibold py-2.5 px-4 rounded-lg transition hover:border-[var(--border-hover)] cursor-pointer">Backup QR</button>
-                            <button onclick="exportShareCard('last')" class="theme-inner theme-title border text-sm font-semibold py-2.5 px-4 rounded-lg transition hover:border-[var(--border-hover)] cursor-pointer">Cartão PNG</button>
-                            <label class="theme-inner theme-title border text-sm font-semibold py-2.5 px-4 rounded-lg transition cursor-pointer hover:border-[var(--border-hover)]">
-                                Importar Backup <input type="file" id="import-json-file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
-                            </label>
+                    <!-- Cópias e exportação num só sítio; apagar fica à parte, no fim -->
+                    <details id="journal-export" class="journal-export pt-3 border-t border-[var(--border-color)]">
+                        <summary class="jx-summary theme-inner theme-title border text-sm font-semibold py-2.5 px-4 rounded-lg cursor-pointer">Cópia e exportação…</summary>
+                        <div class="jx-body">
+                            <p class="jx-h">Guardar uma cópia</p>
+                            <div class="jx-grid">
+                                <button type="button" onclick="exportBackupJSON()" class="jx-btn theme-inner theme-title border text-sm font-semibold py-2.5 px-4 rounded-lg transition hover:border-[var(--border-hover)] cursor-pointer">Cópia de segurança (JSON)</button>
+                                <button type="button" onclick="showBackupQR()" class="jx-btn theme-inner theme-title border text-sm font-semibold py-2.5 px-4 rounded-lg transition hover:border-[var(--border-hover)] cursor-pointer">Cópia por QR</button>
+                                <label class="jx-btn theme-inner theme-title border text-sm font-semibold py-2.5 px-4 rounded-lg transition hover:border-[var(--border-hover)] cursor-pointer">
+                                    Repor uma cópia <input type="file" id="import-json-file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
+                                </label>
+                            </div>
+                            <p class="jx-h">Ler ou partilhar</p>
+                            <div class="jx-grid">
+                                <button type="button" onclick="exportJournalTXT()" class="jx-btn theme-inner theme-title border text-sm font-semibold py-2.5 px-4 rounded-lg transition hover:border-[var(--border-hover)] cursor-pointer">Texto (TXT)</button>
+                                <button type="button" onclick="exportJournalPDF()" class="jx-btn theme-inner theme-title border text-sm font-semibold py-2.5 px-4 rounded-lg transition hover:border-[var(--border-hover)] cursor-pointer">PDF para imprimir</button>
+                                <button type="button" onclick="exportShareCard('last')" class="jx-btn theme-inner theme-title border text-sm font-semibold py-2.5 px-4 rounded-lg transition hover:border-[var(--border-hover)] cursor-pointer">Cartão PNG</button>
+                            </div>
+                            <div class="jx-danger">
+                                <p class="text-sm theme-muted">Apagar apaga todas as entradas deste dispositivo. Guarde antes uma cópia.</p>
+                                <button type="button" onclick="clearJournal()" class="border text-sm py-2.5 px-4 rounded-lg transition cursor-pointer tone-danger">Apagar o diário</button>
+                            </div>
                         </div>
-                        <button onclick="clearJournal()" class="border text-sm py-2.5 px-4 rounded-lg transition cursor-pointer tone-danger">Limpar Diário</button>
-                    </div>
+                    </details>
                 </div>
                 <!-- Intenção da semana e estatísticas (vieram do Hoje, que é só para ler) -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 journal-extras">
@@ -1225,6 +1230,9 @@ Verso 3..." class="w-full h-72 lg:h-80 theme-inner border rounded-xl p-5 theme-t
             </section>
 
             <!-- HERBAL -->
+            <!-- OGHAM: ESTUDO E ESCRITA (Oráculos › Ogham › Aprender); conteúdo em js/21-ogham-estudo.js -->
+            <section id="tab-oghamlore" class="tab-content space-y-6 tab-in hidden"></section>
+
             <section id="tab-herbal" class="tab-content space-y-6 tab-in hidden">
                 <div class="theme-card border rounded-2xl p-6 lg:p-8 space-y-5">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

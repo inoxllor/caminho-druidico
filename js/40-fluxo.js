@@ -86,7 +86,7 @@
     if (head.nextElementSibling !== first) first.before(head);
     const steps = [T('Lua e Sol', 'Moon & Sun'), T('Árvore e festa', 'Tree & festival'), T('Um registo', 'One entry')];
     head.innerHTML = `
-      <p class="tm2-eyebrow"><span>${T('Percurso de 2 minutos', '2-minute path')}</span>${done ? `<span class="tm2-done-tag">✓ ${T('Feito hoje', 'Done today')}</span>` : `<span class="tm2-time">≈ 2 min</span>`}</p>
+      <p class="tm2-eyebrow"><span>${T('Percurso de 2 minutos', '2-minute path')}</span>${done ? `<span class="tm2-done-tag">✓ ${T('Feito hoje', 'Done today')}</span>` : ''}</p>
       <ol class="tm2-steps" aria-label="${T('Percurso de 2 minutos', '2-minute path')}">
         ${steps.map((s, i) => `<li${i === 2 && done ? ' class="is-done"' : ''}><a href="#${i === 2 ? 'tm2-log' : 'today-feature'}" data-step="${i + 1}"><span class="tm2-n" aria-hidden="true">${i === 2 && done ? '✓' : i + 1}</span>${esc(s)}</a></li>`).join('')}
       </ol>`;

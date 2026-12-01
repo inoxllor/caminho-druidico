@@ -42,7 +42,7 @@ const PORTALS = {
     label: 'Saber', sigil: '⟁ ✧ ⟁', eyebrow: 'A tradição',
     intro: 'O conhecimento das árvores, das tríades e dos símbolos, e os graus da Ordem dos Bardos, Ovates e Druidas.',
     items: [
-      ['herbal', 'herbal', 'Árvores & ervas', 'O guia das 20 letras Ogham, o estudo das letras e escrever em Ogham.'],
+      ['herbal', 'herbal', 'Árvores & ervas', 'O guia das 20 letras Ogham com as suas árvores e ervas, e o que se colhe em cada mês.'],
       ['runelore', 'runes', 'Runas', 'O guia das 24 runas do Futhark antigo, com som, nome e sentido, e o treino para as decorar.'],
       ['triads', 'triads', 'Tríades', 'A sabedoria dos bardos galeses em grupos de três.'],
       ['library', 'library', 'Biblioteca', 'Símbolos, deuses e conceitos da tradição, num só lugar.'],

@@ -198,7 +198,7 @@ function updateAstronomy() {
     const moonArt = size => (window.moonDaySVG ? moonDaySVG(now, size) : icon);
     if (moonIconEl) moonIconEl.innerHTML = moonArt(56);
     if (moonNameEl) moonNameEl.textContent = phaseName;
-    if (moonDetailsEl) moonDetailsEl.textContent = `Idade: ${phaseAge.toFixed(1)} dias • Iluminação: ${illumination}% • ${now.toLocaleDateString('pt-PT')}`;
+    if (moonDetailsEl) moonDetailsEl.textContent = `Idade: ${phaseAge.toFixed(1).replace('.', ',')} dias • Iluminação: ${illumination}% • ${now.toLocaleDateString('pt-PT')}`;
     const topMoonIcon = document.getElementById('top-moon-icon');
     const topMoonText = document.getElementById('top-moon-text');
     if (topMoonIcon) topMoonIcon.innerHTML = moonArt(22);
