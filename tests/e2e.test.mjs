@@ -23,7 +23,7 @@ before(async () => {
   server = createStaticServer(root.replace(/\/$/, ''));
   await new Promise(r => server.listen(0, r));
   base = `http://localhost:${server.address().port}/`;
-  browser = await chromium.launch({executablePath:'/opt/pw-browsers/chromium'});
+  browser = await chromium.launch();
 });
 after(async () => { await browser?.close(); server?.close(); });
 
