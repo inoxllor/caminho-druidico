@@ -338,6 +338,7 @@ test('estados vazios: GPS, tempo e bússola dizem porquê e dão uma ação', as
     ['Ativar GPS', 'Escolher cidade ou coordenadas']);
   assert.equal(await page.textContent('#weather-loc-badge'), 'Escolher lugar');
   // Escolher as coordenadas à mão (funciona sem rede)
+  await page.click('.cy-fold[data-key="clima"] > summary'); // Ciclos em blocos: o Clima abre-se primeiro
   await page.click('#weather-actions .es-btn:nth-child(2)');
   assert.ok(await page.isVisible('#loc-dialog'));
   await page.fill('#loc-lat', '91');
@@ -1024,6 +1025,31 @@ test('IA: configuração rápida com 3 serviços grátis, chave reconhecida e te
   await page.waitForFunction(() => document.getElementById('ai-test-result').classList.contains('is-ok') && /guardada/.test(document.getElementById('ai-test-result').textContent));
   const saved = await page.evaluate(() => Object.keys(localStorage).map(k => localStorage.getItem(k)).find(v => v && v.includes('gsk_teste')));
   assert.ok(saved && saved.includes('api.groq.com'), 'configuração guardada');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('2.ª ronda: Ciclos em blocos, Diário calmo e raminho nas Plantas', async () => {
+  const { ctx, page, errors } = await open(base);
+  await page.evaluate(() => switchTab('astro'));
+  // O Céu de hoje vem primeiro e fica aberto; os outros quatro recolhem-se com um resumo
+  assert.equal(await page.evaluate(() => document.querySelector('#tab-astro > .theme-card').classList.contains('sky-today')), true);
+  assert.deepEqual(await page.$$eval('#tab-astro .cy-fold', d => d.map(x => x.dataset.key)), ['clima', 'mapa', 'solsticios', 'arvore']);
+  assert.equal(await page.$$eval('#tab-astro .cy-fold[open]', d => d.length), 0);
+  await page.waitForFunction(() => /^Cheia a \d/.test(document.querySelector('.cy-fold[data-key="mapa"] .tm-hint').textContent));
+  // Pedir para mostrar algo dentro de um bloco fechado abre o bloco
+  await page.evaluate(() => document.getElementById('lunar-month-map').scrollIntoView());
+  assert.equal(await page.evaluate(() => document.querySelector('.cy-fold[data-key="mapa"]').open), true);
+  // Diário: ao abrir vê-se a escrita; pesquisa, etiquetas e sonhos estão no bloco fechado
+  await page.evaluate(() => switchTab('journal'));
+  assert.ok(await page.isVisible('#journal-input'));
+  assert.equal(await page.isVisible('#journal-search'), false);
+  await page.click('#journal-more > summary');
+  assert.ok(await page.isVisible('#journal-search'));
+  assert.ok(await page.isVisible('#dreams-input'));
+  // Plantas: cada gravura marca-se como carregada (sai o raminho)
+  await page.evaluate(() => switchTab('herbal'));
+  await page.waitForFunction(() => { const b = [...document.querySelectorAll('#tree-list .bot-plate-btn')]; return b.length === 20 && b.slice(0, 4).every(x => x.classList.contains('is-loaded')); });
   assert.deepEqual(errors, []);
   await ctx.close();
 });

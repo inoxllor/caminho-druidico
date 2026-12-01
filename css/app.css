@@ -2507,3 +2507,31 @@ html.theme-lantern .qr-box { background: #d4a0a0; }
 .lunar-day .ld-ev { font-size: 12px; letter-spacing: 0; }
 @media (max-width: 639px) { .lunar-cal-grid { gap: .25rem; } .lunar-day { height: 52px; padding: .15rem 0; } .lunar-day .ld-ev { font-size: 12px; font-weight: 600; letter-spacing: -.01em; } }
 @media (max-width: 359px) { .lunar-day .ld-ev { display: none; } } /* ecrãs muito estreitos: a lua desenhada e a legenda bastam */
+
+/* ——— Revisão de dezembro, 2.ª ronda ——— */
+/* Ciclos em blocos: o cartão original fica dentro do bloco, sem moldura própria */
+.cy-fold { margin-top: 0; }
+.cy-fold > .tm-body > .cy-folded { background: transparent; border: 0; box-shadow: none; padding: 0; border-radius: 0; }
+.cy-fold > .tm-body > .cy-folded::before, .cy-fold > .tm-body > .cy-folded::after { display: none; }
+@media (max-width: 639px) { .cy-fold .tm-title { white-space: normal; } }
+/* Diário: ao abrir, só a escrita; o resto num bloco por baixo */
+.journal-more { margin-top: .75rem; }
+.journal-more .tm-title { font-size: .95rem; }
+@media (max-width: 639px) {
+  .journal-sub { display: none; }
+  #journal-input { height: 15rem; }
+}
+/* Plantas: enquanto a gravura não chega, um raminho e um brilho suave em vez de um quadrado vazio */
+#tree-list .bot-plate-btn, #ficha-dialog .bot-plate-btn {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='%239aa58e' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M32 58V20'/%3E%3Cpath d='M32 30c-10-2-16-10-16-18 10 0 16 8 16 18zM32 40c10-2 16-10 16-18-10 0-16 8-16 18zM32 50c-8-2-13-8-13-14 8 0 13 6 13 14z'/%3E%3C/svg%3E"),
+    linear-gradient(110deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%);
+  background-repeat: no-repeat; background-position: center, -150% 0; background-size: 34%, 200% 100%;
+  animation: plate-shine 1.6s ease-in-out infinite;
+}
+#tree-list .bot-plate-btn.is-loaded, #ficha-dialog .bot-plate-btn.is-loaded { background-image: none; animation: none; }
+#tree-list .bot-plate-btn img:not(.is-loaded), #ficha-dialog .bot-plate-btn img:not(.is-loaded) { opacity: 0; }
+#tree-list .bot-plate-btn img, #ficha-dialog .bot-plate-btn img { transition: opacity .35s ease; }
+@keyframes plate-shine { to { background-position: center, 250% 0; } }
+@media (prefers-reduced-motion: reduce) { #tree-list .bot-plate-btn, #ficha-dialog .bot-plate-btn { animation: none; } }
+/* Hoje no telemóvel: gravura mais baixa, a frase da árvore aparece no primeiro ecrã */
+@media (max-width: 639px) { .tf-art { height: 7rem; } }
