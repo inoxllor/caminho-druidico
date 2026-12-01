@@ -1053,3 +1053,37 @@ test('2.ª ronda: Ciclos em blocos, Diário calmo e raminho nas Plantas', async 
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('Densidade: Biblioteca em lista, Elementos um a um, Sobre curto e Runas com treino primeiro', async () => {
+  const { ctx, page, errors } = await open(base);
+  // Biblioteca: grupos, filtros e linha que abre o texto completo
+  await page.evaluate(() => switchTab('library'));
+  assert.deepEqual(await page.$$eval('#library-results .lib-group', h => h.map(x => x.textContent)), ['Runas · 24', 'Ogham · 20', 'Tarot · 78']);
+  await page.click('#library-results .lib-more');
+  assert.equal(await page.$$eval('#library-results .library-item', a => a.length), 122);
+  await page.click('#library-filter [data-v="tarot"]');
+  assert.deepEqual(await page.$$eval('#library-results .lib-group', h => h.map(x => x.textContent)), ['Tarot · 78']);
+  const row = page.locator('#library-results .lib-row').first();
+  await row.click();
+  assert.equal(await row.getAttribute('aria-expanded'), 'true');
+  // «Comparar tiragens» vive agora no histórico de leituras
+  assert.ok(await page.evaluate(() => !!document.querySelector('#reading-history #compare-slots')));
+  // Elementos: um de cada vez
+  await page.evaluate(() => switchTab('elements'));
+  assert.equal(await page.$$eval('#elements-list .el-card:not([hidden])', c => c.length), 1);
+  await page.click('.el-tabs [data-el="water"]');
+  assert.equal(await page.isVisible('#el-water'), true);
+  assert.equal(await page.isVisible('#el-air'), false);
+  // Sobre: os painéis passam para os Ajustes
+  await page.waitForFunction(() => ['app-panel', 'profile-panel', 'ai-config-box'].every(id => document.getElementById(id)?.closest('#st-data')));
+  assert.deepEqual(await page.$$eval('#st-data .st-fold', d => d.map(x => x.dataset.key)), ['app', 'perfil', 'ia']);
+  assert.equal(await page.evaluate(() => document.querySelector('#tab-about #privacy details') !== null), true);
+  await page.evaluate(() => openSettingsAt('ia'));
+  assert.equal(await page.isVisible('#ai-api-key'), true);
+  await page.evaluate(() => closeSettings());
+  // Runas › Aprender: o treino vem antes do guia
+  await page.evaluate(() => switchTab('runelore'));
+  assert.equal(await page.evaluate(() => !!(document.getElementById('rune-study').compareDocumentPosition(document.getElementById('rune-gallery')) & Node.DOCUMENT_POSITION_FOLLOWING)), true);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

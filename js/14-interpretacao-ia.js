@@ -146,7 +146,7 @@
   async function apiInterpret(reading) {
     const cfg = getAIConfig();
     if (!cfg.apiKey || !cfg.apiKey.trim()) {
-      throw new Error('Configure a chave API em Sobre → Interpretação IA.');
+      throw new Error('Configure a chave API em Ajustes → Interpretação IA.');
     }
     const base = (cfg.baseUrl || 'https://api.openai.com/v1').replace(/\/$/, '');
     const model = cfg.model || 'gpt-4o-mini';
