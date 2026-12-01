@@ -572,7 +572,7 @@ function renderRitual() {
           <h3 class="font-cinzel anc-panel-title">Ritual de Samhain: honrar os antepassados</h3>
           <p class="anc-how">Samhain, de 31 de outubro para 1 de novembro, abre o ano druídico: a noite em que o véu entre os mundos fica mais fino. Pode fazer este ritual nessa noite ou noutra data com sentido, como o aniversário de alguém que partiu.</p>
         </div>
-        <p class="anc-next"><span>Próximo Samhain</span><b>${ns.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })}</b><span>${days === 0 ? 'É hoje' : `Daqui a ${days} dias`}</span></p>
+        <p class="anc-next"><span>Este ritual faz-se no próximo Samhain</span><b>${ns.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })}</b><span>${days === 0 ? 'É hoje' : `Daqui a ${days} dias`}</span></p>
       </div>
       <ol class="anc-steps">${STEPS.map(([h, txt, words], i) => `
         <li><label class="anc-step"><input type="checkbox" aria-label="${esc(h)}: feito"><span class="anc-step-n" aria-hidden="true">${i + 1}</span>

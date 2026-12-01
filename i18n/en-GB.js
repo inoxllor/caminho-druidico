@@ -2878,6 +2878,7 @@ window.I18N_EN = {
 "Ritual de Samhain: honrar os antepassados":"Samhain ritual: honouring the ancestors",
 "Samhain, de 31 de outubro para 1 de novembro, abre o ano druídico: a noite em que o véu entre os mundos fica mais fino. Pode fazer este ritual nessa noite ou noutra data com sentido, como o aniversário de alguém que partiu.":"Samhain, from 31 October into 1 November, opens the Druid year: the night when the veil between the worlds grows thinnest. You can do this ritual on that night or on another meaningful date, such as the anniversary of someone who has passed away.",
 "Próximo Samhain":"Next Samhain",
+"Este ritual faz-se no próximo Samhain":"This ritual is for the next Samhain",
 "Um pano escuro, uma vela, fotografias ou os nomes escritos dos seus antepassados e uma oferenda simples: maçã, romã, pão ou um copo de água.":"A dark cloth, a candle, photographs or the written names of your ancestors and a simple offering: an apple, a pomegranate, bread or a glass of water.",
 "Abrir o círculo":"Open the circle",
 "Respire fundo três vezes. Volte-se para cada quadrante e diga:":"Breathe deeply three times. Turn to each quarter and say:",
