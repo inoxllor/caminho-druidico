@@ -2524,6 +2524,34 @@ html.theme-lantern .qr-box { background: #d4a0a0; }
 .lunar-day .ld-ev { font-size: 12px; letter-spacing: 0; }
 @media (max-width: 639px) { .lunar-cal-grid { gap: .25rem; } .lunar-day { height: 52px; padding: .15rem 0; } .lunar-day .ld-ev { font-size: 12px; font-weight: 600; letter-spacing: -.01em; } }
 @media (max-width: 359px) { .lunar-day .ld-ev { display: none; } } /* ecrãs muito estreitos: a lua desenhada e a legenda bastam */
+
+/* ——— Revisão de dezembro, 2.ª ronda ——— */
+/* Ciclos em blocos: o cartão original fica dentro do bloco, sem moldura própria */
+.cy-fold { margin-top: 0; }
+.cy-fold > .tm-body > .cy-folded { background: transparent; border: 0; box-shadow: none; padding: 0; border-radius: 0; }
+.cy-fold > .tm-body > .cy-folded::before, .cy-fold > .tm-body > .cy-folded::after { display: none; }
+@media (max-width: 639px) { .cy-fold .tm-title { white-space: normal; } }
+/* Diário: ao abrir, só a escrita; o resto num bloco por baixo */
+.journal-more { margin-top: .75rem; }
+.journal-more .tm-title { font-size: .95rem; }
+@media (max-width: 639px) {
+  .journal-sub { display: none; }
+  #journal-input { height: 15rem; }
+}
+/* Plantas: enquanto a gravura não chega, um raminho e um brilho suave em vez de um quadrado vazio */
+#tree-list .bot-plate-btn, #ficha-dialog .bot-plate-btn {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='%239aa58e' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M32 58V20'/%3E%3Cpath d='M32 30c-10-2-16-10-16-18 10 0 16 8 16 18zM32 40c10-2 16-10 16-18-10 0-16 8-16 18zM32 50c-8-2-13-8-13-14 8 0 13 6 13 14z'/%3E%3C/svg%3E"),
+    linear-gradient(110deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%);
+  background-repeat: no-repeat; background-position: center, -150% 0; background-size: 34%, 200% 100%;
+  animation: plate-shine 1.6s ease-in-out infinite;
+}
+#tree-list .bot-plate-btn.is-loaded, #ficha-dialog .bot-plate-btn.is-loaded { background-image: none; animation: none; }
+#tree-list .bot-plate-btn img:not(.is-loaded), #ficha-dialog .bot-plate-btn img:not(.is-loaded) { opacity: 0; }
+#tree-list .bot-plate-btn img, #ficha-dialog .bot-plate-btn img { transition: opacity .35s ease; }
+@keyframes plate-shine { to { background-position: center, 250% 0; } }
+@media (prefers-reduced-motion: reduce) { #tree-list .bot-plate-btn, #ficha-dialog .bot-plate-btn { animation: none; } }
+/* Hoje no telemóvel: gravura mais baixa, a frase da árvore aparece no primeiro ecrã */
+@media (max-width: 639px) { .tf-art { height: 7rem; } }
 </style>
 </head>
 <body id="app-body" data-design-version="10" class="min-h-screen flex flex-col lg:flex-row pb-20 lg:pb-0">
@@ -3482,7 +3510,7 @@ html.theme-lantern .qr-box { background: #d4a0a0; }
                     <div class="flex justify-between items-center flex-wrap gap-3">
                         <div>
                             <h2 class="font-cinzel text-xl lg:text-2xl font-bold theme-title">Diário &amp; Caderno Bárdico</h2>
-                            <p class="text-sm theme-muted">Registos espirituais, sonhos, leituras oraculares e composição poética offline.</p>
+                            <p class="text-sm theme-muted journal-sub">Registos espirituais, sonhos, leituras oraculares e composição poética offline.</p>
                         </div>
                         <div class="flex items-center gap-2">
                             <button onclick="togglePinSettings()" class="theme-inner hover:border-[var(--border-hover)] border text-sm theme-title px-3 py-1.5 rounded-lg transition cursor-pointer" title="Configurar PIN">
@@ -3518,41 +3546,47 @@ html.theme-lantern .qr-box { background: #d4a0a0; }
                         </div>
                     </div>
 
-                    <div class="flex gap-2 border-b border-[var(--border-color)] pb-3 flex-wrap">
-                        <button onclick="switchJournalSubtab('general')" id="subtab-btn-general" class="bg-[var(--btn-primary)] text-[var(--on-primary)] text-sm font-semibold px-4 py-2 rounded-lg transition cursor-pointer">Diário de Prática</button>
-                        <button onclick="switchJournalSubtab('bardic')" id="subtab-btn-bardic" class="theme-inner theme-muted border border-[var(--border-color)] text-sm font-semibold px-4 py-2 rounded-lg transition cursor-pointer">Caderno Poético &amp; Haikus</button>
+                    <div class="flex gap-2 pb-1 flex-wrap journal-subtabs" role="group" aria-label="Caderno">
+                        <button onclick="switchJournalSubtab('general')" id="subtab-btn-general" class="bg-[var(--btn-primary)] text-[var(--on-primary)] text-sm font-semibold px-4 py-2 rounded-lg transition cursor-pointer">Diário</button>
+                        <button onclick="switchJournalSubtab('bardic')" id="subtab-btn-bardic" class="theme-inner theme-muted border border-[var(--border-color)] text-sm font-semibold px-4 py-2 rounded-lg transition cursor-pointer">Caderno poético</button>
                     </div>
 
                     <div id="journal-subtab-general" class="space-y-4">
-                        <div class="mb-3 space-y-2">
-                            <div class="flex items-center gap-3">
-                                <input id="journal-search" type="search" oninput="searchJournal(this.value)" placeholder="Pesquisar no diário…" aria-label="Pesquisar no diário" class="flex-1 bg-[var(--bg-inner)] border border-[var(--border-color)] text-sm rounded-lg px-3 py-2">
-                                <span id="journal-wordcount" class="text-xs theme-muted whitespace-nowrap">0 palavras</span>
-                            </div>
-                            <div id="journal-search-results" class="hidden theme-inner border rounded-lg p-3 text-sm theme-muted max-h-40 overflow-y-auto"></div>
-                        </div>
-                        <div class="flex flex-wrap gap-2 items-center mb-2">
-                            <label class="text-xs theme-muted">Humor</label>
-                            <select id="journal-mood" class="theme-inner border rounded-lg text-sm px-2 py-1.5">
-                                <option value="">—</option>
-                                <option value="1">1 · Pesado</option>
-                                <option value="2">2 · Baixo</option>
-                                <option value="3">3 · Neutro</option>
-                                <option value="4">4 · Bom</option>
-                                <option value="5">5 · Luminoso</option>
-                            </select>
-                            <input id="journal-tags" type="text" placeholder="Tags: #sonho #ritual #natureza" class="flex-1 min-w-[12rem] theme-inner border rounded-lg text-sm px-2 py-1.5">
-                            <button type="button" onclick="appendJournalEntryMeta()" class="theme-inner border text-sm font-semibold px-3 py-1.5 rounded-lg cursor-pointer hover:border-[var(--border-hover)]">Inserir entrada</button>
-                        </div>
                         <textarea id="journal-input" oninput="autoSaveJournal()" placeholder="Escreva reflexões, presságios, sonhos ou apontamentos rituais..." class="w-full h-80 lg:h-96 theme-inner border rounded-xl p-5 theme-title text-sm lg:text-[15px] leading-relaxed"></textarea>
-                        <div class="theme-inner border rounded-xl p-4 space-y-2 mt-3">
-                            <div class="flex items-center justify-between gap-2">
-                                <h4 class="font-cinzel text-sm font-bold theme-title">Caderno de sonhos</h4>
-                                <button type="button" onclick="saveDreamEntry()" class="text-sm theme-accent font-semibold underline cursor-pointer">Guardar sonho</button>
+                        <!-- Ao abrir, só a escrita; pesquisa, humor, etiquetas e sonhos ficam neste bloco -->
+                        <details id="journal-more" class="today-more journal-more theme-card border rounded-2xl" data-key="journal-more">
+                            <summary><span class="tm-title">Pesquisa, etiquetas e sonhos</span><span class="tm-hint" id="journal-more-hint">Humor · etiquetas · caderno de sonhos</span></summary>
+                            <div class="tm-body space-y-3">
+                                <div class="mb-3 space-y-2">
+                                    <div class="flex items-center gap-3">
+                                        <input id="journal-search" type="search" oninput="searchJournal(this.value)" placeholder="Pesquisar no diário…" aria-label="Pesquisar no diário" class="flex-1 bg-[var(--bg-inner)] border border-[var(--border-color)] text-sm rounded-lg px-3 py-2">
+                                        <span id="journal-wordcount" class="text-xs theme-muted whitespace-nowrap">0 palavras</span>
+                                    </div>
+                                    <div id="journal-search-results" class="hidden theme-inner border rounded-lg p-3 text-sm theme-muted max-h-40 overflow-y-auto"></div>
+                                </div>
+                                <div class="flex flex-wrap gap-2 items-center mb-2">
+                                    <label class="text-xs theme-muted">Humor</label>
+                                    <select id="journal-mood" class="theme-inner border rounded-lg text-sm px-2 py-1.5">
+                                        <option value="">—</option>
+                                        <option value="1">1 · Pesado</option>
+                                        <option value="2">2 · Baixo</option>
+                                        <option value="3">3 · Neutro</option>
+                                        <option value="4">4 · Bom</option>
+                                        <option value="5">5 · Luminoso</option>
+                                    </select>
+                                    <input id="journal-tags" type="text" placeholder="Tags: #sonho #ritual #natureza" class="flex-1 min-w-[12rem] theme-inner border rounded-lg text-sm px-2 py-1.5">
+                                    <button type="button" onclick="appendJournalEntryMeta()" class="theme-inner border text-sm font-semibold px-3 py-1.5 rounded-lg cursor-pointer hover:border-[var(--border-hover)]">Inserir entrada</button>
+                                </div>
+                                <div class="theme-inner border rounded-xl p-4 space-y-2">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <h4 class="font-cinzel text-sm font-bold theme-title">Caderno de sonhos</h4>
+                                        <button type="button" onclick="saveDreamEntry()" class="text-sm theme-accent font-semibold underline cursor-pointer">Guardar sonho</button>
+                                    </div>
+                                    <textarea id="dreams-input" placeholder="Registe aqui os sonhos da noite…" class="w-full h-28 theme-card border rounded-lg p-3 text-sm"></textarea>
+                                    <div id="dreams-list" class="text-sm theme-muted space-y-1 max-h-40 overflow-y-auto"></div>
+                                </div>
                             </div>
-                            <textarea id="dreams-input" placeholder="Registe aqui os sonhos da noite…" class="w-full h-28 theme-card border rounded-lg p-3 text-sm"></textarea>
-                            <div id="dreams-list" class="text-sm theme-muted space-y-1 max-h-40 overflow-y-auto"></div>
-                        </div>
+                        </details>
                     </div>
 
                     <div id="journal-subtab-bardic" class="hidden space-y-4">
@@ -4104,6 +4138,7 @@ const PATTERNS = [
   [/^"(.+)"$/, m => { const r = tx(m[1]); return r == null ? null : `"${r}"`; }],
   [/^(.+) — ([^—]+?) \| Inv: (.+)$/, m => `${T(m[1])} — ${T(m[2])} | Rev: ${T(m[3])}`],
   [/^(.+?\.) Erva: (.+)\.$/, m => `${T(m[1])} Herb: ${T(m[2])}.`],
+  [/^(Yule|Ostara|Litha|Mabon) a (\d{1,2}\/\d{1,2})$/, m => `${m[1]} on ${m[2]}`],
   [/^Idade: (\d+),(\d) dias • Iluminação: (\d+)% • (.+)$/, m => `Age: ${m[1]}.${m[2]} days • Illumination: ${m[3]}% • ${m[4]}`],
   [/^(\d+) runas? saíram? invertidas?\.$/, m => `${pl(m[1], 'rune', 'runes')} came out reversed.`],
   [/^(\d+) tiragens este mês$/, m => `${pl(m[1], 'spread', 'spreads')} this month`],
@@ -20797,6 +20832,119 @@ document.addEventListener('DOMContentLoaded', () => {
   const baseFace = window.tarotFaceInner;
   if (typeof baseFace === 'function') window.tarotFaceInner = (card, rev) => baseFace(card, rev).replace('preserveAspectRatio="xMidYMid meet" ', '');
   window.TarotVitral = { svg: vitralSVG, majors: Object.keys(MAJOR) };
+})();
+</script>
+<script>
+/* ============================================================
+   Ciclos em blocos (revisão de dezembro, 2.ª ronda)
+   O «Céu de hoje» fica aberto em cima; o Clima, o Mapa lunar, os
+   Solstícios e a Árvore do mês recolhem-se, cada um com um resumo.
+   O estado aberto/fechado fica guardado (como no Hoje).
+   Também: o raminho das Plantas enquanto a gravura carrega.
+   Se algum código pedir para mostrar um elemento dentro de um bloco
+   fechado (scrollIntoView ou focus), o bloco abre-se primeiro.
+   ============================================================ */
+(() => {
+  const $ = id => document.getElementById(id);
+  const txt = el => (el && el.textContent || '').replace(/\s+/g, ' ').trim();
+  const ls = {
+    get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* nada */ } }
+  };
+
+  /* Abre os blocos fechados que contêm o elemento */
+  const openFolds = el => {
+    for (let d = el && el.closest && el.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) {
+      if (!d.open) d.open = true;
+    }
+  };
+  ['scrollIntoView', 'focus'].forEach(m => {
+    const orig = Element.prototype[m];
+    if (typeof orig !== 'function') return;
+    Element.prototype[m] = function () { openFolds(this); return orig.apply(this, arguments); };
+  });
+
+  /* Resumos (atualizam-se quando o conteúdo muda) */
+  const nextSolar = card => {
+    const now = Date.now();
+    let best = null;
+    card.querySelectorAll('div, li, p').forEach(e => {
+      const t = txt(e), m = t.match(/^(.*?)(\d{2})\/(\d{2})\/(\d{4})/);
+      if (!m || e.querySelector('div, li, p')) return;
+      const d = new Date(+m[4], +m[3] - 1, +m[2]).getTime();
+      if (d + 864e5 > now && (!best || d < best.d)) {
+        const name = (m[1].match(/\(([^)]+)\)/) || [])[1] || m[1].replace(/[:,\s]+$/, '');
+        best = { d, label: `${name} a ${m[2]}/${m[3]}` };
+      }
+    });
+    return best ? best.label : '';
+  };
+  const HINTS = {
+    clima: () => {
+      const el = txt($('daily-elem-title')).replace(/\s*\(.*$/, '').replace(/\s*•\s*/g, ' · ').replace(/^—$/, '');
+      const t = $('weather-temp');
+      const temp = t && !t.hidden ? txt(t) : '';
+      return [el, temp].filter(Boolean).join(' · ');
+    },
+    mapa: () => {
+      const f = txt($('next-full-moon')).match(/^(\d{1,2}\/\d{1,2})/);
+      return f ? `Cheia a ${f[1]}` : '';
+    },
+    solsticios: card => nextSolar(card),
+    arvore: () => txt($('mob-tree-subtitle')).replace(/^Mês de /i, '')
+  };
+
+  function fold(card, key, title) {
+    if (!card || card.closest('details.cy-fold')) return null;
+    const d = document.createElement('details');
+    d.className = 'today-more cy-fold theme-card border rounded-2xl';
+    d.dataset.key = key;
+    d.innerHTML = `<summary><span class="tm-title">${title}</span><span class="tm-hint"></span></summary><div class="tm-body"></div>`;
+    card.before(d);
+    d.querySelector('.tm-body').appendChild(card);
+    card.classList.add('cy-folded');
+    const k = 'druid_cycles_open_' + key;
+    if (ls.get(k) === '1') d.open = true;
+    d.addEventListener('toggle', () => ls.set(k, d.open ? '1' : '0'));
+    const hint = d.querySelector('.tm-hint');
+    let t = 0;
+    const upd = () => { clearTimeout(t); t = setTimeout(() => { const h = HINTS[key](card); if (hint.textContent !== h) hint.textContent = h; }, 60); };
+    new MutationObserver(upd).observe(card, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+    const sub = $('mob-tree-subtitle');
+    if (key === 'arvore' && sub) new MutationObserver(upd).observe(sub, { subtree: true, childList: true, characterData: true });
+    upd();
+    return d;
+  }
+
+  function init() {
+    const tab = $('tab-astro');
+    if (!tab || tab.querySelector('.cy-fold')) return;
+    const cards = [...tab.querySelectorAll(':scope > .theme-card')];
+    const sky = cards.find(c => c.classList.contains('sky-today'));
+    const byTitle = re => cards.find(c => c !== sky && re.test(txt(c.querySelector('h2, h3'))));
+    // O «Céu de hoje» passa para o topo (depois do seletor e da legenda)
+    const first = cards[0];
+    if (sky && first && first !== sky) first.before(sky);
+    fold(byTitle(/^Elemento do dia/i), 'clima', 'Elemento do dia e clima');
+    fold(byTitle(/^Mapa lunar/i), 'mapa', 'Mapa lunar');
+    fold(byTitle(/^Solst/i), 'solsticios', 'Solstícios e equinócios');
+    const tree = cards.find(c => c !== sky && !c.closest('details.cy-fold'));
+    fold(tree, 'arvore', 'Árvore do mês');
+  }
+  /* Plantas: a gravura aparece quando chega; até lá, o raminho (css) */
+  const PLATE = '#tree-list .bot-plate-btn img, #ficha-dialog .bot-plate-btn img';
+  const markLoaded = img => { img.classList.add('is-loaded'); const b = img.closest('.bot-plate-btn'); if (b) b.classList.add('is-loaded'); };
+  const onPlate = e => { const t = e.target; if (t && t.tagName === 'IMG' && t.matches(PLATE)) markLoaded(t); };
+  document.addEventListener('load', onPlate, true);
+  document.addEventListener('error', onPlate, true);
+  const sweep = () => document.querySelectorAll(PLATE).forEach(i => { if (i.complete) markLoaded(i); });
+  let queued = false;
+  new MutationObserver(() => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; sweep(); }); })
+    .observe(document.documentElement, { childList: true, subtree: true });
+
+  window.CyclesFold = { init, openFolds };
+  const start = () => { init(); sweep(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
 </body></html>
