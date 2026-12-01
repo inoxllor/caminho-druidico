@@ -41,6 +41,7 @@ const PATTERNS = [
   [/^"(.+)"$/, m => { const r = tx(m[1]); return r == null ? null : `"${r}"`; }],
   [/^(.+) — ([^—]+?) \| Inv: (.+)$/, m => `${T(m[1])} — ${T(m[2])} | Rev: ${T(m[3])}`],
   [/^(.+?\.) Erva: (.+)\.$/, m => `${T(m[1])} Herb: ${T(m[2])}.`],
+  [/^(Yule|Ostara|Litha|Mabon) a (\d{1,2}\/\d{1,2})$/, m => `${m[1]} on ${m[2]}`],
   [/^Idade: (\d+),(\d) dias • Iluminação: (\d+)% • (.+)$/, m => `Age: ${m[1]}.${m[2]} days • Illumination: ${m[3]}% • ${m[4]}`],
   [/^(\d+) runas? saíram? invertidas?\.$/, m => `${pl(m[1], 'rune', 'runes')} came out reversed.`],
   [/^(\d+) tiragens este mês$/, m => `${pl(m[1], 'spread', 'spreads')} this month`],

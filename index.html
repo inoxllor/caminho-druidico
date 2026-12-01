@@ -974,7 +974,7 @@
                     <div class="flex justify-between items-center flex-wrap gap-3">
                         <div>
                             <h2 class="font-cinzel text-xl lg:text-2xl font-bold theme-title">Diário &amp; Caderno Bárdico</h2>
-                            <p class="text-sm theme-muted">Registos espirituais, sonhos, leituras oraculares e composição poética offline.</p>
+                            <p class="text-sm theme-muted journal-sub">Registos espirituais, sonhos, leituras oraculares e composição poética offline.</p>
                         </div>
                         <div class="flex items-center gap-2">
                             <button onclick="togglePinSettings()" class="theme-inner hover:border-[var(--border-hover)] border text-sm theme-title px-3 py-1.5 rounded-lg transition cursor-pointer" title="Configurar PIN">
@@ -1010,41 +1010,47 @@
                         </div>
                     </div>
 
-                    <div class="flex gap-2 border-b border-[var(--border-color)] pb-3 flex-wrap">
-                        <button onclick="switchJournalSubtab('general')" id="subtab-btn-general" class="bg-[var(--btn-primary)] text-[var(--on-primary)] text-sm font-semibold px-4 py-2 rounded-lg transition cursor-pointer">Diário de Prática</button>
-                        <button onclick="switchJournalSubtab('bardic')" id="subtab-btn-bardic" class="theme-inner theme-muted border border-[var(--border-color)] text-sm font-semibold px-4 py-2 rounded-lg transition cursor-pointer">Caderno Poético &amp; Haikus</button>
+                    <div class="flex gap-2 pb-1 flex-wrap journal-subtabs" role="group" aria-label="Caderno">
+                        <button onclick="switchJournalSubtab('general')" id="subtab-btn-general" class="bg-[var(--btn-primary)] text-[var(--on-primary)] text-sm font-semibold px-4 py-2 rounded-lg transition cursor-pointer">Diário</button>
+                        <button onclick="switchJournalSubtab('bardic')" id="subtab-btn-bardic" class="theme-inner theme-muted border border-[var(--border-color)] text-sm font-semibold px-4 py-2 rounded-lg transition cursor-pointer">Caderno poético</button>
                     </div>
 
                     <div id="journal-subtab-general" class="space-y-4">
-                        <div class="mb-3 space-y-2">
-                            <div class="flex items-center gap-3">
-                                <input id="journal-search" type="search" oninput="searchJournal(this.value)" placeholder="Pesquisar no diário…" aria-label="Pesquisar no diário" class="flex-1 bg-[var(--bg-inner)] border border-[var(--border-color)] text-sm rounded-lg px-3 py-2">
-                                <span id="journal-wordcount" class="text-xs theme-muted whitespace-nowrap">0 palavras</span>
-                            </div>
-                            <div id="journal-search-results" class="hidden theme-inner border rounded-lg p-3 text-sm theme-muted max-h-40 overflow-y-auto"></div>
-                        </div>
-                        <div class="flex flex-wrap gap-2 items-center mb-2">
-                            <label class="text-xs theme-muted">Humor</label>
-                            <select id="journal-mood" class="theme-inner border rounded-lg text-sm px-2 py-1.5">
-                                <option value="">—</option>
-                                <option value="1">1 · Pesado</option>
-                                <option value="2">2 · Baixo</option>
-                                <option value="3">3 · Neutro</option>
-                                <option value="4">4 · Bom</option>
-                                <option value="5">5 · Luminoso</option>
-                            </select>
-                            <input id="journal-tags" type="text" placeholder="Tags: #sonho #ritual #natureza" class="flex-1 min-w-[12rem] theme-inner border rounded-lg text-sm px-2 py-1.5">
-                            <button type="button" onclick="appendJournalEntryMeta()" class="theme-inner border text-sm font-semibold px-3 py-1.5 rounded-lg cursor-pointer hover:border-[var(--border-hover)]">Inserir entrada</button>
-                        </div>
                         <textarea id="journal-input" oninput="autoSaveJournal()" placeholder="Escreva reflexões, presságios, sonhos ou apontamentos rituais..." class="w-full h-80 lg:h-96 theme-inner border rounded-xl p-5 theme-title text-sm lg:text-[15px] leading-relaxed"></textarea>
-                        <div class="theme-inner border rounded-xl p-4 space-y-2 mt-3">
-                            <div class="flex items-center justify-between gap-2">
-                                <h4 class="font-cinzel text-sm font-bold theme-title">Caderno de sonhos</h4>
-                                <button type="button" onclick="saveDreamEntry()" class="text-sm theme-accent font-semibold underline cursor-pointer">Guardar sonho</button>
+                        <!-- Ao abrir, só a escrita; pesquisa, humor, etiquetas e sonhos ficam neste bloco -->
+                        <details id="journal-more" class="today-more journal-more theme-card border rounded-2xl" data-key="journal-more">
+                            <summary><span class="tm-title">Pesquisa, etiquetas e sonhos</span><span class="tm-hint" id="journal-more-hint">Humor · etiquetas · caderno de sonhos</span></summary>
+                            <div class="tm-body space-y-3">
+                                <div class="mb-3 space-y-2">
+                                    <div class="flex items-center gap-3">
+                                        <input id="journal-search" type="search" oninput="searchJournal(this.value)" placeholder="Pesquisar no diário…" aria-label="Pesquisar no diário" class="flex-1 bg-[var(--bg-inner)] border border-[var(--border-color)] text-sm rounded-lg px-3 py-2">
+                                        <span id="journal-wordcount" class="text-xs theme-muted whitespace-nowrap">0 palavras</span>
+                                    </div>
+                                    <div id="journal-search-results" class="hidden theme-inner border rounded-lg p-3 text-sm theme-muted max-h-40 overflow-y-auto"></div>
+                                </div>
+                                <div class="flex flex-wrap gap-2 items-center mb-2">
+                                    <label class="text-xs theme-muted">Humor</label>
+                                    <select id="journal-mood" class="theme-inner border rounded-lg text-sm px-2 py-1.5">
+                                        <option value="">—</option>
+                                        <option value="1">1 · Pesado</option>
+                                        <option value="2">2 · Baixo</option>
+                                        <option value="3">3 · Neutro</option>
+                                        <option value="4">4 · Bom</option>
+                                        <option value="5">5 · Luminoso</option>
+                                    </select>
+                                    <input id="journal-tags" type="text" placeholder="Tags: #sonho #ritual #natureza" class="flex-1 min-w-[12rem] theme-inner border rounded-lg text-sm px-2 py-1.5">
+                                    <button type="button" onclick="appendJournalEntryMeta()" class="theme-inner border text-sm font-semibold px-3 py-1.5 rounded-lg cursor-pointer hover:border-[var(--border-hover)]">Inserir entrada</button>
+                                </div>
+                                <div class="theme-inner border rounded-xl p-4 space-y-2">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <h4 class="font-cinzel text-sm font-bold theme-title">Caderno de sonhos</h4>
+                                        <button type="button" onclick="saveDreamEntry()" class="text-sm theme-accent font-semibold underline cursor-pointer">Guardar sonho</button>
+                                    </div>
+                                    <textarea id="dreams-input" placeholder="Registe aqui os sonhos da noite…" class="w-full h-28 theme-card border rounded-lg p-3 text-sm"></textarea>
+                                    <div id="dreams-list" class="text-sm theme-muted space-y-1 max-h-40 overflow-y-auto"></div>
+                                </div>
                             </div>
-                            <textarea id="dreams-input" placeholder="Registe aqui os sonhos da noite…" class="w-full h-28 theme-card border rounded-lg p-3 text-sm"></textarea>
-                            <div id="dreams-list" class="text-sm theme-muted space-y-1 max-h-40 overflow-y-auto"></div>
-                        </div>
+                        </details>
                     </div>
 
                     <div id="journal-subtab-bardic" class="hidden space-y-4">
@@ -1679,4 +1685,5 @@ Verso 3..." class="w-full h-72 lg:h-80 theme-inner border rounded-xl p-5 theme-t
 <script src="js/40-fluxo.js"></script>
 <script src="js/41-triades.js"></script>
 <script src="js/42-tarot-vitral.js"></script>
+<script src="js/43-recolher.js"></script>
 </body></html>
