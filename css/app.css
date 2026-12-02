@@ -1253,7 +1253,6 @@ h2.sec-title { font-family: 'Cinzel', serif; font-weight: 700; font-size: 1.5rem
 .today-more > summary { min-width: 0; }
 .today-more .tm-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #streak-badge[hidden] { display: none !important; }
-body[data-tab="today"] .top-info { visibility: hidden; }
 
 /* Oráculo do dia: vara, pedra e carta ilustradas */
 .daily-empty { padding: .5rem 0; }
@@ -2593,3 +2592,22 @@ html.theme-lantern .qr-box { background: #d4a0a0; }
 .med-folded > div:first-child > h2, .med-folded > div:first-child > .eyebrow, .med-folded > .eyebrow { display: none; }
 .med-fold .tm-body > .med-folded::before, .med-fold .tm-body > .med-folded::after { display: none; }
 .med-fold #chakra-freqs { text-align: center; }
+
+/* Barra do topo (PC): Lua, Sol, árvore, elemento do dia e clima numa linha */
+.top-info { gap: 1rem !important; flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; margin-right: 1rem; }
+.top-info > button { white-space: nowrap; min-width: 0; flex: 0 1 auto; }
+.top-info > button > span:last-child { min-width: 0; overflow: hidden; }
+.top-info > button > svg, .top-info > button > span:first-child { flex-shrink: 0; }
+.top-info > div { flex-shrink: 0; }
+.top-info strong, .top-info .ti-lbl { display: block; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1439px) {
+  #top-weather-sep { display: none; }
+  #top-weather-temp:not([hidden]) ~ #top-weather-cond { display: none; }
+}
+@media (max-width: 1279px) {
+  .top-info { gap: 1rem !important; margin-right: .75rem; }
+  .top-info .ti-lbl, .top-info > div, .search-trigger kbd { display: none; }
+  .top-info > button:nth-of-type(n+4), .top-info > button:nth-of-type(2) { flex-shrink: 0; }
+}
+.top-set-lbl { display: none; }
+@media (min-width: 1536px) { .top-set-lbl { display: inline; } }

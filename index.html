@@ -52,6 +52,7 @@
             <symbol id="i-earth" viewBox="0 0 24 24"><path d="M3 19l6-10 4 6 2-3 6 7z"/></symbol>
             <symbol id="i-air" viewBox="0 0 24 24"><path d="M3 9h10a2.5 2.5 0 1 0-2.5-2.5M3 13h15a2.5 2.5 0 1 1-2.5 2.5M3 17h7"/></symbol>
             <symbol id="i-water" viewBox="0 0 24 24"><path d="M12 3c3.5 4.5 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 2.5-6.5 6-11z"/></symbol>
+            <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 9.6 4.2 4.2 0 0 0 7 18z"/></symbol>
             <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
             <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
             <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></symbol>
@@ -144,29 +145,39 @@
     <!-- FOLHA "MAIS" (mobile) -->
 
     <!-- CONTEÚDO PRINCIPAL -->
-    <div class="flex-1 lg:pl-72 flex flex-col min-h-screen">
+    <div class="flex-1 lg:pl-72 flex flex-col min-h-screen min-w-0">
         
         <!-- BARRA SUPERIOR DESKTOP -->
         <div class="hidden lg:flex items-center justify-between px-8 py-3 border-b border-[var(--border-color)] zen-hide">
             <div class="flex items-center gap-6 text-sm">
                 <button type="button" onclick="switchTab('astro')" class="flex items-center gap-2 text-left cursor-pointer">
                     <span id="top-moon-icon" class="moon-slot" aria-hidden="true"></span>
-                    <span><span class="theme-muted block text-[11px] uppercase tracking-wide">Lua atual</span><strong id="top-moon-text" class="theme-info-hl font-semibold">—</strong></span>
+                    <span><span class="ti-lbl theme-muted block text-[11px] uppercase tracking-wide">Lua atual</span><strong id="top-moon-text" class="theme-info-hl font-semibold">—</strong></span>
                 </button>
                 <div class="h-6 w-px bg-[var(--border-color)]"></div>
                 <button type="button" onclick="switchTab('astro')" class="flex items-center gap-2 text-left cursor-pointer">
                     <svg class="ic ic-lg theme-accent" aria-hidden="true"><use href="#i-sun"></use></svg>
-                    <span><span class="theme-muted block text-[11px] uppercase tracking-wide">Ciclo solar</span><strong id="top-sun-text" class="theme-info-hl font-semibold">—</strong></span>
+                    <span><span class="ti-lbl theme-muted block text-[11px] uppercase tracking-wide">Ciclo solar</span><strong id="top-sun-text" class="theme-info-hl font-semibold">—</strong></span>
                 </button>
                 <div class="h-6 w-px bg-[var(--border-color)]"></div>
                 <button type="button" onclick="switchTab('herbal')" class="flex items-center gap-2 text-left cursor-pointer">
                     <span id="top-tree-symbol" class="text-xl theme-glyph font-bold" aria-hidden="true">ᚍ</span>
-                    <span><span class="theme-muted block text-[11px] uppercase tracking-wide">Mês arbóreo celta</span><strong id="top-tree-text" class="theme-info-hl font-semibold">—</strong></span>
+                    <span><span class="ti-lbl theme-muted block text-[11px] uppercase tracking-wide">Mês arbóreo celta</span><strong id="top-tree-text" class="theme-info-hl font-semibold">—</strong></span>
+                </button>
+                <div class="h-6 w-px bg-[var(--border-color)]"></div>
+                <button type="button" onclick="openTopWeather()" class="flex items-center gap-2 text-left cursor-pointer">
+                    <svg class="ic ic-lg theme-accent" aria-hidden="true"><use id="top-elem-use" href="#i-earth"></use></svg>
+                    <span><span class="ti-lbl theme-muted block text-[11px] uppercase tracking-wide">Elemento do dia</span><strong id="top-elem-text" class="theme-info-hl font-semibold">—</strong></span>
+                </button>
+                <div class="h-6 w-px bg-[var(--border-color)]"></div>
+                <button type="button" onclick="openTopWeather()" class="flex items-center gap-2 text-left cursor-pointer">
+                    <svg class="ic ic-lg theme-accent" aria-hidden="true"><use href="#i-cloud"></use></svg>
+                    <span><span class="ti-lbl theme-muted block text-[11px] uppercase tracking-wide">Clima</span><strong class="theme-info-hl font-semibold"><span id="top-weather-temp" hidden></span><span id="top-weather-sep" hidden> · </span><span id="top-weather-cond">—</span></strong></span>
                 </button>
             </div>
             <div class="flex items-center gap-3">
                 <button type="button" onclick="openSearch()" class="search-trigger" aria-label="Pesquisar em todo o site" aria-keyshortcuts="/ Control+K"><svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg><span>Pesquisar letras, runas, ervas…</span><kbd>/</kbd></button>
-                <button type="button" onclick="openSettings()" aria-haspopup="dialog" class="theme-inner border hover:border-[var(--border-hover)] text-sm theme-title px-3 py-2 rounded-lg flex items-center gap-2 transition cursor-pointer"><svg class="ic theme-accent" aria-hidden="true"><use href="#i-sliders"></use></svg>Ambiente & ajustes</button>
+                <button type="button" onclick="openSettings()" aria-haspopup="dialog" aria-label="Ambiente & ajustes" title="Ambiente & ajustes" class="theme-inner border hover:border-[var(--border-hover)] text-sm theme-title px-3 py-2 rounded-lg flex items-center gap-2 transition cursor-pointer whitespace-nowrap"><svg class="ic theme-accent" aria-hidden="true"><use href="#i-sliders"></use></svg><span class="top-set-lbl">Ambiente & ajustes</span></button>
             </div>
         </div>
 
