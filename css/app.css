@@ -1253,7 +1253,6 @@ h2.sec-title { font-family: 'Cinzel', serif; font-weight: 700; font-size: 1.5rem
 .today-more > summary { min-width: 0; }
 .today-more .tm-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #streak-badge[hidden] { display: none !important; }
-body[data-tab="today"] .top-info { visibility: hidden; }
 
 /* Oráculo do dia: vara, pedra e carta ilustradas */
 .daily-empty { padding: .5rem 0; }
