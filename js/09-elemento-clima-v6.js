@@ -170,6 +170,16 @@
         }
         if (actBox) actBox.innerHTML = actHTML;
 
+        // Barra do topo (PC): elemento do dia e clima, como a Lua, o Sol e a árvore
+        if ($('top-elem-use')) $('top-elem-use').setAttribute('href', `#i-${dayElem.icon}`);
+        if ($('top-elem-text')) $('top-elem-text').textContent = dayElem.name;
+        if ($('top-weather-cond')) {
+            const SHORT = { noloc: 'Escolher lugar', loading: 'A carregar…', offline: 'Sem rede', error: 'Indisponível' };
+            $('top-weather-temp').textContent = tempStr;
+            $('top-weather-temp').hidden = $('top-weather-sep').hidden = !hasWeather;
+            $('top-weather-cond').textContent = hasWeather ? weatherSummary.split(' · ')[0] : (SHORT[why] || SHORT.noloc);
+        }
+
         // Lugar: sempre um botão para o mudar (nunca só «Sem localização»)
         const locName = localStorage.getItem('druid_loc_label');
         const badge = $('weather-loc-badge');
@@ -219,6 +229,13 @@
             }
         }
     }
+
+    /** Barra do topo: abre Ciclos no bloco «Elemento do dia e clima». */
+    window.openTopWeather = function () {
+        if (typeof switchTab === 'function') switchTab('astro');
+        const card = $('daily-element-weather-card');
+        if (card) setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+    };
 
     window.refreshWeatherAndElement = function (askGps = false) {
         const defaultLat = parseFloat(localStorage.getItem('druid_lat') || '39.0532');
