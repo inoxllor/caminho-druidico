@@ -4,6 +4,14 @@
    tratadas por padrões em js/00-idioma.js. Para traduzir um texto novo,
    junte aqui a frase portuguesa e a inglesa. */
 window.I18N_EN = {
+"Nome druídico":"Druid name",
+"Festa do fogo":"Fire festival",
+"Luz de Artur":"Light of Arthur",
+"Luz da Terra":"Light of the Earth",
+"Luz da Margem":"Light of the Shore",
+"Luz da Água":"Light of the Water",
+"O nome gaélico mantém-se na tradição druídica.":"The Gaelic name is kept in the druid tradition.",
+"O nome gaélico mantém-se na tradição druídica; a OBOD escreve Samhuinn.":"The Gaelic name is kept in the druid tradition; OBOD spells it Samhuinn.",
 "Para leitores experientes":"For experienced readers",
 "Cruz Celta":"Celtic Cross",
 "10 cartas · a leitura clássica completa":"10 cards · the full classic reading",

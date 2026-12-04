@@ -92,7 +92,7 @@ function renderTodayFeature() {
           </button>
           <button type="button" class="tf-stat" onclick="switchTab('wheel')">
             <span class="tf-ic" aria-hidden="true">${ico('wheel')}</span>
-            <span class="tf-st"><span class="t-lb">Próxima festa</span><span class="t-v">${escH(fest ? fest.name : '—')}</span><span class="t-sub">${escH(fWhen)}${fDate ? ` · ${escH(fDate)}` : ''}</span></span>
+            <span class="tf-st"><span class="t-lb">Próxima festa</span><span class="t-v">${escH(fest ? fest.name : '—')}${fest && window.festAlbanHTML ? festAlbanHTML(fest.name) : ''}</span><span class="t-sub">${escH(fWhen)}${fDate ? ` · ${escH(fDate)}` : ''}</span></span>
           </button>
         </div>
         <div class="tf-foot">

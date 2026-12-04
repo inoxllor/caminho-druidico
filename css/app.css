@@ -2687,3 +2687,19 @@ html.theme-lantern .qr-box { background: #d4a0a0; }
   .journal-subtabs button { padding-left: .6rem !important; padding-right: .6rem !important; font-size: 13px !important; white-space: nowrap; }
 }
 .je-tabs { margin: 0; }
+
+/* Nomes druídicos das festas (Alban Arthan, Eilir, Hefin, Elfed): selo em
+   pílula, na letra dos títulos (Cinzel) e na cor de destaque do ecrã (escolha do RG, PR #46) */
+.fest-alban { display: table; margin-top: .2rem; padding: .1em .65em; border: 1px solid var(--text-accent); border-radius: 999px;
+  background: color-mix(in srgb, var(--text-accent) 10%, transparent); white-space: nowrap;
+  font-family: 'Cinzel', serif; font-size: .75rem; font-weight: 700; letter-spacing: .03em; color: var(--text-accent); line-height: 1.5; }
+.wy-txt b .fest-alban, .cr-next b .fest-alban, #fest-check-alban .fest-alban { display: inline-block; margin: 0 0 0 .5em; vertical-align: .1em; }
+#fest-check-alban .fest-alban { text-transform: none; font-variant: normal; }
+.fest-druid-name { font-size: .875rem; color: var(--text-muted); margin-top: .35rem !important; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; }
+.fest-druid-name:empty { display: none; }
+.fest-druid-name .fd-lb { font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.fest-druid-name b { display: inline-block; padding: .1em .75em; border: 1px solid var(--text-accent); border-radius: 999px;
+  background: color-mix(in srgb, var(--text-accent) 10%, transparent);
+  font-family: 'Cinzel', serif; font-size: 1rem; font-weight: 700; letter-spacing: .03em; color: var(--text-accent); }
+.fest-druid-name .fd-gl { font-style: italic; }
+@media (max-width: 639px) { #fest-check-alban { display: none; } }

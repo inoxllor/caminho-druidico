@@ -61,6 +61,24 @@ const FESTIVALS_DATA = {
     8: { date: "31 de Outubro", title: "Samhain (Ano Novo Druídico)", theme: "Portal entre os mundos, silêncio sagrado e honra aos ancestrais.", ritual: "Altar aos antepassados, vela na janela para guiar os espíritos amigos e libertação de ciclos passados." }
 };
 
+// Nomes druídicos (tradição OBOD / neodruídica, a partir de Iolo Morganwg):
+// os solstícios e equinócios chamam-se «Alban» (luz). As quatro festas do fogo
+// guardam o nome gaélico; a OBOD escreve Samhain como «Samhuinn».
+const FEST_ALBAN = {
+    Yule: ['Alban Arthan', 'Luz de Artur'],
+    Ostara: ['Alban Eilir', 'Luz da Terra'],
+    Litha: ['Alban Hefin', 'Luz da Margem'],
+    Mabon: ['Alban Elfed', 'Luz da Água']
+};
+const FEST_ID_NAME = { 1: 'Yule', 2: 'Imbolc', 3: 'Ostara', 4: 'Beltane', 5: 'Litha', 6: 'Lughnasadh', 7: 'Mabon', 8: 'Samhain' };
+/** Etiqueta curta com o nome Alban de uma festa ('' nas festas do fogo). */
+function festAlbanHTML(name) {
+    const a = FEST_ALBAN[name];
+    return a ? `<span class="fest-alban">${a[0]}</span>` : '';
+}
+window.FEST_ALBAN = FEST_ALBAN;
+window.festAlbanHTML = festAlbanHTML;
+
 const TRIADS_DATA = [
     "Três coisas que todo o Druida deve cultivar: Amor pela Natureza, Busca pela Verdade e Paz em todas as ações.",
     "Três velas que iluminam toda a escuridão: A Verdade, a Natureza e o Conhecimento.",
@@ -359,6 +377,13 @@ function selectFestival(id) {
     if (nextBadge) nextBadge.classList.toggle('hidden', Number(id) !== window.__nextFestId);
     document.getElementById('fest-date-badge').textContent = f.date;
     document.getElementById('fest-name-title').textContent = f.title;
+    const dn = document.getElementById('fest-druid-name');
+    if (dn) {
+        const name = FEST_ID_NAME[id], a = FEST_ALBAN[name];
+        dn.innerHTML = a
+            ? `<span class="fd-lb">Nome druídico</span> <b>${a[0]}</b> <span class="fd-gl">«<span>${a[1]}</span>»</span>`
+            : `<span class="fd-lb">Festa do fogo</span> <span>${name === 'Samhain' ? 'O nome gaélico mantém-se na tradição druídica; a OBOD escreve Samhuinn.' : 'O nome gaélico mantém-se na tradição druídica.'}</span>`;
+    }
     document.getElementById('fest-theme-desc').textContent = f.theme;
     document.getElementById('fest-ritual-desc').innerHTML = `<strong>Prática Ritual:</strong> ${f.ritual}`;
 }
