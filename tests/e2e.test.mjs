@@ -1095,3 +1095,58 @@ test('Densidade: Biblioteca em lista, Elementos um a um, Sobre curto e Runas com
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('diário: fotos reduzidas e cifradas, cadernos dos elementos, PIN e cópia', async () => {
+  const { ctx, page, errors } = await open(base);
+  await page.evaluate(() => switchTab('journal'));
+  // Foto grande (3000 px) feita no próprio browser: fica com 1600 px no máximo
+  const big = await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 3000; c.height = 2000;
+    const g = c.getContext('2d'); g.fillStyle = '#2f6'; g.fillRect(0, 0, 3000, 2000);
+    return Array.from(new Uint8Array(await (await new Promise(r => c.toBlob(r, 'image/png'))).arrayBuffer()));
+  });
+  await page.setInputFiles('#journal-photo-input', { name: 'grande.png', mimeType: 'image/png', buffer: Buffer.from(big) });
+  await page.waitForSelector('#photo-viewer[open]');
+  await page.fill('#photo-viewer .pv-cap input', 'Carvalho');
+  await page.click('#photo-viewer .pv-done');
+  await page.waitForFunction(() => document.querySelectorAll('#journal-photos .jp-thumb img[src]').length === 1);
+  const meta = await page.evaluate(() => JSON.parse(localStorage.getItem('druid_journal_extra')).photos[0]);
+  assert.equal(meta.caption, 'Carvalho');
+  assert.equal(Math.max(meta.w, meta.h), 1600);
+  // Elementos: um registo na Água
+  await page.click('#subtab-btn-elements');
+  await page.click('.je-tabs button[data-el="water"]');
+  await page.fill('.je-form textarea[name=sounds]', 'Ribeiro entre pedras');
+  await page.fill('.je-form textarea[name=feelings]', 'Calma');
+  await page.click('.je-save');
+  await page.waitForFunction(() => document.querySelectorAll('.je-entry').length === 1);
+  assert.match(await page.evaluate(() => journalElementsText()), /— Água —[\s\S]*Sons: Ribeiro entre pedras/);
+  // Com PIN, a lista e a chave das fotos vão para o cofre cifrado
+  await page.evaluate(async () => { switchJournalSubtab('general'); document.getElementById('new-pin-input').value = '4321'; document.getElementById('new-pin-repeat').value = '4321'; document.getElementById('pin-ack').checked = true; await saveNewJournalPin(); });
+  await page.waitForFunction(() => !!localStorage.getItem('druid_journal_enc') && !localStorage.getItem('druid_journal_extra'));
+  assert.ok(!(await page.evaluate(() => localStorage.getItem('druid_journal_enc'))).includes('Ribeiro'));
+  await page.reload();
+  await page.waitForFunction(() => typeof window.switchTab === 'function');
+  await page.evaluate(() => switchTab('journal'));
+  await page.fill('#journal-pin-unlock-input', '4321');
+  await page.click('#journal-lock-screen button');
+  await page.waitForFunction(() => document.querySelectorAll('#journal-photos .jp-thumb img[src]').length === 1);
+  assert.deepEqual(await page.evaluate(() => JournalExtras.count()), { notes: 1, photos: 1 });
+  // A cópia de segurança leva o registo e a foto em JPEG
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => exportBackupJSON())]);
+  const data = JSON.parse((await import('node:fs')).readFileSync(await dl.path(), 'utf8'));
+  assert.equal(data.elementNotes[0].sounds, 'Ribeiro entre pedras');
+  assert.match(data.photos[0].data, /^data:image\/jpeg;base64,/);
+  // Apagar tudo e repor a cópia
+  await page.evaluate(() => JournalExtras.clear());
+  assert.deepEqual(await page.evaluate(() => JournalExtras.count()), { notes: 0, photos: 0 });
+  await page.evaluate(d => JournalExtras.importData(d), data);
+  await page.waitForFunction(() => document.querySelectorAll('#journal-photos .jp-thumb img[src]').length === 1);
+  assert.deepEqual(await page.evaluate(() => JournalExtras.count()), { notes: 1, photos: 1 });
+  // Saber › Elementos abre o caderno do elemento
+  await page.evaluate(() => { switchTab('elements'); showElement('water'); });
+  await page.click('#el-water .el-journal');
+  await page.waitForFunction(() => !document.getElementById('journal-subtab-elements').classList.contains('hidden'));
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
