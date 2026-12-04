@@ -2728,3 +2728,6 @@ html.theme-lantern .qr-box { background: #d4a0a0; }
 /* Mapa lunar: a célula cresce para caber a hora da fase (ex.: «Q.M. 06:08»), em vez de a cortar */
 .lunar-day { height: auto !important; min-height: 52px; }
 .lunar-day .ld-ev { line-height: 1.2; white-space: nowrap; }
+@media (max-width: 639px) { .rl-name, .lib-name { font-size: 1rem !important; letter-spacing: 0 !important; } }
+@media (max-width: 379px) { .rl-name { font-size: .875rem !important; } }
+.rl-top > * { min-width: 0; }
