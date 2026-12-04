@@ -49,14 +49,21 @@ async function decryptWith(pin) {
 function texts() {
   return { journal: ($('journal-input') || {}).value || '', bardic: ($('bardic-input') || {}).value || '' };
 }
+/* Fotos e cadernos dos elementos (js/46-diario-fotos-elementos.js) vão no
+   mesmo cofre: com PIN, seguem cifrados com o texto. */
+const extras = () => window.JournalExtras || null;
+function payloadData() {
+  const x = extras();
+  return x ? { ...texts(), extra: x.collect() } : texts();
+}
 function encryptSave() {
   if (!key) return Promise.resolve();
-  const k = key, s = salt, payload = JSON.stringify(texts());
+  const k = key, s = salt, payload = JSON.stringify(payloadData());
   saving = saving.then(async () => {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(payload));
     ls.set(ENC, JSON.stringify({ v: 1, alg: 'AES-GCM-256/PBKDF2-SHA256-310000', salt: b64(s), iv: b64(iv), ct: b64(ct) }));
-    ['druid_journal', 'druid_bardic', LEGACY_PIN].forEach(ls.del);
+    ['druid_journal', 'druid_bardic', LEGACY_PIN, 'druid_journal_extra'].forEach(ls.del);
   }).catch(e => console.warn('cifra do diário', e));
   return saving;
 }
@@ -107,6 +114,7 @@ window.unlockJournalWithPin = async function () {
       $('journal-input').value = fixA(joined);
       $('bardic-input').value = r.data.bardic || '';
       ls.del(PEND);
+      if (extras()) extras().restore(r.data.extra || null);
       // Entradas antigas com «Awen (/|)» são corrigidas e voltam a ser cifradas.
       if (pend || $('journal-input').value !== joined) await encryptSave();
       if (typeof autoSaveBardic === 'function') { try { baseAutoBardic(); ls.del('druid_bardic'); } catch { /* nada */ } }
@@ -150,6 +158,7 @@ window.removeJournalPin = async function () {
   if (locked()) { toast('Desbloqueie o diário antes de remover o PIN.'); return; }
   const t = texts();
   ls.set('druid_journal', t.journal); ls.set('druid_bardic', t.bardic);
+  if (extras()) ls.setJson('druid_journal_extra', extras().collect());
   [ENC, PEND, LEGACY_PIN].forEach(ls.del);
   key = null; salt = null;
   const box = $('pin-settings-box'); if (box) box.classList.add('hidden');
@@ -159,21 +168,25 @@ window.lockJournalNow = function () {
   if (!encOn()) return;
   key = null; salt = null;
   $('journal-input').value = ''; $('bardic-input').value = '';
+  if (extras()) extras().restore(null);
   window.checkJournalPinLock();
 };
 
 /* ——— Cópias de segurança ——— */
 const baseExport = window.exportBackupJSON, baseImport = window.importBackupJSON;
-window.exportBackupJSON = function () {
-  if (encOn()) {
-    if (!key) { toast('Desbloqueie o diário para incluir os seus escritos na cópia.'); return; }
-    const t = texts();
+window.exportBackupJSON = async function () {
+  if (encOn() && !key) { toast('Desbloqueie o diário para incluir os seus escritos na cópia.'); return; }
+  const x = extras();
+  if (encOn() || x) {
+    const t = encOn() ? texts() : { journal: ls.get('druid_journal', ''), bardic: ls.get('druid_bardic', '') };
     const data = { ...t, theme: ls.get('druid_theme', 'theme-night'), readings: ls.json('druid_readings', []), festLog: ls.json('druid_fest_log', []), herbFavs: ls.json('druid_herb_favs', []), exportedAt: new Date().toISOString() };
+    // Cadernos dos elementos e fotos (as fotos vão em JPEG, dentro do ficheiro)
+    if (x) { try { Object.assign(data, await x.exportData()); } catch (e) { console.warn('cópia das fotos', e); } }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     a.download = `Backup_Caminho_Druidico_${new Date().toISOString().slice(0, 10)}.json`;
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
-    toast('Cópia de segurança exportada. Atenção: o ficheiro não vai cifrado.');
+    toast(encOn() ? 'Cópia de segurança exportada. Atenção: o ficheiro não vai cifrado.' : 'Backup JSON exportado!');
   } else baseExport.apply(this, arguments);
   ls.set('druid_last_backup', String(Date.now()));
   renderBackupNotice();
@@ -187,6 +200,9 @@ window.importBackupJSON = function (ev) {
       const d = JSON.parse(txt);
       if (Array.isArray(d.festLog)) ls.setJson('druid_fest_log', d.festLog);
       if (Array.isArray(d.herbFavs)) ls.setJson('druid_herb_favs', d.herbFavs);
+      if (extras() && (Array.isArray(d.elementNotes) || Array.isArray(d.photos))) {
+        return extras().importData(d).then(() => { if (encOn() && key) encryptSave(); });
+      }
     } catch { /* nada */ }
     setTimeout(() => { if (encOn() && key) encryptSave(); }, 50);
   });
@@ -477,6 +493,13 @@ window.journalAppend = function (text) {
   return encOn() ? 'encrypted' : 'plain';
 };
 window.journalEncrypted = () => encOn();
+window.journalLocked = () => locked();
+/** Guarda o cofre cifrado já (usado pelas fotos e pelos elementos). */
+window.journalPersist = function () {
+  if (!encOn() || !key) return Promise.resolve(false);
+  stamp();
+  return encryptSave().then(() => true);
+};
 window.deleteFestLog = function (name) {
   const y = new Date().getFullYear();
   ls.setJson('druid_fest_log', festLog().filter(e => !(e.fest === name && e.year === y)));

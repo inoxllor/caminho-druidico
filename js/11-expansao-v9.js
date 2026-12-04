@@ -415,7 +415,8 @@ window.exportJournalPDF = async function () {
   doc.text('Diário Druídico', 20, 20);
   doc.setFont('Helvetica', 'normal');
   doc.setFontSize(10);
-  const text = ($('journal-input')?.value || '') + '\n\n' + ($('bardic-input')?.value || '');
+  const elText = typeof window.journalElementsText === 'function' ? window.journalElementsText() : '';
+  const text = ($('journal-input')?.value || '') + '\n\n' + ($('bardic-input')?.value || '') + (elText ? '\n\n' + elText : '');
   const lines = doc.splitTextToSize(text, 170);
   let y = 30;
   lines.forEach(line => {
