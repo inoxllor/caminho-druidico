@@ -1150,3 +1150,20 @@ test('diário: fotos reduzidas e cifradas, cadernos dos elementos, PIN e cópia'
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('Roda do Ano: nomes druídicos (Alban) junto das festas, em pt-PT e en-GB', async () => {
+  const { ctx, page, errors } = await open(base);
+  await page.evaluate(() => { switchTab('wheel'); selectFestival(1); });
+  assert.match(await page.textContent('#fest-druid-name'), /Nome druídico\s+Alban Arthan\s+«Luz de Artur»/);
+  await page.evaluate(() => selectFestival(8));
+  assert.match(await page.textContent('#fest-druid-name'), /Samhuinn/);
+  const albans = await page.$$eval('#wheel-year .fest-alban', els => els.map(e => e.textContent));
+  assert.deepEqual(albans.sort(), ['Alban Arthan', 'Alban Eilir', 'Alban Elfed', 'Alban Hefin']);
+  await page.evaluate(() => switchTab('today'));
+  assert.equal(errors.length, 0, errors.join('\n'));
+  await ctx.close();
+  const en = await open(base + '?lang=en');
+  await en.page.evaluate(() => { switchTab('wheel'); selectFestival(3); });
+  assert.match(await en.page.textContent('#fest-druid-name'), /Druid name\s+Alban Eilir\s+«Light of the Earth»/);
+  await en.ctx.close();
+});

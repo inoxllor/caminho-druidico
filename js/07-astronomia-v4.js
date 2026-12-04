@@ -38,7 +38,7 @@ function renderToday() {
   p.innerHTML = c(window.moonDaySVG ? moonDaySVG(new Date(), 26) : e($('moon-icon').textContent), 'Lua', e($('moon-phase-name').textContent), 'astro') +
     c(ico('sun'), 'Sol', e($('top-sun-text').textContent), 'astro') +
     c(`<span class="tc-glyph">${e($('celtic-month-symbol').textContent)}</span>`, 'Mês arbóreo', e($('celtic-month-title').textContent.split(' — ')[0]), 'herbal') +
-    c(ico('wheel'), 'Próxima festa', `${n.name} · ${n.days === 0 ? 'hoje' : 'em ' + n.days + ' d'}`, 'wheel');
+    c(ico('wheel'), 'Próxima festa', `${n.name} · ${n.days === 0 ? 'hoje' : 'em ' + n.days + ' d'}${window.FEST_ALBAN && FEST_ALBAN[n.name] ? ' · ' + FEST_ALBAN[n.name][0] : ''}`, 'wheel');
   const d = $('today-date'); if (d) d.textContent = new Date().toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 

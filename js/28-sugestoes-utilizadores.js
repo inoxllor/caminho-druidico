@@ -413,7 +413,7 @@ function renderCycleCard() {
       <button type="button" class="btn-sec theme-accent" onclick="exportCycleICS()">${ico('download')}<span>&nbsp;Juntar ao calendário (.ics)</span></button>
     </div>
     ${cfg.on && perm === 'denied' ? '<p class="text-xs theme-muted">As notificações estão bloqueadas neste navegador: os avisos aparecem dentro da app.</p>' : ''}
-    ${next.length ? `<ul class="cr-next">${next.map(e => `<li><span>${e.kind === 'fest' ? ico('wheel') : (window.moonSVG ? moonSVG(0.5, 18) : '')}</span><b>${escH(e.title)}</b><span class="theme-muted">${e.day.toLocaleDateString('pt-PT', { weekday: 'short', day: 'numeric', month: 'long' })}</span></li>`).join('')}</ul>` : ''}`;
+    ${next.length ? `<ul class="cr-next">${next.map(e => `<li><span>${e.kind === 'fest' ? ico('wheel') : (window.moonSVG ? moonSVG(0.5, 18) : '')}</span><b>${escH(e.title)}${e.kind === 'fest' && window.festAlbanHTML ? festAlbanHTML(e.title) : ''}</b><span class="theme-muted">${e.day.toLocaleDateString('pt-PT', { weekday: 'short', day: 'numeric', month: 'long' })}</span></li>`).join('')}</ul>` : ''}`;
 }
 
 /* ============================================================
@@ -445,7 +445,7 @@ function renderYearCard() {
       return `<li class="${e ? 'is-done' : ''}">
         <div class="wy-row">
           <span class="wy-ic" aria-hidden="true">${e ? '✓' : ico('wheel')}</span>
-          <div class="wy-txt"><b>${f.name}</b><span>${f.date.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' })}${e ? ` · celebrado a ${new Date(e.date).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' })}` : past ? ' · passou' : ''}</span>
+          <div class="wy-txt"><b>${f.name}${window.festAlbanHTML ? festAlbanHTML(f.name) : ''}</b><span>${f.date.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' })}${e ? ` · celebrado a ${new Date(e.date).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' })}` : past ? ' · passou' : ''}</span>
             ${e && e.text ? `<p>${escH(e.text.length > 220 ? e.text.slice(0, 217) + '…' : e.text)}</p>` : e && e.inJournal ? '<p class="theme-muted">Registado no diário.</p>' : ''}</div>
           <button type="button" class="btn-sec ${e ? 'theme-muted' : 'theme-accent'}" onclick="editFestLog('${f.name}')" aria-expanded="${isEd}">${e ? 'Editar' : 'Registar'}</button>
         </div>
