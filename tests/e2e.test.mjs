@@ -430,10 +430,11 @@ test('Prática › Bosque: festas, peças novas, céu, animais, tamanho, vários
   await page.evaluate(() => { DruidGrove.forceAnimals(['deer']); });
   assert.deepEqual(await page.evaluate(() => DruidGrove.animalsNow().map(a => a.id)), [], 'o veado não vem de noite');
   await page.selectOption('#bq-light', 'day');
-  const deer = await page.evaluate(() => { DruidGrove.forceAnimals(['deer']); return DruidGrove.animalsNow()[0]; });
+  // O sítio do veado muda com a hora; sem peças à frente, o toque acerta sempre nele
+  const deer = await page.evaluate(() => { window.__bqSaved = DruidGrove.state.o; DruidGrove.state.o = []; DruidGrove.forceAnimals(['deer']); return DruidGrove.animalsNow()[0]; });
   await page.evaluate(d => { DruidGrove.setTool({ kind: 'look' }); const [x, y] = DruidGrove.centre(d.x, d.y); DruidGrove.act(x, y - 14); }, deer);
   assert.match(await page.textContent('#bq-info'), /Veado branco/);
-  await page.evaluate(() => DruidGrove.forceAnimals(null));
+  await page.evaluate(() => { DruidGrove.state.o = window.__bqSaved; DruidGrove.forceAnimals(null); });
   // Chão novo (musgo, folhas, pedras), caminho que se liga, arco-íris, aurora e nevoeiro sem erros
   await page.evaluate(() => { DruidGrove.setTool({ kind: 'ground', id: 'm' }); const [x, y] = DruidGrove.centre(8, 0); DruidGrove.act(x, y); });
   assert.equal(await page.evaluate(() => DruidGrove.gAt(8, 0)), 'm');
