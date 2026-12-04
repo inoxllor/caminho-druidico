@@ -2725,3 +2725,6 @@ html.theme-lantern .qr-box { background: #d4a0a0; }
 .rl-name, .lib-name, #tab-herbal h3.theme-info-hl.font-cinzel { font-size: 1.125rem !important; }
 /* Roda do Ano maior no telemóvel, para os nomes Alban caberem nos círculos */
 @media (max-width: 639px) { .wheel-box { width: calc(100% + 2rem); max-width: none; margin-left: -1rem; margin-right: -1rem; } }
+/* Mapa lunar: a célula cresce para caber a hora da fase (ex.: «Q.M. 06:08»), em vez de a cortar */
+.lunar-day { height: auto !important; min-height: 52px; }
+.lunar-day .ld-ev { line-height: 1.2; white-space: nowrap; }
