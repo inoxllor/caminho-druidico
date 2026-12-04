@@ -4,6 +4,10 @@
    tratadas por padrões em js/00-idioma.js. Para traduzir um texto novo,
    junte aqui a frase portuguesa e a inglesa. */
 window.I18N_EN = {
+"Yule, Alban Arthan, 21 de Dezembro":"Yule, Alban Arthan, 21 December",
+"Ostara, Alban Eilir, 21 de Março":"Ostara, Alban Eilir, 21 March",
+"Litha, Alban Hefin, 21 de Junho":"Litha, Alban Hefin, 21 June",
+"Mabon, Alban Elfed, 21 de Setembro":"Mabon, Alban Elfed, 21 September",
 "Nome druídico":"Druid name",
 "Festa do fogo":"Fire festival",
 "Luz de Artur":"Light of Arthur",

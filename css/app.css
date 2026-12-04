@@ -236,6 +236,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .6); }
 .wheel-node.is-next .next-ring { display: block; }
 .wheel-node .nm { font-weight: 700; fill: var(--text-title); font-family: 'Inter', sans-serif; }
 .wheel-node .dt { fill: var(--text-muted); font-family: 'Inter', sans-serif; }
+.wheel-node .al { fill: var(--text-accent); font-family: 'Cinzel', serif; font-weight: 700; letter-spacing: .04em; }
 
 .breath-animation { transition: transform 4s ease-in-out, border-color 1s ease; }
 
@@ -2703,3 +2704,6 @@ html.theme-lantern .qr-box { background: #d4a0a0; }
   font-family: 'Cinzel', serif; font-size: 1rem; font-weight: 700; letter-spacing: .03em; color: var(--text-accent); }
 .fest-druid-name .fd-gl { font-style: italic; }
 @media (max-width: 639px) { #fest-check-alban { display: none; } }
+
+/* Roda do Ano maior no telemóvel, para os nomes Alban caberem nos círculos */
+@media (max-width: 639px) { .wheel-box { width: calc(100% + 2rem); max-width: none; margin-left: -1rem; margin-right: -1rem; } }

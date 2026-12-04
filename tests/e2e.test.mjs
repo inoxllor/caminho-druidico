@@ -1159,6 +1159,15 @@ test('Roda do Ano: nomes druídicos (Alban) junto das festas, em pt-PT e en-GB',
   assert.match(await page.textContent('#fest-druid-name'), /Samhuinn/);
   const albans = await page.$$eval('#wheel-year .fest-alban', els => els.map(e => e.textContent));
   assert.deepEqual(albans.sort(), ['Alban Arthan', 'Alban Eilir', 'Alban Elfed', 'Alban Hefin']);
+  // Os nomes Alban cabem dentro dos círculos da roda
+  const inWheel = await page.$$eval('.wheel-node', gs => gs.map(g => {
+    const al = [...g.querySelectorAll('text.al')].map(t => t.textContent).join(' ');
+    const d = g.querySelector('.disc').getBBox();
+    const fits = [...g.querySelectorAll('text')].every(t => { const b = t.getBBox(); return b.x >= d.x && b.x + b.width <= d.x + d.width; });
+    return [al, fits];
+  }));
+  assert.deepEqual(inWheel.map(x => x[0]).filter(Boolean).sort(), ['Alban Arthan', 'Alban Eilir', 'Alban Elfed', 'Alban Hefin']);
+  assert.ok(inWheel.every(x => x[1]), 'texto fora do círculo');
   await page.evaluate(() => switchTab('today'));
   assert.equal(errors.length, 0, errors.join('\n'));
   await ctx.close();
