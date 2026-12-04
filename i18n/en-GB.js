@@ -4,6 +4,11 @@
    tratadas por padrões em js/00-idioma.js. Para traduzir um texto novo,
    junte aqui a frase portuguesa e a inglesa. */
 window.I18N_EN = {
+"Q. Cresc.":"First Q.",
+"Q. Ming.":"Last Q.",
+"7,4 d":"7.4d",
+"22,1 d":"22.1d",
+"Zénite":"Zenith",
 "Nome druídico":"Druid name",
 "Festa do fogo":"Fire festival",
 "Luz de Artur":"Light of Arthur",

@@ -413,23 +413,23 @@
                                 <line x1="160" y1="14" x2="160" y2="162" stroke="var(--border-color)" stroke-width="1" opacity="0.6"/>
                                 <!-- Marcadores das 4 fases principais -->
                                 <circle cx="160" cy="150" r="7" fill="var(--bg-body)" stroke="var(--text-muted)" stroke-width="1.5"/>
-                                <text x="160" y="170" text-anchor="middle" font-size="9.5" fill="var(--text-muted)">Lua Nova (0 d)</text>
+                                <text x="160" y="172" text-anchor="middle" font-size="15" fill="var(--text-muted)">Lua Nova (0 d)</text>
 
                                 <path d="M 222 81 A 7 7 0 0 1 222 95 Z" fill="var(--moon-color)"/>
                                 <circle cx="222" cy="88" r="7" fill="none" stroke="var(--text-muted)" stroke-width="1.2"/>
-                                <text x="234" y="91" text-anchor="start" font-size="9.5" fill="var(--text-muted)">Q. Cresc. (7,4 d)</text>
+                                <text x="234" y="85" text-anchor="start" font-size="15" fill="var(--text-muted)">Q. Cresc.</text><text x="234" y="102" text-anchor="start" font-size="15" fill="var(--text-muted)">7,4 d</text>
 
                                 <!-- Lua Cheia: branca/prateada (não amarela) -->
                                 <circle cx="160" cy="26" r="7" fill="var(--moon-color)"/>
-                                <text x="160" y="11" text-anchor="middle" font-size="9.5" fill="var(--moon-color)" font-weight="bold">Lua Cheia (14,8 d)</text>
+                                <text x="160" y="13" text-anchor="middle" font-size="15" fill="var(--moon-color)" font-weight="bold">Lua Cheia (14,8 d)</text>
 
                                 <path d="M 98 81 A 7 7 0 0 0 98 95 Z" fill="var(--moon-color)"/>
                                 <circle cx="98" cy="88" r="7" fill="none" stroke="var(--text-muted)" stroke-width="1.2"/>
-                                <text x="86" y="91" text-anchor="end" font-size="9.5" fill="var(--text-muted)">Q. Ming. (22,1 d)</text>
+                                <text x="86" y="85" text-anchor="end" font-size="15" fill="var(--text-muted)">Q. Ming.</text><text x="86" y="102" text-anchor="end" font-size="15" fill="var(--text-muted)">22,1 d</text>
 
                                 <!-- Terra no centro -->
                                 <circle cx="160" cy="88" r="14" fill="color-mix(in srgb, var(--elem-water) 25%, var(--bg-card))" stroke="var(--elem-water)" stroke-width="1.5"/>
-                                <text x="160" y="91" text-anchor="middle" font-size="8.5" fill="var(--text-title)" font-weight="bold">TERRA</text>
+                                <title>Terra</title>
 
                                 <!-- Posição atual da Lua na órbita (atualizada via JS) -->
                                 <circle id="lunar-orbit-halo" cx="160" cy="150" r="16" fill="url(#moonGlow)"/>
@@ -456,7 +456,7 @@
 
                         <!-- Gráfico SVG do Arco Solar (Dia vs Noite) -->
                         <div class="theme-inner border rounded-xl p-4 flex flex-col items-center">
-                            <svg id="solar-arc-svg" viewBox="0 0 320 150" class="w-full max-w-sm h-auto" role="img" aria-label="Gráfico do Arco Solar Diurno">
+                            <svg id="solar-arc-svg" viewBox="0 0 320 158" class="w-full max-w-sm h-auto" role="img" aria-label="Gráfico do Arco Solar Diurno">
                                 <defs>
                                     <linearGradient id="daySkyGrad" x1="0" y1="0" x2="0" y2="1">
                                         <stop offset="0%" stop-color="var(--sun-color)" stop-opacity="0.3"/>
@@ -467,9 +467,9 @@
                                 <path d="M 35 112 A 125 90 0 0 1 285 112 Z" fill="url(#daySkyGrad)"/>
                                 <!-- Linha do Horizonte -->
                                 <line x1="15" y1="112" x2="305" y2="112" stroke="var(--border-hover)" stroke-width="1.5"/>
-                                <text x="20" y="125" font-size="9" fill="var(--text-muted)">LESTE (Nascer)</text>
-                                <text x="160" y="125" text-anchor="middle" font-size="9" fill="var(--text-accent)">ZÉNITE SOLAR</text>
-                                <text x="300" y="125" text-anchor="end" font-size="9" fill="var(--text-muted)">OESTE (Pôr)</text>
+                                <text x="20" y="129" font-size="15" fill="var(--text-muted)">Nascer</text>
+                                <text x="160" y="129" text-anchor="middle" font-size="15" fill="var(--text-accent)">Zénite</text>
+                                <text x="300" y="129" text-anchor="end" font-size="15" fill="var(--text-muted)">Pôr</text>
 
                                 <!-- Arco diurno (dourado) e arco noturno -->
                                 <path d="M 35 112 A 125 90 0 0 1 285 112" fill="none" stroke="var(--sun-color)" stroke-width="2.5"/>
@@ -483,7 +483,7 @@
                                 <!-- Posição atual do Sol -->
                                 <circle id="solar-sun-halo" cx="160" cy="22" r="13" fill="var(--sun-color)" opacity="0.28"/>
                                 <circle id="solar-sun-dot" cx="160" cy="22" r="6" fill="var(--sun-color)" stroke="var(--bg-body)" stroke-width="1.5"/>
-                                <text id="solar-progress-label" x="160" y="143" text-anchor="middle" font-size="9.5" fill="var(--sun-color)" font-weight="bold">Progresso Solar: —</text>
+                                <text id="solar-progress-label" x="160" y="152" text-anchor="middle" font-size="15" fill="var(--sun-color)" font-weight="bold">Progresso Solar: —</text>
                             </svg>
 
                             <div class="w-full grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-semibold pt-2 border-t border-[var(--border-color)]">
@@ -598,16 +598,16 @@
                                 <line x1="15" y1="150" x2="285" y2="150" stroke="var(--border-color)" stroke-width="1" stroke-dasharray="2 4"></line>
 
                                 <text x="150" y="32" text-anchor="middle" font-size="14" font-weight="bold" fill="var(--elem-earth)" font-family="Cinzel, serif">N</text>
-                                <text x="150" y="44" text-anchor="middle" font-size="9.5" fill="var(--text-muted)" font-family="Inter, sans-serif">TERRA</text>
+                                <text x="150" y="44" text-anchor="middle" font-size="13" fill="var(--text-muted)" font-family="Inter, sans-serif">TERRA</text>
 
                                 <text x="268" y="154" text-anchor="middle" font-size="14" font-weight="bold" fill="var(--elem-air)" font-family="Cinzel, serif">E</text>
-                                <text x="268" y="166" text-anchor="middle" font-size="9.5" fill="var(--text-muted)" font-family="Inter, sans-serif">AR</text>
+                                <text x="268" y="166" text-anchor="middle" font-size="13" fill="var(--text-muted)" font-family="Inter, sans-serif">AR</text>
 
                                 <text x="150" y="278" text-anchor="middle" font-size="14" font-weight="bold" fill="var(--elem-fire)" font-family="Cinzel, serif">S</text>
-                                <text x="150" y="266" text-anchor="middle" font-size="9.5" fill="var(--text-muted)" font-family="Inter, sans-serif">FOGO</text>
+                                <text x="150" y="266" text-anchor="middle" font-size="13" fill="var(--text-muted)" font-family="Inter, sans-serif">FOGO</text>
 
                                 <text x="32" y="154" text-anchor="middle" font-size="14" font-weight="bold" fill="var(--elem-water)" font-family="Cinzel, serif">O</text>
-                                <text x="32" y="166" text-anchor="middle" font-size="9.5" fill="var(--text-muted)" font-family="Inter, sans-serif">ÁGUA</text>
+                                <text x="32" y="166" text-anchor="middle" font-size="13" fill="var(--text-muted)" font-family="Inter, sans-serif">ÁGUA</text>
                             </svg>
                         </div>
 
