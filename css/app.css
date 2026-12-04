@@ -2688,15 +2688,15 @@ html.theme-lantern .qr-box { background: #d4a0a0; }
 }
 .je-tabs { margin: 0; }
 
-/* Nomes druídicos das festas (Alban Arthan, Eilir, Hefin, Elfed) */
-.fest-alban { display: block; font-size: .8125rem; font-weight: 600; letter-spacing: .02em; color: var(--text-accent); line-height: 1.3; }
-.wy-txt b .fest-alban { display: inline; margin-left: .4em; font-weight: 500; color: var(--text-muted); }
+/* Nomes druídicos das festas (Alban Arthan, Eilir, Hefin, Elfed): em destaque,
+   na letra dos títulos (Cinzel) e na cor de destaque do ecrã */
+.fest-alban { display: block; white-space: nowrap; font-family: 'Cinzel', serif; font-size: .875rem; font-weight: 700; letter-spacing: .03em; color: var(--text-accent); line-height: 1.35; }
+.wy-txt b .fest-alban, .cr-next b .fest-alban { display: inline; margin-left: .45em; }
 .wy-txt b .fest-alban::before, .cr-next b .fest-alban::before, #fest-check-alban .fest-alban::before { content: "· "; }
-.cr-next b .fest-alban { display: inline; margin-left: .25em; font-weight: 500; color: var(--text-muted); }
-#fest-check-alban .fest-alban { display: inline; margin-left: .4em; font-family: Inter, system-ui, sans-serif; font-weight: 500; font-size: .8125rem; text-transform: none; font-variant: normal; letter-spacing: 0; color: var(--text-muted); }
-.fest-druid-name { font-size: .875rem; color: var(--text-muted); margin-top: .25rem !important; }
+#fest-check-alban .fest-alban { display: inline; margin-left: .4em; font-size: .875rem; text-transform: none; font-variant: normal; }
+.fest-druid-name { font-size: .875rem; color: var(--text-muted); margin-top: .35rem !important; display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .5rem; }
 .fest-druid-name:empty { display: none; }
-.fest-druid-name .fd-lb { font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; margin-right: .35em; }
-.fest-druid-name b { color: var(--text-title); font-weight: 600; }
+.fest-druid-name .fd-lb { font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.fest-druid-name b { font-family: 'Cinzel', serif; font-size: 1.25rem; font-weight: 700; letter-spacing: .02em; color: var(--text-accent); }
 .fest-druid-name .fd-gl { font-style: italic; }
 @media (max-width: 639px) { #fest-check-alban { display: none; } }
