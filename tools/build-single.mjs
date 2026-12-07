@@ -24,6 +24,12 @@ html = html.replace(/^[ \t]*<link rel="preload" href="fonts\/[^"]+"[^>]*>\n/gm, 
 html = html.replace(/^([ \t]*)<script src="([^"]+)"><\/script>$/gm, (m, ind, src) =>
   isLocal(src) ? `${ind}<script>\n${safeJs(read(src))}\n${ind}</script>` : m);
 
+// Scripts carregados só a pedido (o Three.js do campo 3D): ficam no fim, como
+// texto que não corre ao abrir; o código cria o <script> quando precisa.
+const LAZY = ['js/vendor-three.js'];
+html = html.replace(/<\/body>/, () => LAZY.map(src =>
+  `<script type="text/x-lazy" data-src="${src}">\n${safeJs(read(src))}\n</script>\n`).join('') + '</body>');
+
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, html + '\n');
 console.log(`HTML único gerado: ${out} (${Math.round(Buffer.byteLength(html) / 1024)} KB)`);

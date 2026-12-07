@@ -133,6 +133,7 @@ window.ancAck = function () {
 
 /* ——— Corpo: separadores ——— */
 const VIEWS = [['circle', 'O círculo'], ['spread', 'Tiragem'], ['ritual', 'Ritual de Samhain']];
+const VIEW_RENDER = {};
 function renderBody() {
   const host = $('anc-body');
   if (!host) return;
@@ -153,7 +154,7 @@ function renderBody() {
     const i = VIEWS.findIndex(v => v[0] === view), n = (i + (e.key === 'ArrowRight' ? 1 : -1) + VIEWS.length) % VIEWS.length;
     setView(VIEWS[n][0]); host.querySelector(`#anc-tab-${VIEWS[n][0]}`)?.focus();
   });
-  ({ circle: renderCircle, spread: renderSpreadView, ritual: renderRitual })[view]();
+  (VIEW_RENDER[view] || { circle: renderCircle, spread: renderSpreadView, ritual: renderRitual }[view] || renderCircle)();
 }
 function setView(v) { view = v; renderBody(); }
 window.ancView = v => { switchTab('ancestors'); setView(v); };
@@ -629,6 +630,28 @@ window.ancRitualSave = function () {
     } catch { /* nada */ }
   }
   ['anc-r-receive', 'anc-r-return', 'anc-r-felt'].forEach(id => { const el = $(id); if (el) el.value = ''; });
+};
+
+/* ——— Para outras vistas (campo 3D em js/47-campo-3d.js) ——— */
+window.AncAPI = {
+  get S() { return S; }, save, RELS, SIDES, PHRASES, relName, genOf, esc, T, toast, toJournal, lineName, EN,
+  get sel() { return sel; },
+  /** Junta uma pessoa sem abrir o painel do círculo; devolve-a. */
+  add(rel, extra = {}) {
+    const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    const { x, y } = spotFor(rel);
+    const p = { id, rel, name: '', side: (RELS[rel] || RELS.outro)[2], dead: false, note: '', x, y, ...extra };
+    S.people.push(p); save(); return p;
+  },
+  remove(id) { S.people = S.people.filter(p => p.id !== id); if (sel === id) sel = null; save(); },
+  /** Nova vista nos separadores; first = fica em primeiro e passa a abrir por omissão. */
+  view(key, name, fn, first) {
+    if (!VIEWS.some(v => v[0] === key)) first ? VIEWS.unshift([key, name]) : VIEWS.push([key, name]);
+    VIEW_RENDER[key] = fn;
+    if (first) view = key;
+  },
+  get current() { return view; },
+  rerender() { if ($('anc-body')) renderBody(); }
 };
 
 /* ——— Arranque ——— */
