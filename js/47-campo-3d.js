@@ -1,0 +1,843 @@
+/* ============================================================
+   Campo 3D das constelações (Prática › Constelações & antepassados)
+   Pedido do RG a 2026-12-07; escolheu «A + B: livre e guiada».
+   - Um campo em 3D (uma clareira com 12 pedras e um fogo ao centro)
+     onde se colocam as pessoas do círculo como bonecos.
+   - Cada boneco tem frente e costas bem diferentes: à frente, rosto,
+     mãos e a runa ᛟ dourada; atrás, manto e capuz castanhos. Uma cunha
+     dourada no chão mostra para onde olha. Quem já partiu fica deitado
+     de costas (Hellinger, «O Amor do Espírito»).
+   - Modo livre: arrastar, rodar pelo anel dourado, postura e notas.
+   - Modo guiado: 6 passos (pergunta, representantes, colocar, sentir o
+     campo, movimentos, imagem de solução), com pistas tiradas de
+     Hellinger e de Michel Diviné; fecha com «podem sair dos papéis».
+   As pessoas são as mesmas do círculo (AncAPI em js/34); o lugar no
+   campo fica em p.f = {x, z, dir} (metros e graus; dir 0 = para o fundo).
+   O Three.js (js/vendor-three.js) só é carregado quando o campo abre.
+   ============================================================ */
+(() => {
+const A = window.AncAPI;
+if (!A) return;
+const $ = id => document.getElementById(id);
+const { esc, T, RELS } = A;
+const toast = m => A.toast(m);
+const S = () => A.S;
+const R = 4.6; // raio útil do campo, em metros
+
+RELS.destino = ['O meu destino', 0, 'o'];
+RELS.esquecido = ['Alguém esquecido', 2, 'o'];
+RELS.partiu = ['Alguém que partiu', 2, 'o'];
+
+/* ——— Frases de solução (Hellinger e Diviné) ——— */
+const SOL_PHRASES = [
+  'Eu vejo-te.', 'Por favor.', 'Obrigado/a.', 'Sinto muito.',
+  'Tu és o grande e eu sou o pequeno. Tu dás, eu tomo.',
+  'Eu tomo a vida pelo preço que te custou.',
+  'Tens um lugar no meu coração.', 'Tu pertences.',
+  'O que é teu deixo contigo, com respeito.', 'Abençoa-me se eu ficar.'
+];
+const STEPS = ['Pergunta', 'Representantes', 'Colocar', 'Sentir o campo', 'Movimentos', 'Imagem de solução'];
+
+/* ——— Lugar de cada pessoa no campo ——— */
+const ME = 'eu';
+function fOf(p) {
+  if (p.id === ME) {
+    const s = S();
+    if (!s.meF) s.meF = { x: ((s.meX ?? 50) - 50) / 50 * 3.6, z: ((s.meY ?? 74) - 50) / 50 * 3.6, dir: 0 };
+    return s.meF;
+  }
+  if (!p.f) {
+    const x = ((p.x ?? 50) - 50) / 50 * 3.6, z = ((p.y ?? 50) - 50) / 50 * 3.6;
+    const m = fOf(meP());
+    // por omissão olha para mim
+    p.f = { x, z, dir: Math.round(Math.atan2(m.x - x, -(m.z - z)) * 180 / Math.PI) };
+  }
+  return p.f;
+}
+const meP = () => ({ id: ME, rel: 'eu', name: '', side: 'me', pose: S().mePose, note: S().meNote || '' });
+const poseOf = p => p.pose || (p.dead ? 'lie' : 'stand');
+const isSmall = p => p.small ?? (p.rel === 'filha' || p.rel === 'filho');
+const nameOf = p => p.id === ME ? T('Eu') : (p.name || T(A.relName(p.rel)));
+const G = () => S().guide;
+const guided = () => mode === 'guide' && G() && G().active;
+function shown() {
+  const all = [meP(), ...S().people];
+  if (!guided()) return all;
+  const who = new Set(G().who || []);
+  return all.filter(p => p.id === ME || who.has(p.id));
+}
+const findF = id => id === ME ? meP() : S().people.find(p => p.id === id);
+const clampR = (x, z) => { const d = Math.hypot(x, z); return d > R ? [x / d * R, z / d * R] : [x, z]; };
+const norm = a => ((Math.round(a) % 360) + 360) % 360;
+const dirTo = (a, b) => norm(Math.atan2(b.x - a.x, -(b.z - a.z)) * 180 / Math.PI);
+
+let mode = 'free', sel = null, peek = null; // peek: 'init' | 'sol' mostra uma imagem guardada
+
+/* ——— Three.js a pedido ——— */
+let threeP = null;
+function loadThree() {
+  if (window.THREE) return Promise.resolve(window.THREE);
+  if (threeP) return threeP;
+  threeP = new Promise((ok, fail) => {
+    const inline = document.querySelector('script[type="text/x-lazy"][data-src="js/vendor-three.js"]');
+    const s = document.createElement('script');
+    if (inline) { s.textContent = inline.textContent; document.head.appendChild(s); return window.THREE ? ok(window.THREE) : fail(new Error('three')); }
+    s.src = 'js/vendor-three.js';
+    s.onload = () => window.THREE ? ok(window.THREE) : fail(new Error('three'));
+    s.onerror = () => { threeP = null; fail(new Error('three')); };
+    document.head.appendChild(s);
+  });
+  return threeP;
+}
+
+/* ============================================================
+   Cena
+   ============================================================ */
+const COL = { m: 0xa78bfa, p: 0x60a5fa, o: 0x4ade80, me: 0xf2c14e, fate: 0xfff1c2 };
+let K = null; // tudo o que é do Three.js
+function colorOf(p) { return p.rel === 'destino' ? COL.fate : COL[p.id === ME ? 'me' : (p.side || 'o')] || COL.o; }
+
+function groundTex(THREE) {
+  const s = 1024, c = document.createElement('canvas'); c.width = c.height = s; const g = c.getContext('2d');
+  const rg = g.createRadialGradient(s / 2, s / 2, 20, s / 2, s / 2, s / 2);
+  rg.addColorStop(0, '#5d6b3c'); rg.addColorStop(.6, '#3f5230'); rg.addColorStop(1, '#22301d');
+  g.fillStyle = rg; g.fillRect(0, 0, s, s);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 7000; i++) { g.fillStyle = `rgba(${rnd() > .5 ? '120,140,70' : '20,30,15'},${.08 + rnd() * .12})`; g.beginPath(); g.arc(rnd() * s, rnd() * s, 1 + rnd() * 5, 0, 7); g.fill(); }
+  g.strokeStyle = 'rgba(242,193,78,.22)'; g.lineWidth = 3; g.setLineDash([10, 14]);
+  for (const r of [.28, .58, .86]) { g.beginPath(); g.arc(s / 2, s / 2, r * s / 2, 0, 7); g.stroke(); }
+  g.setLineDash([]); g.strokeStyle = 'rgba(242,193,78,.12)'; g.lineWidth = 2;
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; g.beginPath(); g.moveTo(s / 2 + Math.cos(a) * s * .15, s / 2 + Math.sin(a) * s * .15); g.lineTo(s / 2 + Math.cos(a) * s * .43, s / 2 + Math.sin(a) * s * .43); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+function runeTex(THREE, hex) {
+  const s = 128, c = document.createElement('canvas'); c.width = c.height = s; const g = c.getContext('2d');
+  g.fillStyle = hex; g.fillRect(0, 0, s, s);
+  g.strokeStyle = '#f2c14e'; g.lineWidth = 8; g.lineCap = 'round'; g.lineJoin = 'round';
+  const cx = s / 2, cy = s * .42; // ᛟ Othala, a runa da herança
+  g.beginPath(); g.moveTo(cx, cy - 22); g.lineTo(cx + 17, cy); g.lineTo(cx - 15, cy + 31); g.moveTo(cx, cy - 22); g.lineTo(cx - 17, cy); g.lineTo(cx + 15, cy + 31); g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+function initScene(THREE) {
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  } catch { return null; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  const canvas = renderer.domElement;
+  canvas.className = 'cf-canvas';
+  canvas.tabIndex = 0;
+  canvas.setAttribute('role', 'application');
+  canvas.setAttribute('aria-label', T('Campo da constelação em 3D. Toque numa pessoa para a escolher e arraste-a; rode-a pelo anel dourado. Com o teclado: Tab escolhe, setas movem, Q e E rodam.'));
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0c1511);
+  scene.fog = new THREE.Fog(0x0c1511, 16, 32);
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 100);
+  scene.add(new THREE.HemisphereLight(0xcfe3ff, 0x2a2014, 0.9));
+  const sun = new THREE.DirectionalLight(0xffe2b0, 2.1);
+  sun.position.set(-4, 9, 5); sun.castShadow = true;
+  const small = matchMedia('(max-width: 640px)').matches;
+  sun.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
+  Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7 }); sun.shadow.bias = -0.0004;
+  scene.add(sun);
+  const fire = new THREE.PointLight(0xffa64d, 6, 8, 1.6); fire.position.set(0, .6, 0); scene.add(fire);
+
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(R + .6, 96), new THREE.MeshStandardMaterial({ map: groundTex(THREE), roughness: 1 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(R + .65, R + .95, .25, 96, 1, true), new THREE.MeshStandardMaterial({ color: 0x2b2a22, roughness: 1, side: THREE.DoubleSide }));
+  rim.position.y = -.12; scene.add(rim);
+  const outer = new THREE.Mesh(new THREE.CircleGeometry(40, 32), new THREE.MeshStandardMaterial({ color: 0x0f1a13, roughness: 1 }));
+  outer.rotation.x = -Math.PI / 2; outer.position.y = -.25; scene.add(outer);
+  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x6f7270, roughness: .95, flatShading: true });
+  const stoneGeo = new THREE.DodecahedronGeometry(.28, 0);
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * Math.PI * 2 + .13, h = .45 + ((i * 37) % 7) / 20, rr = R + .65;
+    const st = new THREE.Mesh(stoneGeo, stoneMat);
+    st.scale.set(.75, h / .28 * .5 + .6, .55); st.position.set(Math.cos(a) * rr, h * .45, Math.sin(a) * rr);
+    st.rotation.y = -a; st.castShadow = true; scene.add(st);
+  }
+  const treeMat = new THREE.MeshStandardMaterial({ color: 0x14261a, roughness: 1, flatShading: true });
+  const trees = [];
+  for (let i = 0; i < 30; i++) {
+    const a = i / 30 * Math.PI * 2, d = R + 3.6 + (i * 53 % 5) * .6, h = 3 + (i * 31 % 4);
+    const tr = new THREE.Mesh(new THREE.ConeGeometry(.9 + (i % 3) * .2, h, 7), treeMat);
+    tr.position.set(Math.cos(a) * d, h / 2 - .2, Math.sin(a) * d); tr.userData.a = a; scene.add(tr); trees.push(tr);
+  }
+  { // fogo ao centro
+    const logM = new THREE.MeshStandardMaterial({ color: 0x4a3322, roughness: 1 });
+    for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .55, 6), logM); l.rotation.z = Math.PI / 2; l.rotation.y = i * Math.PI / 3; l.position.y = .05; scene.add(l); }
+    const fl = new THREE.Mesh(new THREE.ConeGeometry(.13, .38, 8), new THREE.MeshBasicMaterial({ color: 0xffb347 })); fl.position.y = .24; scene.add(fl);
+    const fl2 = new THREE.Mesh(new THREE.ConeGeometry(.07, .26, 8), new THREE.MeshBasicMaterial({ color: 0xfff2b0 })); fl2.position.y = .2; scene.add(fl2);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.32, .05, 6, 18), stoneMat); ring.rotation.x = Math.PI / 2; ring.position.y = .03; scene.add(ring);
+  }
+  // anel de rotação da pessoa escolhida
+  const sr = new THREE.Group(); sr.visible = false;
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0xf2c14e });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.62, .03, 8, 64), ringMat); ring.rotation.x = Math.PI / 2; ring.position.y = .03; sr.add(ring);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(.11, 20, 12), new THREE.MeshStandardMaterial({ color: 0xf2c14e, emissive: 0xf2c14e, emissiveIntensity: .6 }));
+  knob.position.set(0, .07, -.62); sr.add(knob);
+  // zona larga e invisível para apanhar o anel com o dedo
+  const grab = new THREE.Mesh(new THREE.RingGeometry(.48, .95, 48), new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
+  grab.rotation.x = -Math.PI / 2; grab.position.y = .04; sr.add(grab);
+  ring.userData.ring = knob.userData.ring = grab.userData.ring = true;
+  scene.add(sr);
+
+  const geo = {
+    base: new THREE.CylinderGeometry(.32, .36, .08, 40),
+    torso: new THREE.CylinderGeometry(.15, .26, .95, 40),
+    cloak: new THREE.CylinderGeometry(.18, .31, 1.0, 40, 1, true, -Math.PI * .62, Math.PI * 1.24),
+    hood: new THREE.SphereGeometry(.2, 32, 16, -Math.PI * .08, Math.PI * 1.16, 0, Math.PI * .62),
+    head: new THREE.SphereGeometry(.16, 32, 20), eye: new THREE.SphereGeometry(.022, 12, 8), nose: new THREE.ConeGeometry(.03, .09, 10),
+    hand: new THREE.SphereGeometry(.05, 12, 8), chest: new THREE.PlaneGeometry(.24, .24), clasp: new THREE.TorusGeometry(.045, .012, 8, 20),
+    wedge: new THREE.CircleGeometry(1.05, 24, Math.PI / 2 - .34, .68), tip: new THREE.CircleGeometry(.14, 3),
+    lieMark: new THREE.RingGeometry(.7, .76, 48), hit: new THREE.CylinderGeometry(.42, .42, 1.4, 12)
+  };
+  const mat = {
+    cloak: new THREE.MeshStandardMaterial({ color: 0x5a3f2a, roughness: .9, side: THREE.DoubleSide }),
+    skin: new THREE.MeshStandardMaterial({ color: 0xe9cfae, roughness: .6 }),
+    eye: new THREE.MeshStandardMaterial({ color: 0x1c140c, roughness: .4 }),
+    clasp: new THREE.MeshStandardMaterial({ color: 0xc9a54a, metalness: .6, roughness: .35 }),
+    wedge: new THREE.MeshBasicMaterial({ color: 0xf2c14e, transparent: true, opacity: .3, depthWrite: false }),
+    tip: new THREE.MeshBasicMaterial({ color: 0xf2c14e, transparent: true, opacity: .85, depthWrite: false }),
+    hit: new THREE.MeshBasicMaterial({ visible: false }),
+    fate: new THREE.MeshStandardMaterial({ color: 0xfff1c2, emissive: 0xf2c14e, emissiveIntensity: .35, transparent: true, opacity: .8 }),
+    cache: {}
+  };
+  K = { THREE, renderer, canvas, scene, camera, sun, sr, knob, trees, geo, mat, figs: new Map(), lines: [],
+    cam: { az: .32, el: .78, dist: 12.5, tx: 0, tz: .2 }, ray: new THREE.Raycaster(), plane: new THREE.Plane(new THREE.Vector3(0, 1, 0), 0) };
+  wireInput();
+  return K;
+}
+function matFor(kind, hex, dead) {
+  const key = kind + hex + (dead ? 'd' : '');
+  const { THREE, mat } = K;
+  if (mat.cache[key]) return mat.cache[key];
+  const c = new THREE.Color(hex);
+  let m;
+  if (kind === 'base') m = new THREE.MeshStandardMaterial({ color: c, roughness: .5, metalness: .1, emissive: c, emissiveIntensity: .12 });
+  else if (kind === 'tunic') { const t = c.clone().lerp(new THREE.Color(0xffffff), .15); if (dead) t.lerp(new THREE.Color(0x9aa39e), .45); m = new THREE.MeshStandardMaterial({ color: t, roughness: .7 }); }
+  else if (kind === 'chest') { const t = c.clone().lerp(new THREE.Color(0xffffff), .15); if (dead) t.lerp(new THREE.Color(0x9aa39e), .45); m = new THREE.MeshStandardMaterial({ map: runeTex(THREE, '#' + t.getHexString()), roughness: .7 }); }
+  else if (kind === 'mark') m = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .8, side: THREE.DoubleSide });
+  return (mat.cache[key] = m);
+}
+function makeFigure(p) {
+  const { THREE, geo, mat } = K;
+  const fig = new THREE.Group(), body = new THREE.Group();
+  fig.add(body);
+  const col = colorOf(p), fate = p.rel === 'destino', pose = poseOf(p), dead = !!p.dead;
+  body.scale.setScalar(isSmall(p) ? .72 : 1);
+  const add = (g, m, pos, shadow = true) => { const x = new THREE.Mesh(g, m); if (pos) x.position.set(...pos); if (shadow) { x.castShadow = true; x.receiveShadow = true; } body.add(x); return x; };
+  const base = add(geo.base, matFor('base', col), [0, .04, 0]);
+  const tunic = fate ? mat.fate : matFor('tunic', col, dead);
+  add(geo.torso, tunic, [0, .55, 0]);
+  add(geo.head, fate ? mat.fate : mat.skin, [0, 1.18, 0]);
+  if (!fate) {
+    const ch = add(geo.chest, matFor('chest', col, dead), [0, .72, -.205], false); ch.rotation.set(-.09, Math.PI, 0);
+    add(geo.cloak, mat.cloak, [0, .54, 0]);
+    add(geo.hood, mat.cloak, [0, 1.2, 0]);
+    add(geo.clasp, mat.clasp, [0, .98, .2], false);
+    for (const sx of [-.055, .055]) add(geo.eye, mat.eye, [sx, 1.2, -.148], false);
+    const n = add(geo.nose, mat.skin, [0, 1.16, -.18], false); n.rotation.x = -Math.PI / 2;
+    for (const sx of [-.1, .1]) add(geo.hand, mat.skin, [sx, .55, -.2], false);
+  }
+  const hit = new THREE.Mesh(geo.hit, mat.hit); hit.position.y = .7; body.add(hit);
+  const wedge = new THREE.Mesh(geo.wedge, mat.wedge); wedge.rotation.x = -Math.PI / 2; wedge.position.y = .012; fig.add(wedge);
+  const tip = new THREE.Mesh(geo.tip, mat.tip); tip.rotation.set(-Math.PI / 2, 0, Math.PI / 2); tip.position.set(0, .014, -.52 * (isSmall(p) ? .72 : 1) - .1); fig.add(tip);
+  if (pose === 'lie') {
+    body.rotation.x = Math.PI / 2; body.position.set(0, .24, -.6); base.visible = false; wedge.visible = tip.visible = false;
+    const mk = new THREE.Mesh(geo.lieMark, matFor('mark', col)); mk.rotation.x = -Math.PI / 2; mk.position.set(0, .015, -.6); mk.scale.set(.75, 1.25, 1); fig.add(mk);
+    hit.rotation.x = 0;
+  } else if (pose === 'bow') {
+    // a vénia inclina o corpo para a frente; a base fica no chão
+    body.remove(base); fig.add(base); base.scale.setScalar(isSmall(p) ? .72 : 1);
+    body.rotation.x = -.5; body.position.set(0, .06, .12);
+  }
+  fig.traverse(o => { o.userData.fid = p.id; });
+  K.scene.add(fig);
+  return fig;
+}
+const sig = p => [colorOf(p), poseOf(p), !!p.dead, isSmall(p), p.rel === 'destino'].join('|');
+function syncFigures() {
+  if (!K) return;
+  const list = shownNow();
+  const keep = new Set();
+  for (const p of list) {
+    const s = sig(p);
+    let e = K.figs.get(p.id);
+    if (e && e.sig !== s) { K.scene.remove(e.obj); e = null; }
+    if (!e) { e = { obj: makeFigure(p), sig: s }; K.figs.set(p.id, e); }
+    const f = posOf(p);
+    e.obj.position.set(f.x, 0, f.z);
+    e.obj.rotation.y = -f.dir * Math.PI / 180;
+    keep.add(p.id);
+  }
+  for (const [id, e] of K.figs) if (!keep.has(id)) { K.scene.remove(e.obj); K.figs.delete(id); }
+  const sp = sel && list.find(p => p.id === sel);
+  K.sr.visible = !!sp && !peek;
+  if (sp) { const f = posOf(sp); K.sr.position.set(f.x, 0, f.z); K.sr.rotation.y = -f.dir * Math.PI / 180; K.knob.visible = poseOf(sp) !== 'lie'; }
+  requestRender();
+}
+/* Com «Antes/Depois» mostra-se uma imagem guardada, sem mexer nos lugares atuais */
+function posOf(p) {
+  if (peek && G() && G()[peek] && G()[peek][p.id]) return G()[peek][p.id];
+  return fOf(p);
+}
+function shownNow() {
+  const list = shown();
+  if (peek && G() && G()[peek]) return list.filter(p => G()[peek][p.id]);
+  return list;
+}
+
+/* ——— Câmara e desenho ——— */
+let raf = 0;
+function requestRender() { if (!raf) raf = requestAnimationFrame(draw); }
+function placeCamera() {
+  const { camera, cam } = K;
+  const ce = Math.cos(cam.el);
+  camera.position.set(cam.tx + cam.dist * Math.sin(cam.az) * ce, cam.dist * Math.sin(cam.el), cam.tz + cam.dist * Math.cos(cam.az) * ce);
+  camera.lookAt(cam.tx, .3, cam.tz);
+  // as árvores entre a câmara e o campo escondem-se
+  for (const t of K.trees) { const d = Math.cos(t.userData.a) * Math.sin(cam.az) + Math.sin(t.userData.a) * Math.cos(cam.az); t.visible = d < .5; }
+}
+function draw() {
+  raf = 0;
+  if (!K || !K.canvas.isConnected) return;
+  const st = K.canvas.parentElement, w = st.clientWidth, h = st.clientHeight;
+  if (!w || !h) return;
+  const sz = K.renderer.getSize(new K.THREE.Vector2());
+  if (sz.x !== w || sz.y !== h) { K.renderer.setSize(w, h, false); }
+  K.camera.aspect = w / h;
+  K.camera.fov = w / h < .9 ? 46 : 38;
+  K.camera.updateProjectionMatrix();
+  placeCamera();
+  K.renderer.render(K.scene, K.camera);
+  drawLabels(w, h);
+}
+function drawLabels(w, h) {
+  const host = $('cf-labels');
+  if (!host) return;
+  const { THREE, camera } = K;
+  const html = [];
+  for (const p of shownNow()) {
+    const f = posOf(p), lie = poseOf(p) === 'lie';
+    const v = new THREE.Vector3(f.x + (lie ? Math.sin(f.dir * Math.PI / 180) * .6 : 0), lie ? .55 : (isSmall(p) ? 1.05 : 1.48), f.z - (lie ? Math.cos(f.dir * Math.PI / 180) * .6 : 0)).project(camera);
+    if (v.z > 1) continue;
+    html.push(`<button type="button" class="cf-lab${p.id === sel ? ' is-sel' : ''}${p.id === ME ? ' is-me' : ''}" data-fid="${esc(p.id)}" style="left:${((v.x * .5 + .5) * w).toFixed(1)}px;top:${((-v.y * .5 + .5) * h).toFixed(1)}px" aria-pressed="${p.id === sel}"><span translate="no">${esc(nameOf(p))}</span></button>`);
+  }
+  host.innerHTML = html.join('');
+}
+
+/* ——— Toque, rato e teclado ——— */
+function pick(ev) {
+  const { THREE, canvas, camera, ray } = K;
+  const r = canvas.getBoundingClientRect();
+  const v = new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(v, camera);
+  return ray;
+}
+function groundAt(ev) { const p = new K.THREE.Vector3(); return pick(ev).ray.intersectPlane(K.plane, p) ? p : null; }
+function wireInput() {
+  const { canvas } = K;
+  const ptrs = new Map();
+  let act = null;
+  canvas.addEventListener('pointerdown', ev => {
+    canvas.focus({ preventScroll: true });
+    ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    try { canvas.setPointerCapture(ev.pointerId); } catch { /* nada */ }
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; act = { kind: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y), dist0: K.cam.dist }; return; }
+    const ray = pick(ev);
+    // o mais perto da câmara: o corpo de uma pessoa ganha ao anel que está no chão atrás dele
+    const h = ray.intersectObjects(K.scene.children, true).find(x => (x.object.userData.ring && K.sr.visible) || x.object.userData.fid);
+    const x0 = ev.clientX, y0 = ev.clientY;
+    if (h && h.object.userData.ring && !peek) act = { kind: 'rotate', x0, y0 };
+    else if (h && h.object.userData.fid) {
+      const id = h.object.userData.fid, g = groundAt(ev), f = fOf(findF(id));
+      act = { kind: 'drag', id, x0, y0, dx: g ? f.x - g.x : 0, dz: g ? f.z - g.z : 0, moved: false };
+      if (sel !== id) choose(id);
+    } else act = { kind: 'orbit', x0, y0, lx: x0, ly: y0, moved: false, pan: ev.button === 2 || ev.shiftKey };
+  });
+  canvas.addEventListener('pointermove', ev => {
+    if (!ptrs.has(ev.pointerId) || !act) return;
+    ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (act.kind === 'pinch' && ptrs.size === 2) {
+      const [a, b] = [...ptrs.values()];
+      K.cam.dist = Math.max(5, Math.min(20, act.dist0 * act.d0 / Math.max(10, Math.hypot(a.x - b.x, a.y - b.y))));
+      requestRender(); return;
+    }
+    if (act.kind === 'rotate') {
+      const p = findF(sel), g = groundAt(ev); if (!p || !g) return;
+      const f = fOf(p);
+      f.dir = Math.round(norm(Math.atan2(g.x - f.x, -(g.z - f.z)) * 180 / Math.PI) / 5) * 5 % 360;
+      syncFigures(); updateCompass(); return;
+    }
+    if (act.kind === 'drag') {
+      if (peek) return;
+      if (!act.moved && Math.hypot(ev.clientX - act.x0, ev.clientY - act.y0) < 5) return;
+      act.moved = true;
+      const g = groundAt(ev); if (!g) return;
+      const f = fOf(findF(act.id));
+      [f.x, f.z] = clampR(+(g.x + act.dx).toFixed(2), +(g.z + act.dz).toFixed(2));
+      syncFigures(); return;
+    }
+    if (act.kind === 'orbit') {
+      const dx = ev.clientX - act.lx, dy = ev.clientY - act.ly; act.lx = ev.clientX; act.ly = ev.clientY;
+      if (!act.moved && Math.hypot(ev.clientX - act.x0, ev.clientY - act.y0) < 5) return;
+      act.moved = true;
+      if (act.pan) { const s = K.cam.dist / 600, c = Math.cos(K.cam.az), si = Math.sin(K.cam.az); K.cam.tx = Math.max(-4, Math.min(4, K.cam.tx - (dx * c - dy * si) * s)); K.cam.tz = Math.max(-4, Math.min(4, K.cam.tz - (dx * si + dy * c) * s)); }
+      else { K.cam.az -= dx * .008; K.cam.el = Math.max(.22, Math.min(1.52, K.cam.el + dy * .006)); }
+      requestRender();
+    }
+  });
+  const up = ev => {
+    if (!ptrs.has(ev.pointerId)) return;
+    ptrs.delete(ev.pointerId);
+    if (!act) return;
+    if (act.kind === 'drag' || act.kind === 'rotate') { A.save(); if (act.kind === 'drag' && act.moved) renderSide(); }
+    if (act.kind === 'orbit' && !act.moved && ev.type === 'pointerup') choose(null);
+    if (act.kind !== 'pinch' || ptrs.size === 0) act = null;
+  };
+  canvas.addEventListener('pointerup', up);
+  canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('wheel', ev => { ev.preventDefault(); K.cam.dist = Math.max(5, Math.min(20, K.cam.dist * (ev.deltaY > 0 ? 1.1 : .9))); requestRender(); }, { passive: false });
+  canvas.addEventListener('keydown', ev => {
+    const list = shownNow();
+    if (ev.key === 'Tab' && !ev.altKey && list.length) {
+      const i = list.findIndex(p => p.id === sel);
+      const n = i + (ev.shiftKey ? -1 : 1);
+      if (n < 0 || n >= list.length) { choose(null); return; } // deixa o Tab sair do campo
+      ev.preventDefault(); choose(list[n].id); return;
+    }
+    const p = sel && findF(sel); if (!p || peek) return;
+    const f = fOf(p), st = ev.shiftKey ? .5 : .15;
+    const mv = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[ev.key];
+    if (mv) { ev.preventDefault(); [f.x, f.z] = clampR(+(f.x + mv[0]).toFixed(2), +(f.z + mv[1]).toFixed(2)); }
+    else if (/^[qQeE]$/.test(ev.key)) { ev.preventDefault(); f.dir = norm(f.dir + (/[qQ]/.test(ev.key) ? -15 : 15)); updateCompass(); }
+    else if (ev.key === 'Escape') { choose(null); return; }
+    else return;
+    A.save(); syncFigures();
+  });
+  if ('ResizeObserver' in window) new ResizeObserver(() => requestRender()).observe(canvas);
+}
+
+/* ============================================================
+   Interface
+   ============================================================ */
+function choose(id) {
+  sel = id;
+  syncFigures();
+  renderSide();
+}
+function setMode(m) {
+  mode = m; peek = null; sel = null;
+  if (m === 'guide' && !(G() && G().active)) S().guide = { active: true, step: 1, q: '', who: S().people.filter(p => ['mae', 'pai'].includes(p.rel)).map(p => p.id), log: [], feel: '' };
+  A.save(); renderField();
+}
+
+function renderField() {
+  const host = $('anc-view');
+  if (!host) return;
+  host.innerHTML = `
+    <div class="cf">
+      <div class="cf-modes" role="group" aria-label="${esc(T('Modo'))}">
+        <button type="button" data-mode="free" aria-pressed="${mode === 'free'}">${esc(T('Livre'))}</button>
+        <button type="button" data-mode="guide" aria-pressed="${mode === 'guide'}">${esc(T('Guiada'))}</button>
+      </div>
+      <div class="cf-grid">
+        <div class="cf-stage" id="cf-stage">
+          <div class="cf-labels" id="cf-labels"></div>
+          <div class="cf-hud cf-hud-tl" id="cf-hud-tl"></div>
+          <div class="cf-hud cf-hud-tr" role="group" aria-label="${esc(T('Vista'))}">
+            <button type="button" class="cf-ib" data-cam="reset" aria-label="${esc(T('Repor a vista'))}" title="${esc(T('Repor a vista'))}">⟲</button>
+            <button type="button" class="cf-ib" data-cam="top" aria-label="${esc(T('Ver de cima'))}" title="${esc(T('Ver de cima'))}">▣</button>
+            <button type="button" class="cf-ib" data-cam="in" aria-label="${esc(T('Aproximar'))}" title="${esc(T('Aproximar'))}">＋</button>
+            <button type="button" class="cf-ib" data-cam="out" aria-label="${esc(T('Afastar'))}" title="${esc(T('Afastar'))}">−</button>
+          </div>
+          <p class="cf-hint" id="cf-hint">${esc(T('A abrir o campo…'))}</p>
+        </div>
+        <div class="theme-card border rounded-2xl cf-panel" id="cf-panel" aria-live="polite"></div>
+      </div>
+    </div>`;
+  host.querySelector('.cf-modes').onclick = e => { const b = e.target.closest('[data-mode]'); if (b && b.dataset.mode !== mode) setMode(b.dataset.mode); };
+  host.querySelector('.cf-hud-tr').onclick = e => {
+    const b = e.target.closest('[data-cam]'); if (!b || !K) return;
+    const c = K.cam;
+    ({ reset: () => Object.assign(c, { az: .32, el: .78, dist: 12.5, tx: 0, tz: .2 }), top: () => Object.assign(c, { el: 1.5, az: 0 }),
+      in: () => { c.dist = Math.max(5, c.dist * .85); }, out: () => { c.dist = Math.min(20, c.dist * 1.15); } })[b.dataset.cam]();
+    requestRender();
+  };
+  $('cf-labels').onclick = e => { const b = e.target.closest('[data-fid]'); if (b) choose(b.dataset.fid); };
+  renderSide();
+  loadThree().then(THREE => {
+    if (!$('cf-stage')) return;
+    if (!K && !initScene(THREE)) throw new Error('webgl');
+    $('cf-stage').prepend(K.canvas);
+    $('cf-hint').textContent = matchMedia('(pointer: coarse)').matches ? T('Arraste para mover · rode pelo anel · dois dedos para aproximar') : T('Arraste para mover · rode pelo anel dourado · arraste o chão para girar o campo');
+    $('cf-stage').classList.add('is-ready');
+    syncFigures();
+  }).catch(() => {
+    const h = $('cf-hint'); if (!h) return;
+    h.classList.add('is-error');
+    h.innerHTML = `${esc(T('Este aparelho não consegue mostrar o campo em 3D.'))} <button type="button" class="anc-btn" onclick="ancView('circle')">${esc(T('Usar o círculo'))}</button>`;
+  });
+}
+
+/* ——— Painel lateral ——— */
+function renderSide() {
+  const host = $('cf-panel');
+  if (!host) return;
+  hud();
+  if (guided()) return renderGuide(host);
+  const p = sel && findF(sel);
+  if (!p) return renderList(host);
+  renderPerson(host, p);
+}
+function hud() {
+  const h = $('cf-hud-tl'); if (!h) return;
+  const g = guided() && G();
+  let x = '';
+  if (!g) x = `<button type="button" class="cf-chip" data-hud="add">＋ ${esc(T('Juntar pessoa'))}</button>`;
+  else if (g.init) x = `<span class="cf-chip is-gold">${esc(T('Imagem inicial guardada'))}</span>`;
+  if (g && g.init && g.sol) x = `<span class="cf-seg" role="group" aria-label="${esc(T('Antes e depois'))}"><button type="button" data-peek="init" aria-pressed="${peek === 'init'}">${esc(T('Antes'))}</button><button type="button" data-peek="" aria-pressed="${!peek}">${esc(T('Agora'))}</button></span>`;
+  // barra rápida da pessoa escolhida no modo guiado
+  const p = g && sel && findF(sel);
+  if (p && !peek) x += `<span class="cf-quick" role="group" aria-label="${esc(nameOf(p))}">
+      <button type="button" data-q="-45" aria-label="${esc(T('Rodar para a esquerda'))}">↺</button><button type="button" data-q="45" aria-label="${esc(T('Rodar para a direita'))}">↻</button>
+      <button type="button" data-pose="stand" aria-pressed="${poseOf(p) === 'stand'}">${esc(T('De pé'))}</button><button type="button" data-pose="bow" aria-pressed="${poseOf(p) === 'bow'}">${esc(T('Vénia'))}</button><button type="button" data-pose="lie" aria-pressed="${poseOf(p) === 'lie'}">${esc(T('Deitado'))}</button></span>`;
+  h.innerHTML = x;
+  h.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.hud === 'add') { const q = A.add(nextRel()); fOf(q); choose(q.id); return; }
+    if ('peek' in b.dataset) { peek = b.dataset.peek || null; sel = null; syncFigures(); renderSide(); return; }
+    if (b.dataset.q) turn(+b.dataset.q);
+    if (b.dataset.pose) setPose(b.dataset.pose);
+  };
+}
+function nextRel() { const has = r => S().people.some(p => p.rel === r); return !has('mae') ? 'mae' : !has('pai') ? 'pai' : 'outro'; }
+function turn(d) { const p = sel && findF(sel); if (!p) return; const f = fOf(p); f.dir = norm(f.dir + d); A.save(); syncFigures(); updateCompass(); }
+function setPose(pose) {
+  const p = sel && findF(sel); if (!p) return;
+  if (p.id === ME) S().mePose = pose; else p.pose = pose;
+  A.save(); syncFigures(); renderSide();
+}
+function compassSVG(dir) {
+  return `<svg class="cf-compass" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" class="cf-c-ring"/>
+    ${[0, 90, 180, 270].map(a => `<circle cx="${50 + 40 * Math.sin(a * Math.PI / 180)}" cy="${50 - 40 * Math.cos(a * Math.PI / 180)}" r="3" class="cf-c-dot"/>`).join('')}
+    <g class="cf-c-needle" style="transform:rotate(${dir}deg)"><path d="M50 12 L56 50 L44 50 Z"/></g><circle cx="50" cy="50" r="13" class="cf-c-hub"/>
+    <text x="50" y="54.5" text-anchor="middle" class="cf-c-txt">${dir}°</text></svg>`;
+}
+function updateCompass() {
+  const p = sel && findF(sel), c = $('cf-compass'); if (!p || !c) return;
+  c.innerHTML = compassSVG(fOf(p).dir);
+  const lt = $('cf-looks'); if (lt) lt.textContent = looksWord(p);
+}
+
+/* Para quem olha (a mais próxima dentro de 25°), ou «para fora do campo» */
+function looksAt(p, list = shown()) {
+  const f = posOf(p);
+  if (poseOf(p) === 'lie') return null;
+  let best = null;
+  for (const q of list) {
+    if (q.id === p.id) continue;
+    const g = posOf(q), d = Math.hypot(g.x - f.x, g.z - f.z);
+    let diff = Math.abs(dirTo(f, g) - f.dir); diff = Math.min(diff, 360 - diff);
+    if (diff <= 25 && d < 9 && (!best || d < best.d)) best = { q, d, diff };
+  }
+  return best;
+}
+function looksWord(p) {
+  if (poseOf(p) === 'lie') return T('Deitado/a, de rosto para cima.');
+  const b = looksAt(p);
+  return b ? `${T('Olha para')} ${nameOf(b.q)}.` : T('Olha para fora do campo.');
+}
+/* Onde está, em palavras, visto por mim */
+function whereWord(p) {
+  const m = posOf(meP()), f = posOf(p), d = Math.hypot(f.x - m.x, f.z - m.z);
+  const dist = d < 1.4 ? T('perto de mim') : d < 3 ? T('a meia distância') : T('longe de mim');
+  let a = dirTo(m, f) - m.dir; a = ((a % 360) + 540) % 360 - 180;
+  const side = Math.abs(a) < 35 ? T('à minha frente') : Math.abs(a) > 145 ? T('atrás de mim') : a > 0 ? T('à minha direita') : T('à minha esquerda');
+  return `${side}, ${dist}`;
+}
+
+function renderList(host) {
+  const s = S(), n = s.people.length;
+  const quick = ['mae', 'pai', 'avo_mf', 'avo_pm', 'destino'].filter(k => !s.people.some(q => q.rel === k));
+  host.innerHTML = `
+    <h3 class="font-cinzel anc-panel-title">${esc(T('O campo'))}</h3>
+    <p class="anc-how">${esc(T('Coloque cada pessoa a partir do que sente, sem pensar muito. Para onde olha conta tanto como o lugar: a frente tem rosto e a runa dourada, as costas têm o manto.'))}</p>
+    ${n ? `<ol class="anc-roll">${[meP(), ...s.people].map(q => `<li><button type="button" data-pick="${esc(q.id)}"><i class="dot-${q.id === ME ? 'me' : q.side || 'o'}" aria-hidden="true"></i><span class="anc-roll-rel">${esc(q.id === ME ? T('Eu') : T(A.relName(q.rel)))}</span>${q.name ? `<span class="anc-roll-name" translate="no">${esc(q.name)}</span>` : ''}<span class="cf-roll-look">${esc(looksWord(q))}</span></button></li>`).join('')}</ol>` : ''}
+    ${quick.length ? `<div class="anc-quick" role="group" aria-label="${esc(T('Juntar depressa'))}">${quick.map(k => `<button type="button" class="anc-chip" data-quick="${k}">＋ <span>${esc(T(RELS[k][0]))}</span></button>`).join('')}</div>` : ''}
+    <div class="anc-panel-actions">
+      <button type="button" class="anc-btn anc-btn-primary" data-act="guide">${esc(T('Começar uma constelação guiada'))}</button>
+      ${n ? `<button type="button" class="anc-btn" data-act="png">${esc(T('Guardar imagem'))}</button>
+      <button type="button" class="anc-btn" data-act="journal"><svg class="ic" aria-hidden="true"><use href="#i-journal"></use></svg>${esc(T('Guardar no Diário'))}</button>` : ''}
+    </div>
+    <p class="anc-privacy">${esc(T('As pessoas são as mesmas do círculo. Fica só neste aparelho.'))}</p>`;
+  host.onclick = e => {
+    const pk = e.target.closest('[data-pick]'); if (pk) { choose(pk.dataset.pick); return; }
+    const q = e.target.closest('[data-quick]'); if (q) { const p = A.add(q.dataset.quick); placeNew(p); choose(p.id); return; }
+    const a = e.target.closest('[data-act]'); if (!a) return;
+    if (a.dataset.act === 'guide') setMode('guide');
+    if (a.dataset.act === 'png') savePNG();
+    if (a.dataset.act === 'journal') A.toJournal(journalText(false));
+  };
+}
+/* Lugar inicial de uma pessoa nova: o destino à minha frente, os outros pela linha */
+function placeNew(p) {
+  const m = fOf(meP());
+  if (p.rel === 'destino') { const a = m.dir * Math.PI / 180; const [x, z] = clampR(m.x + Math.sin(a) * 2.2, m.z - Math.cos(a) * 2.2); p.f = { x, z, dir: norm(m.dir + 180) }; }
+  else fOf(p);
+  A.save();
+}
+
+function renderPerson(host, p) {
+  const isMe = p.id === ME, f = fOf(p), others = shown().filter(q => q.id !== p.id);
+  host.innerHTML = `
+    <div class="anc-panel-top">
+      <h3 class="font-cinzel anc-panel-title">${esc(isMe ? T('Eu') : T(A.relName(p.rel)))}</h3>
+      <button type="button" class="sd-close" aria-label="${esc(T('Fechar'))}" data-act="close"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
+    </div>
+    <div class="cf-dir">
+      <div id="cf-compass">${compassSVG(f.dir)}</div>
+      <div class="cf-dir-tools">
+        <p class="cf-sub">${esc(T('Para onde olha'))}</p>
+        <div class="cf-row"><button type="button" class="anc-chip" data-turn="-45">↺ 45°</button><button type="button" class="anc-chip" data-turn="-15">↺ 15°</button><button type="button" class="anc-chip" data-turn="15">↻ 15°</button><button type="button" class="anc-chip" data-turn="45">↻ 45°</button></div>
+        <label class="cf-lookat">${esc(T('Olhar para…'))}<select id="cf-lookat"><option value="">—</option>${others.map(q => `<option value="${esc(q.id)}">${esc(nameOf(q))}</option>`).join('')}<option value="out">${esc(T('Para fora do campo'))}</option></select></label>
+        <p class="cf-looks" id="cf-looks">${esc(looksWord(p))}</p>
+      </div>
+    </div>
+    <div class="anc-form">
+      ${isMe ? '' : `<label>${esc(T('Nome (opcional)'))}<input id="cf-f-name" type="text" maxlength="60" autocomplete="off" value="${esc(p.name)}" placeholder="${esc(T('Como o/a chama'))}" translate="no"></label>
+      <label>${esc(T('Quem é'))}<select id="cf-f-rel">${Object.entries(RELS).map(([k, r]) => `<option value="${k}"${k === p.rel ? ' selected' : ''}>${esc(T(r[0]))}</option>`).join('')}</select></label>
+      <label>${esc(T('Linha'))}<select id="cf-f-side">${Object.entries(A.SIDES).map(([k, n]) => `<option value="${k}"${k === p.side ? ' selected' : ''}>${esc(T(n))}</option>`).join('')}</select></label>
+      <label class="anc-check"><input id="cf-f-dead" type="checkbox"${p.dead ? ' checked' : ''}> ${esc(T('Já partiu'))}</label>`}
+      <div class="anc-wide"><p class="cf-sub">${esc(T('Postura'))}</p>
+        <div class="cf-row" role="group">${[['stand', 'De pé'], ['bow', 'Vénia'], ['lie', 'Deitado/a']].map(([k, n]) => `<button type="button" class="anc-chip" data-pose="${k}" aria-pressed="${poseOf(p) === k}">${esc(T(n))}</button>`).join('')}
+        ${isMe ? '' : `<button type="button" class="anc-chip" data-small aria-pressed="${isSmall(p)}">${esc(T('Criança'))}</button>`}</div></div>
+      <label class="anc-wide">${esc(T('O que sinto neste lugar'))}<textarea id="cf-f-note" rows="3" maxlength="2000" placeholder="${esc(T('Ao olhar daqui, sinto…'))}" translate="no">${esc(p.note || '')}</textarea></label>
+      <div class="anc-wide"><p class="anc-ph-title">${esc(T('Palavras que pode dizer'))} <span>${esc(T('(toque para juntar às notas)'))}</span></p>
+        <div class="anc-phrases">${SOL_PHRASES.slice(0, 7).map(t => `<button type="button" class="anc-chip" data-phrase="${esc(t)}">${esc(T(t))}</button>`).join('')}</div></div>
+    </div>
+    <div class="anc-panel-actions">
+      <button type="button" class="anc-btn anc-btn-primary" data-act="close">${esc(T('Feito'))}</button>
+      ${isMe ? '' : `<button type="button" class="anc-btn anc-btn-danger" data-act="remove">${esc(T('Tirar da constelação'))}</button>`}
+    </div>`;
+  const upd = () => {
+    if (isMe) { S().meNote = $('cf-f-note').value; A.save(); return; }
+    p.name = $('cf-f-name').value.trim();
+    const rel = $('cf-f-rel').value;
+    if (rel !== p.rel) { p.rel = rel; $('cf-f-side').value = p.side = (RELS[rel] || RELS.outro)[2]; host.querySelector('.anc-panel-title').textContent = T(A.relName(rel)); }
+    p.side = $('cf-f-side').value;
+    const wasDead = !!p.dead; p.dead = $('cf-f-dead').checked;
+    if (p.dead !== wasDead && !p.poseSet) delete p.pose;
+    p.note = $('cf-f-note').value;
+    A.save(); syncFigures();
+  };
+  ['cf-f-name', 'cf-f-note'].forEach(id => $(id) && $(id).addEventListener('input', upd));
+  ['cf-f-rel', 'cf-f-side', 'cf-f-dead'].forEach(id => $(id) && $(id).addEventListener('change', () => { upd(); renderSide(); }));
+  $('cf-lookat').addEventListener('change', e => {
+    const v = e.target.value; if (!v) return;
+    if (v === 'out') f.dir = norm(Math.atan2(f.x, -f.z) * 180 / Math.PI);
+    else f.dir = dirTo(f, posOf(findF(v)));
+    A.save(); syncFigures(); updateCompass();
+  });
+  host.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.turn) turn(+b.dataset.turn);
+    else if (b.dataset.pose) { if (!isMe) p.poseSet = true; setPose(b.dataset.pose); }
+    else if ('small' in b.dataset) { p.small = !isSmall(p); A.save(); syncFigures(); renderSide(); }
+    else if (b.dataset.phrase) { const ta = $('cf-f-note'); ta.value = (ta.value.trim() ? ta.value.replace(/\s*$/, '\n') : '') + T(b.dataset.phrase); upd(); ta.focus(); }
+    else if (b.dataset.act === 'close') choose(null);
+    else if (b.dataset.act === 'remove') { A.remove(p.id); if (G() && G().who) G().who = G().who.filter(x => x !== p.id); choose(null); toast(T('Tirado da constelação.')); }
+  };
+}
+
+/* ——— Constelação guiada ——— */
+function snapshot() {
+  const o = {};
+  for (const p of shown()) { const f = fOf(p); o[p.id] = { x: f.x, z: f.z, dir: f.dir }; }
+  return o;
+}
+/* Pistas do campo (pertença, olhar, pais), segundo Hellinger e Diviné */
+function hints() {
+  const list = shown(), out = [];
+  const standing = list.filter(p => poseOf(p) !== 'lie');
+  for (const p of standing) {
+    if (p.rel === 'destino') continue;
+    if (!looksAt(p, list)) out.push({ id: p.id, kind: 'out', text: p.id === ME ? T('Você olha para fora do campo. Quando alguém olha fixo numa direção, pode faltar alguém ali.') : `${nameOf(p)} ${T('olha para fora do campo. Quando alguém olha fixo numa direção, pode faltar alguém ali.')}`, btn: T('Pôr alguém onde olha') });
+  }
+  for (const p of list.filter(q => poseOf(q) === 'lie')) {
+    if (!standing.some(q => looksAt(q, list)?.q.id === p.id))
+      out.push({ id: p.id, kind: 'unseen', text: `${T('Ninguém olha para')} ${nameOf(p)}. ${T('Todos têm o mesmo direito de pertencer, também quem partiu ou foi esquecido.')}` });
+  }
+  const mae = list.find(p => p.rel === 'mae'), pai = list.find(p => p.rel === 'pai');
+  if (mae && pai && poseOf(mae) !== 'lie' && poseOf(pai) !== 'lie') {
+    const a = fOf(mae).dir * Math.PI / 180, b = fOf(pai).dir * Math.PI / 180;
+    const dot = Math.sin(a) * Math.sin(b) + Math.cos(a) * Math.cos(b);
+    const fm = fOf(mae), fp = fOf(pai);
+    const away = Math.sin(a) * (fp.x - fm.x) - Math.cos(a) * (fp.z - fm.z) < 0 && Math.sin(b) * (fm.x - fp.x) - Math.cos(b) * (fm.z - fp.z) < 0;
+    if (away && dot < .5) out.push({ kind: 'parents', text: T('A mãe e o pai estão de costas um para o outro.') });
+  }
+  return out;
+}
+function renderGuide(host) {
+  const g = G(), st = g.step;
+  const people = S().people;
+  const stepper = `<ol class="cf-steps" aria-label="${esc(T('Passos'))}">${STEPS.map((n, i) => `<li class="${i + 1 < st ? 'is-done' : i + 1 === st ? 'is-now' : ''}"${i + 1 === st ? ' aria-current="step"' : ''}><button type="button" data-go="${i + 1}"${i + 1 > (g.max || st) ? ' disabled' : ''}>${i + 1} ${esc(T(n))}</button></li>`).join('')}</ol>`;
+  let body = '';
+  if (st === 1) body = `
+    <h3 class="cf-h">${esc(T('O que quer olhar?'))}</h3>
+    <p class="anc-how">${esc(T('Uma pergunta curta e verdadeira. Por exemplo: «Porque me custa separar-me da minha mãe?»'))}</p>
+    <div class="anc-form"><label class="anc-wide">${esc(T('A minha pergunta'))}<textarea id="cf-g-q" rows="3" maxlength="500" translate="no">${esc(g.q || '')}</textarea></label></div>`;
+  else if (st === 2) body = `
+    <h3 class="cf-h">${esc(T('Quem entra no campo?'))}</h3>
+    <p class="anc-how">${esc(T('Comece com poucos: você e uma ou duas pessoas. Outras podem entrar depois, quando o campo o mostrar.'))}</p>
+    <div class="cf-who">${people.map(p => `<label class="anc-check"><input type="checkbox" data-who="${esc(p.id)}"${g.who.includes(p.id) ? ' checked' : ''}> <span>${esc(T(A.relName(p.rel)))}${p.name ? ` · <span translate="no">${esc(p.name)}</span>` : ''}</span></label>`).join('') || `<p class="cf-muted">${esc(T('Ainda não há ninguém. Junte a mãe e o pai, ou quem sentir.'))}</p>`}</div>
+    <div class="anc-quick">${['mae', 'pai', 'avo_mf', 'avo_pm', 'irma', 'irmao', 'destino'].filter(k => !people.some(q => q.rel === k)).map(k => `<button type="button" class="anc-chip" data-gadd="${k}">＋ <span>${esc(T(RELS[k][0]))}</span></button>`).join('')}</div>`;
+  else if (st === 3) body = `
+    <h3 class="cf-h">${esc(T('Coloque cada pessoa'))}</h3>
+    <p class="note cf-note">${esc(T('Segure cada pessoa, sinta onde ela quer estar e para onde quer olhar, e pouse-a. Sem pensar muito: o corpo sabe antes da cabeça.'))}</p>
+    <p class="anc-how">${esc(T('Quando estiver como sente, guarde a imagem inicial.'))}</p>`;
+  else if (st === 4) {
+    const hs = hints();
+    body = `
+    <h3 class="cf-h">${esc(T('Sentir o campo'))}</h3>
+    <p class="anc-how">${esc(T('Olhe para cada pessoa, ou entre no lugar dela, e note o que se mostra: calor, frio, peso, vontade de se virar.'))}</p>
+    ${hs.length ? `<ul class="cf-hints">${hs.map((h, i) => `<li class="note cf-note">${esc(h.text)}${h.btn ? ` <button type="button" class="anc-btn" data-hint="${i}">${esc(h.btn)}</button>` : ''}</li>`).join('')}</ul>` : `<p class="cf-muted">${esc(T('O campo não mostra pistas fortes. Confie no que sente.'))}</p>`}
+    <div class="cf-row cf-floor"><label class="cf-lookat">${esc(T('Alguém olha para o chão?'))}<select id="cf-g-floor"><option value="">—</option>${shown().filter(p => poseOf(p) !== 'lie').map(p => `<option value="${esc(p.id)}">${esc(nameOf(p))}</option>`).join('')}</select></label></div>
+    <p class="cf-cite">${esc(T('Quando um representante olha para o chão, costuma estar a olhar para alguém que já partiu (Hellinger).'))}</p>
+    <div class="anc-form"><label class="anc-wide">${esc(T('O que se mostra'))}<textarea id="cf-g-feel" rows="3" maxlength="2000" translate="no">${esc(g.feel || '')}</textarea></label></div>`;
+  } else if (st === 5) {
+    const list = shown();
+    body = `
+    <h3 class="cf-h">${esc(T('Movimentos'))}</h3>
+    <ul class="cf-tips"><li>${esc(T('Mova uma pessoa de cada vez, devagar. Os movimentos do espírito são lentos.'))}</li><li>${esc(T('Toque numa pessoa para a rodar, fazer uma vénia ou deitar.'))}</li></ul>
+    <div class="cf-say">
+      <label class="cf-lookat">${esc(T('Quem diz'))}<select id="cf-g-from">${list.map(p => `<option value="${esc(p.id)}">${esc(nameOf(p))}</option>`).join('')}</select></label>
+      <label class="cf-lookat">${esc(T('A quem'))}<select id="cf-g-to">${list.map((p, i) => `<option value="${esc(p.id)}"${i === 1 ? ' selected' : ''}>${esc(nameOf(p))}</option>`).join('')}</select></label>
+    </div>
+    <div class="anc-phrases">${SOL_PHRASES.map(t => `<button type="button" class="anc-chip" data-say="${esc(t)}">${esc(T(t))}</button>`).join('')}</div>
+    ${g.log.length ? `<ol class="cf-log">${g.log.map(l => `<li>${esc(l)}</li>`).join('')}</ol>` : ''}`;
+  } else body = `
+    <h3 class="cf-h">${esc(T('Imagem de solução'))}</h3>
+    <p class="anc-how">${esc(T('Mova as pessoas até sentir paz no campo: cada um no seu lugar, quem veio antes atrás de quem veio depois.'))}</p>
+    <div class="cf-row"><button type="button" class="anc-btn" data-act="order">${esc(T('Sugerir pela ordem do amor'))}</button>
+      <button type="button" class="anc-btn" data-act="sol">${esc(g.sol ? T('Guardar outra vez') : T('Guardar a imagem de solução'))}</button></div>
+    <p class="cf-cite">${esc(T('«Agradeço-vos, podem sair dos papéis.» Assim se fecha uma constelação (Michel Diviné, segundo Hellinger).'))}</p>`;
+  const nextLabel = st === 3 ? T('Guardar imagem inicial e seguir') : st < 6 ? `${T('Seguinte')}: ${T(STEPS[st])}` : T('Fechar e agradecer');
+  host.innerHTML = `${stepper}${body}
+    <div class="anc-panel-actions cf-nav">
+      ${st > 1 ? `<button type="button" class="anc-btn" data-act="back">← ${esc(T('Voltar'))}</button>` : `<button type="button" class="anc-btn" data-act="quit">${esc(T('Sair do modo guiado'))}</button>`}
+      <button type="button" class="anc-btn anc-btn-primary" data-act="next">${esc(nextLabel)}${st < 6 ? ' →' : ''}</button>
+      ${st === 6 ? `<button type="button" class="anc-btn" data-act="journal"><svg class="ic" aria-hidden="true"><use href="#i-journal"></use></svg>${esc(T('Guardar no Diário'))}</button>` : ''}
+    </div>`;
+  const q = $('cf-g-q'); if (q) q.addEventListener('input', () => { g.q = q.value; A.save(); });
+  const fe = $('cf-g-feel'); if (fe) fe.addEventListener('input', () => { g.feel = fe.value; A.save(); });
+  host.querySelectorAll('[data-who]').forEach(c => c.addEventListener('change', () => {
+    g.who = c.checked ? [...new Set([...g.who, c.dataset.who])] : g.who.filter(x => x !== c.dataset.who); A.save(); syncFigures();
+  }));
+  const fl = $('cf-g-floor'); if (fl) fl.addEventListener('change', () => { const p = findF(fl.value); if (p) addInFront(p, 'partiu', 1.3); });
+  host.onclick = e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.dataset.go) { go(+b.dataset.go); return; }
+    if (b.dataset.gadd) { const p = A.add(b.dataset.gadd); placeNew(p); g.who.push(p.id); A.save(); syncFigures(); renderSide(); return; }
+    if (b.dataset.hint) { const h = hints()[+b.dataset.hint]; if (h && h.kind === 'out') addInFront(findF(h.id), 'esquecido', 1.8); return; }
+    if (b.dataset.say) {
+      const from = findF($('cf-g-from').value), to = findF($('cf-g-to').value);
+      g.log.push(`${nameOf(from)} → ${nameOf(to)}: «${T(b.dataset.say)}»`); A.save(); renderSide(); return;
+    }
+    const a = b.dataset.act;
+    if (a === 'back') go(st - 1);
+    else if (a === 'quit') { mode = 'free'; sel = null; peek = null; renderField(); }
+    else if (a === 'order') { orderOfLove(); toast(T('Uma sugestão: ajuste ao que sente.')); }
+    else if (a === 'sol') { g.sol = snapshot(); A.save(); toast(T('Imagem de solução guardada.')); renderSide(); }
+    else if (a === 'journal') A.toJournal(journalText(true));
+    else if (a === 'next') {
+      if (st === 3) { g.init = snapshot(); toast(T('Imagem inicial guardada.')); }
+      if (st < 6) go(st + 1);
+      else {
+        if (!g.sol) g.sol = snapshot();
+        g.active = false; A.save();
+        toast(T('Agradeço-vos, podem sair dos papéis.'));
+        mode = 'free'; sel = null; peek = null; renderField();
+      }
+    }
+  };
+}
+function go(n) { const g = G(); g.step = Math.max(1, Math.min(6, n)); g.max = Math.max(g.max || 1, g.step); peek = null; A.save(); syncFigures(); renderSide(); $('cf-panel')?.scrollTo?.(0, 0); }
+/* Junta alguém na direção do olhar de p (deitado, se partiu), virado para p */
+function addInFront(p, rel, dist) {
+  const f = fOf(p), a = f.dir * Math.PI / 180;
+  const q = A.add(rel, rel === 'partiu' ? { dead: true } : {});
+  const [x, z] = clampR(f.x + Math.sin(a) * dist, f.z - Math.cos(a) * dist);
+  q.f = { x: +x.toFixed(2), z: +z.toFixed(2), dir: norm(f.dir + 180) };
+  if (G() && G().active) G().who.push(q.id);
+  A.save(); sel = q.id; syncFigures(); renderSide();
+  toast(`${T(RELS[rel][0])}: ${T('toque para lhe dar um nome.')}`);
+}
+/* Uma imagem segundo as ordens do amor: os pais atrás de mim, lado a lado,
+   os mais antigos mais atrás, os irmãos ao meu lado, os filhos e o destino à frente. */
+function orderOfLove() {
+  const list = shown().filter(p => p.id !== ME);
+  const me = fOf(meP()); Object.assign(me, { x: 0, z: 1.1, dir: 180 });
+  const rowZ = { 3: -2.8, 2: -1.8, 1: -.6, 0: 1.1, '-1': 2.3 };
+  const rows = {};
+  for (const p of list) {
+    if (p.rel === 'destino') { p.f = { x: 0, z: 3.5, dir: 0 }; continue; }
+    const g = A.genOf(p), side = p.side || 'o';
+    (rows[`${g}|${side}`] = rows[`${g}|${side}`] || []).push(p);
+  }
+  for (const [k, ps] of Object.entries(rows)) {
+    const [g, side] = k.split('|');
+    const z = rowZ[g] ?? .9;
+    ps.forEach((p, i) => {
+      let x;
+      if (+g === 0) x = (side === 'p' ? 1 : -1) * (1 + i * .9) * (p.rel === 'par' ? -1 : 1);
+      else if (+g === -1) x = (i - (ps.length - 1) / 2) * .9 + .4;
+      else if (side === 'o') x = (i % 2 ? 1 : -1) * (2.3 + Math.floor(i / 2) * .9);
+      else x = (side === 'm' ? -1 : 1) * (.75 + i * .95);
+      const [cx, cz] = clampR(x, z);
+      p.f = { x: +cx.toFixed(2), z: +cz.toFixed(2), dir: 180 };
+    });
+  }
+  A.save(); syncFigures();
+}
+
+/* ——— Diário e imagem ——— */
+function journalText(withGuide) {
+  const g = withGuide && G();
+  const list = withGuide ? shown() : [meP(), ...S().people];
+  const lines = list.filter(p => p.id !== ME).map(p => `• ${A.lineName(p)}: ${whereWord(p)}. ${looksWord(p)}${p.note ? `\n  ${p.note.trim().replace(/\n/g, '\n  ')}` : ''}`);
+  const meLook = looksWord(meP());
+  const parts = [`${T('CONSTELAÇÃO NO CAMPO')}`];
+  if (g && g.q) parts.push(`${T('Pergunta')}: ${g.q.trim()}`);
+  parts.push(`${T('Eu')}: ${meLook}${S().meNote ? `\n  ${S().meNote.trim()}` : ''}`, ...lines);
+  if (g && g.feel) parts.push(`${T('O que se mostrou')}: ${g.feel.trim()}`);
+  if (g && g.log && g.log.length) parts.push(`${T('Palavras ditas')}:\n${g.log.map(l => '  ' + l).join('\n')}`);
+  return parts.join('\n');
+}
+function savePNG() {
+  if (!K) return;
+  draw();
+  const src = K.canvas, c = document.createElement('canvas');
+  c.width = src.width; c.height = src.height;
+  const g = c.getContext('2d'), k = src.width / src.clientWidth;
+  g.drawImage(src, 0, 0);
+  g.font = `600 ${12 * k}px Inter, system-ui, sans-serif`; g.textAlign = 'center';
+  document.querySelectorAll('#cf-labels .cf-lab').forEach(l => {
+    const x = parseFloat(l.style.left) * k, y = parseFloat(l.style.top) * k, t = l.textContent, w = g.measureText(t).width + 16 * k;
+    g.fillStyle = 'rgba(10,16,12,.75)'; g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - 22 * k, w, 20 * k, 10 * k) : g.rect(x - w / 2, y - 22 * k, w, 20 * k); g.fill();
+    g.fillStyle = '#f8faf8'; g.fillText(t, x, y - 8 * k);
+  });
+  const a = document.createElement('a');
+  a.download = 'constelacao.png'; a.href = c.toDataURL('image/png');
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+A.view('field', 'Campo 3D', () => { sel = null; peek = null; if (mode === 'guide' && !(G() && G().active)) mode = 'free'; renderField(); }, true);
+window.CampoField = { get K() { return K; }, choose, setMode, hints, orderOfLove, looksWord, journalText, get sel() { return sel; } };
+})();

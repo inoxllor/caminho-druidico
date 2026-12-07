@@ -55,6 +55,9 @@ test('o HTML único inclui todo o CSS e JS e não depende de ficheiros locais', 
     const firstLine = read(ref).split('\n').find(l => l.trim().length > 10);
     assert.ok(single.includes(firstLine), `${ref} não foi incluído`);
   }
+  // O Three.js do campo 3D vai junto, mas só corre quando o campo abre
+  assert.match(single, /<script type="text\/x-lazy" data-src="js\/vendor-three.js">/);
+  assert.ok(single.includes(read('js/vendor-three.js').split('\n')[2].slice(0, 200)), 'falta o Three.js no HTML único');
 });
 
 test('a publicação no Pages copia todas as pastas que o service worker guarda', () => {

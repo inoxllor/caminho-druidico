@@ -23,7 +23,7 @@ before(async () => {
   server = createStaticServer(root.replace(/\/$/, ''));
   await new Promise(r => server.listen(0, r));
   base = `http://localhost:${server.address().port}/`;
-  browser = await chromium.launch();
+  browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] }); // WebGL do campo 3D sem placa gráfica
 });
 after(async () => { await browser?.close(); server?.close(); });
 
@@ -626,6 +626,9 @@ test('constelações e antepassados: aviso, círculo, tiragem e ritual no diári
   assert.match(care, /116 123/);
   assert.equal(await page.$$eval('#anc-body .anc-tabs', l => l.length), 0);
   await page.click('text=Compreendo, quero continuar');
+  // Abre no campo 3D; o círculo continua no segundo separador
+  assert.equal(await page.getAttribute('#anc-body [role="tab"][aria-selected="true"]', 'data-view'), 'field');
+  await page.evaluate(() => ancView('circle'));
   // O círculo: juntar, dar nome, notas, e mover com as setas
   await page.click('[data-quick="mae"]');
   await page.evaluate(() => ancAdd());
@@ -649,7 +652,7 @@ test('constelações e antepassados: aviso, círculo, tiragem e ritual no diári
   // Fica guardado depois de recarregar
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => typeof window.ancView === 'function');
-  await page.evaluate(() => switchTab('ancestors'));
+  await page.evaluate(() => ancView('circle'));
   assert.equal(await page.$$eval('#anc-board .anc-tok', l => l.length), 3);
   assert.match(await page.textContent('#anc-board'), /Rosa/);
   // Tiragem dos Antepassados: runas e Ogham, com as cinco casas
@@ -690,6 +693,90 @@ test('constelações e antepassados: aviso, círculo, tiragem e ritual no diári
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('druid_ancestors')).people.length), 2);
   await page.click('#anc-clear');
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('druid_ancestors')).people.length), 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('campo 3D das constelações: frente e costas, arrastar, rodar e constelação guiada', async () => {
+  const { ctx, page, errors } = await open(base);
+  await page.evaluate(() => localStorage.setItem('druid_ancestors', JSON.stringify({ v: 1, ack: true, meF: { x: 0, z: 2, dir: 0 }, people: [
+    { id: 'pm', rel: 'mae', name: 'Maria', side: 'm', dead: false, note: '', x: 30, y: 40, f: { x: -1.5, z: -1, dir: 180 } },
+    { id: 'pp', rel: 'pai', name: 'João', side: 'p', dead: false, note: '', x: 70, y: 40, f: { x: 2, z: 0, dir: 90 } }] })));
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => typeof window.ancView === 'function');
+  await page.evaluate(() => switchTab('ancestors'));
+  await page.waitForSelector('#cf-stage.is-ready canvas', { timeout: 20000 });
+  await page.$eval('#cf-stage', e => e.scrollIntoView({ block: 'center' }));
+  assert.ok(await page.evaluate(() => !!window.THREE), 'o Three.js só carrega quando o campo abre');
+  assert.equal(await page.$$eval('#cf-labels .cf-lab', l => l.length), 3);
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('druid_ancestors')));
+  // Para onde olha: o pai olha para fora do campo, a mãe olha para mim
+  assert.match(await page.textContent('#cf-panel'), /Olha para fora do campo/);
+  // Escolher pelo nome e rodar 45°
+  await page.click('#cf-labels .cf-lab:has-text("Maria")');
+  await page.waitForSelector('#cf-compass');
+  await page.click('#cf-panel [data-turn="45"]');
+  assert.equal((await saved()).people[0].f.dir, 225);
+  // Arrastar a pessoa no campo (rato)
+  const at = (x, y, z) => page.evaluate(([x, y, z]) => {
+    const K = CampoField.K, v = new THREE.Vector3(x, y, z).project(K.camera), r = K.canvas.getBoundingClientRect();
+    return { x: r.left + (v.x * .5 + .5) * r.width, y: r.top + (-v.y * .5 + .5) * r.height };
+  }, [x, y, z]);
+  const a = await at(-1.5, .6, -1);
+  await page.mouse.move(a.x, a.y); await page.mouse.down();
+  await page.mouse.move(a.x + 80, a.y + 30, { steps: 8 }); await page.mouse.up();
+  const f1 = (await saved()).people[0].f;
+  assert.ok(f1.x > -1.3, 'arrastar não moveu a pessoa: ' + JSON.stringify(f1));
+  // Rodar pelo anel dourado: puxar o botão do anel para a direita
+  const k = await page.evaluate(() => { const p = new THREE.Vector3(); CampoField.K.knob.getWorldPosition(p); return [p.x, p.y, p.z]; });
+  const kb = await at(...k), right = await at(f1.x + 1.5, 0, f1.z);
+  await page.mouse.move(kb.x, kb.y); await page.mouse.down();
+  await page.mouse.move(right.x, right.y, { steps: 8 }); await page.mouse.up();
+  const d = (await saved()).people[0].f.dir;
+  assert.ok(Math.abs(d - 90) <= 15, 'o anel não rodou a pessoa para a direita: ' + d);
+  // Postura: quem partiu deita-se
+  await page.click('#cf-panel [data-pose="lie"]');
+  assert.equal((await saved()).people[0].pose, 'lie');
+  assert.match(await page.textContent('#cf-panel'), /Deitado\/a/);
+  await page.click('#cf-panel [data-pose="stand"]');
+  // Teclado: Tab escolhe, setas movem, E roda
+  await page.focus('#cf-stage canvas');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(() => CampoField.sel), 'eu');
+  await page.keyboard.press('ArrowUp'); await page.keyboard.press('e');
+  const me = (await saved()).meF;
+  assert.ok(me.z < 2 && me.dir === 15, JSON.stringify(me));
+  // Constelação guiada, do princípio ao fim
+  await page.click('.cf-modes [data-mode="guide"]');
+  await page.fill('#cf-g-q', 'Porque me custa separar-me da minha mãe?');
+  await page.click('#cf-panel [data-act="next"]');
+  assert.equal(await page.$$eval('#cf-panel [data-who]:checked', l => l.length), 2);
+  await page.click('#cf-panel [data-act="next"]');
+  await page.click('#cf-panel [data-act="next"]'); // guarda a imagem inicial
+  assert.ok((await saved()).guide.init.pm, 'imagem inicial por guardar');
+  assert.match(await page.textContent('#cf-panel'), /olha para fora do campo/);
+  await page.selectOption('#cf-g-floor', 'pp');
+  const g1 = (await saved());
+  const lying = g1.people.find(p => p.rel === 'partiu');
+  assert.ok(lying && lying.dead && g1.guide.who.includes(lying.id), 'quem olha para o chão: falta quem partiu');
+  await page.click('#cf-panel [data-act="next"]');
+  await page.selectOption('#cf-g-from', 'eu'); await page.selectOption('#cf-g-to', 'pm');
+  await page.click('#cf-panel [data-say="Eu vejo-te."]');
+  assert.match(await page.textContent('.cf-log'), /Eu → Maria: «Eu vejo-te\.»/);
+  await page.click('#cf-panel [data-act="next"]');
+  await page.click('#cf-panel [data-act="order"]');
+  const ord = await saved();
+  assert.ok(ord.people.find(p => p.id === 'pm').f.z < ord.meF.z, 'na ordem do amor, a mãe fica atrás de mim');
+  await page.click('#cf-panel [data-act="sol"]');
+  assert.ok(await page.isVisible('#cf-hud-tl [data-peek="init"]'), 'falta o Antes/Agora');
+  await page.click('#cf-panel [data-act="journal"]');
+  await page.waitForFunction(() => /CONSTELAÇÃO NO CAMPO[\s\S]*Pergunta: Porque me custa[\s\S]*Eu → Maria/.test(document.getElementById('journal-input').value));
+  await page.evaluate(() => ancView('field'));
+  await page.waitForSelector('#cf-panel [data-act="next"]');
+  await page.click('#cf-panel [data-act="next"]'); // fechar e agradecer
+  assert.equal((await saved()).guide.active, false);
+  assert.equal(await page.getAttribute('.cf-modes [data-mode="free"]', 'aria-pressed'), 'true');
   assert.deepEqual(errors, []);
   await ctx.close();
 });

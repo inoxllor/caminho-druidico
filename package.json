@@ -14,7 +14,8 @@
     "build:pages": "node tools/build-pages.mjs"
   },
   "devDependencies": {
+    "esbuild": "0.24.2",
     "playwright": "1.49.1",
-    "esbuild": "0.24.2"
+    "three": "^0.187.0"
   }
 }
