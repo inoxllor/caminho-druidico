@@ -49,7 +49,7 @@ const RELS = {
   bisavo_f: ['Bisavó', 3, 'm'], bisavo_m: ['Bisavô', 3, 'p'],
   tia: ['Tia', 1, 'm'], tio: ['Tio', 1, 'p'],
   irma: ['Irmã', 0, 'o'], irmao: ['Irmão', 0, 'o'],
-  par: ['Companheiro/a', 0, 'o'],
+  par: ['Companheiro/a', 0, 'o'], ex_par: ['Ex-companheiro/a', 0, 'o'],
   filha: ['Filha', -1, 'o'], filho: ['Filho', -1, 'o'],
   antep: ['Antepassado/a sem nome', 3, 'm'],
   outro: ['Outra pessoa', 0, 'o']

@@ -3156,4 +3156,6 @@ window.I18N_EN = {
 "Paz":"Peace",
 "Adulto/a":"Adult",
 "Bebé":"Baby",
+"Ex-companheiro/a":"Ex-partner",
+"Outras pessoas":"Other people",
 };

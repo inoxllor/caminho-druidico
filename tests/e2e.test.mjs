@@ -754,6 +754,13 @@ test('campo 3D das constelações: frente e costas, arrastar, rodar e constelaç
   await page.fill('#cf-g-q', 'Porque me custa separar-me da minha mãe?');
   await page.click('#cf-panel [data-act="next"]');
   assert.equal(await page.$$eval('#cf-panel [data-who]:checked', l => l.length), 2);
+  // nos representantes também se pode juntar outra pessoa, ex-companheiro/a e emoções
+  for (const k of ['outro', 'ex_par', 'crianca', 'bebe']) assert.ok(await page.isVisible(`#cf-panel [data-gadd="${k}"]`), 'falta ' + k);
+  await page.click('#cf-panel [data-emo="Culpa"]');
+  assert.equal(await page.inputValue('#cf-e-name'), 'Culpa');
+  await page.click('#cf-panel [data-act="remove"]');
+  assert.equal((await saved()).emos.length, 0);
+  assert.ok(await page.isVisible('#cf-panel .cf-steps'), 'depois da emoção volta aos passos guiados');
   await page.click('#cf-panel [data-act="next"]');
   await page.click('#cf-panel [data-act="next"]'); // guarda a imagem inicial
   assert.ok((await saved()).guide.init.pm, 'imagem inicial por guardar');
@@ -779,6 +786,7 @@ test('campo 3D das constelações: frente e costas, arrastar, rodar e constelaç
   await page.click('#cf-panel [data-act="next"]'); // fechar e agradecer
   assert.equal((await saved()).guide.active, false);
   assert.equal(await page.getAttribute('.cf-modes [data-mode="free"]', 'aria-pressed'), 'true');
+  assert.ok(await page.isVisible('#cf-panel [data-quick="ex_par"]') && await page.isVisible('#cf-panel [data-quick="outro"]'));
   // Crianças e bebés: bonecos mais pequenos, com tamanho à escolha
   await page.click('#cf-panel [data-quick="bebe"]');
   const baby = (await saved()).people.find(p => p.rel === 'bebe');

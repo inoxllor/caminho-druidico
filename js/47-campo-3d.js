@@ -651,8 +651,8 @@ function renderSide() {
   const host = $('cf-panel');
   if (!host) return;
   hud();
-  if (guided()) return renderGuide(host);
   const p = sel && findF(sel);
+  if (guided()) return isEmo(p) ? renderEmo(host, p) : renderGuide(host);
   if (!p) return renderList(host);
   if (isEmo(p)) return renderEmo(host, p);
   renderPerson(host, p);
@@ -724,19 +724,29 @@ function whereWord(p) {
   return `${side}, ${dist}`;
 }
 
+/* Botões para juntar gente: os papéis que só existem uma vez desaparecem quando já estão
+   no campo; «Outra pessoa», «Ex-companheiro/a», criança e bebé podem repetir-se. */
+const MANY = ['outro', 'ex_par', 'crianca', 'bebe'];
+function addChips(attr, once) {
+  const chip = k => `<button type="button" class="anc-chip" data-${attr}="${k}">＋ <span>${esc(T(RELS[k][0]))}</span></button>`;
+  const left = once.filter(k => !S().people.some(q => q.rel === k));
+  return `${left.length ? `<div class="anc-quick" role="group" aria-label="${esc(T('Juntar depressa'))}">${left.map(chip).join('')}</div>` : ''}
+    <div class="anc-quick" role="group" aria-label="${esc(T('Outras pessoas'))}">${MANY.map(chip).join('')}</div>`;
+}
+function emoChips() {
+  return `<div class="cf-emos"><p class="cf-sub">${esc(T('Emoções'))} <span>${esc(T('(pequenas esferas para pôr no campo)'))}</span></p>
+      <div class="anc-quick" role="group" aria-label="${esc(T('Emoções'))}">${EMOS.map(([nm, c]) => `<button type="button" class="anc-chip cf-emo-chip" data-emo="${esc(nm)}"><i class="cf-emo-dot" style="background:${c}" aria-hidden="true"></i><span>${esc(T(nm))}</span></button>`).join('')}<button type="button" class="anc-chip" data-emo="">＋ <span>${esc(T('Outra'))}</span></button></div></div>`;
+}
 function renderList(host) {
   const s = S(), n = s.people.length;
-  const quick = ['mae', 'pai', 'avo_mf', 'avo_pm', 'destino'].filter(k => !s.people.some(q => q.rel === k));
   host.innerHTML = `
     <h3 class="font-cinzel anc-panel-title">${esc(T('O campo'))}</h3>
     <p class="anc-how">${esc(T('Coloque cada pessoa a partir do que sente, sem pensar muito. Para onde olha conta tanto como o lugar: a frente tem rosto e a runa dourada, as costas têm o manto.'))}</p>
     <ul class="cf-cardinals" aria-label="${esc(T('Pontos cardeais'))}">${CARDINALS.map((c, i) => { const m = markOf(i); return `<li><button type="button" data-mark="${i}" title="${esc(T('Abrir a ficha'))}"><span class="cf-rune" aria-hidden="true">${m.glyph}</span><span><b>${esc(T(c.name))}</b> · <span translate="no">${m.name}</span> · ${esc(T(c.el))}</span></button></li>`; }).join('')}</ul>
     <label class="cf-lookat">${esc(T('Marcas dos pontos cardeais'))}<select id="cf-set">${Object.entries(CARD_SETS).map(([k, v]) => `<option value="${k}"${cardSet() === v ? ' selected' : ''}>${esc(T(v.label))}</option>`).join('')}</select></label>
     ${n || emos().length ? `<ol class="anc-roll">${[meP(), ...s.people].map(q => `<li><button type="button" data-pick="${esc(q.id)}"><i class="dot-${q.id === ME ? 'me' : q.side || 'o'}" aria-hidden="true"></i><span class="anc-roll-rel">${esc(q.id === ME ? T('Eu') : T(A.relName(q.rel)))}</span>${q.name ? `<span class="anc-roll-name" translate="no">${esc(q.name)}</span>` : ''}<span class="cf-roll-look">${esc(looksWord(q))}</span></button></li>`).join('')}${emos().map(e => `<li><button type="button" data-pick="${esc(e.id)}"><i class="cf-emo-dot" style="background:${esc(e.col)}" aria-hidden="true"></i><span class="anc-roll-rel">${esc(emoName(e))}</span><span class="cf-roll-look">${esc(T('Emoção'))} ${esc(quarterWord(e.f))}</span></button></li>`).join('')}</ol>` : ''}
-    ${quick.length ? `<div class="anc-quick" role="group" aria-label="${esc(T('Juntar depressa'))}">${quick.map(k => `<button type="button" class="anc-chip" data-quick="${k}">＋ <span>${esc(T(RELS[k][0]))}</span></button>`).join('')}</div>` : ''}
-    <div class="anc-quick" role="group" aria-label="${esc(T('Crianças e bebés'))}"><button type="button" class="anc-chip" data-quick="crianca">＋ <span>${esc(T('Uma criança'))}</span></button><button type="button" class="anc-chip" data-quick="bebe">＋ <span>${esc(T('Um bebé'))}</span></button></div>
-    <div class="cf-emos"><p class="cf-sub">${esc(T('Emoções'))} <span>${esc(T('(pequenas esferas para pôr no campo)'))}</span></p>
-      <div class="anc-quick" role="group" aria-label="${esc(T('Emoções'))}">${EMOS.map(([nm, c]) => `<button type="button" class="anc-chip cf-emo-chip" data-emo="${esc(nm)}"><i class="cf-emo-dot" style="background:${c}" aria-hidden="true"></i><span>${esc(T(nm))}</span></button>`).join('')}<button type="button" class="anc-chip" data-emo="">＋ <span>${esc(T('Outra'))}</span></button></div></div>
+    ${addChips('quick', ['mae', 'pai', 'avo_mf', 'avo_pm', 'par', 'destino'])}
+    ${emoChips()}
     <div class="anc-panel-actions">
       <button type="button" class="anc-btn anc-btn-primary" data-act="guide">${esc(T('Começar uma constelação guiada'))}</button>
       ${n ? `<button type="button" class="anc-btn" data-act="png">${esc(T('Guardar imagem'))}</button>
@@ -930,7 +940,8 @@ function renderGuide(host) {
     <h3 class="cf-h">${esc(T('Quem entra no campo?'))}</h3>
     <p class="anc-how">${esc(T('Comece com poucos: você e uma ou duas pessoas. Outras podem entrar depois, quando o campo o mostrar.'))}</p>
     <div class="cf-who">${people.map(p => `<label class="anc-check"><input type="checkbox" data-who="${esc(p.id)}"${g.who.includes(p.id) ? ' checked' : ''}> <span>${esc(T(A.relName(p.rel)))}${p.name ? ` · <span translate="no">${esc(p.name)}</span>` : ''}</span></label>`).join('') || `<p class="cf-muted">${esc(T('Ainda não há ninguém. Junte a mãe e o pai, ou quem sentir.'))}</p>`}</div>
-    <div class="anc-quick">${['mae', 'pai', 'avo_mf', 'avo_pm', 'irma', 'irmao', 'destino'].filter(k => !people.some(q => q.rel === k)).map(k => `<button type="button" class="anc-chip" data-gadd="${k}">＋ <span>${esc(T(RELS[k][0]))}</span></button>`).join('')}</div>`;
+    ${addChips('gadd', ['mae', 'pai', 'avo_mf', 'avo_pm', 'irma', 'irmao', 'par', 'destino'])}
+    ${emoChips()}`;
   else if (st === 3) body = `
     <h3 class="cf-h">${esc(T('Coloque cada pessoa'))}</h3>
     <p class="note cf-note">${esc(T('Segure cada pessoa, sinta onde ela quer estar e para onde quer olhar, e pouse-a. Sem pensar muito: o corpo sabe antes da cabeça.'))}</p>
@@ -978,6 +989,7 @@ function renderGuide(host) {
   host.onclick = e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.dataset.go) { go(+b.dataset.go); return; }
+    if ('emo' in b.dataset) { addEmo(b.dataset.emo); return; }
     if (b.dataset.gadd) { const p = A.add(b.dataset.gadd); placeNew(p); g.who.push(p.id); A.save(); syncFigures(); renderSide(); return; }
     if (b.dataset.hint) { const h = hints()[+b.dataset.hint]; if (h && h.kind === 'out') addInFront(findF(h.id), 'esquecido', 1.8); return; }
     if (b.dataset.say) {
