@@ -130,17 +130,17 @@ function runeTex(THREE, hex) {
 
 /* Pontos cardeais: runas e elementos. O Norte fica ao fundo do campo (-z). */
 const CARDINALS = [
-  { key: 'N', name: 'Norte', x: 0, z: -1, rune: 'algiz', glyph: 'ᛉ', runeName: 'Algiz', el: 'Terra' },
+  { key: 'N', name: 'Norte', x: 0, z: -1, rune: 'isa', glyph: 'ᛁ', runeName: 'Isa', el: 'Terra' },
   { key: 'E', name: 'Este', x: 1, z: 0, rune: 'dagaz', glyph: 'ᛞ', runeName: 'Dagaz', el: 'Ar' },
   { key: 'S', name: 'Sul', x: 0, z: 1, rune: 'sowilo', glyph: 'ᛊ', runeName: 'Sowilo', el: 'Fogo' },
-  { key: 'O', name: 'Oeste', x: -1, z: 0, rune: 'othala', glyph: 'ᛟ', runeName: 'Othala', el: 'Água' }
+  { key: 'O', name: 'Oeste', x: -1, z: 0, rune: 'laguz', glyph: 'ᛚ', runeName: 'Laguz', el: 'Água' }
 ];
 // Traços de cada runa numa grelha de 0 a 1 (desenhados à mão: o canvas pode não ter letra rúnica)
 const RUNE_STROKES = {
-  algiz: [[[.5, .05], [.5, .95]], [[.5, .45], [.18, .1]], [[.5, .45], [.82, .1]]],
+  isa: [[[.5, .05], [.5, .95]]],
+  laguz: [[[.38, .05], [.38, .95]], [[.38, .05], [.74, .4]]],
   dagaz: [[[.18, .1], [.18, .9], [.82, .1], [.82, .9], [.18, .1]]],
-  sowilo: [[[.68, .05], [.3, .42], [.7, .58], [.32, .95]]],
-  othala: [[[.5, .05], [.8, .4], [.22, .95]], [[.5, .05], [.2, .4], [.78, .95]]]
+  sowilo: [[[.68, .05], [.3, .42], [.7, .58], [.32, .95]]]
 };
 function runeGlyphTex(THREE, key, plate) {
   const s = 128, c = document.createElement('canvas'); c.width = c.height = s; const g = c.getContext('2d');
