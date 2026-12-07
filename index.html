@@ -2814,6 +2814,29 @@ html.theme-lantern .cf-stage { filter: sepia(.6) hue-rotate(-30deg) saturate(1.6
 .cf-lab { min-height: 0 !important; min-width: 0 !important; height: auto; }
 @media (pointer: coarse) { .cf-lab { padding: .3rem .65rem; } }
 .cf-hint { white-space: normal; width: fit-content; }
+/* Pontos cardeais do campo 3D: runas douradas sobre pedra escura */
+.cf-cardinals { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem .75rem; margin: 0; padding: 0; list-style: none; font-size: .75rem; color: var(--text-muted); }
+.cf-cardinals li { display: flex; align-items: center; gap: .45rem; }
+.cf-cardinals b { color: var(--text-title); font-weight: 600; }
+.cf-rune { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: .4rem; background: #3a3d42; color: #f2c14e; font-family: 'Noto Sans Runic', 'Segoe UI Historic', serif; font-size: 1rem; }
+.cf-cardinals li button { display: flex; align-items: center; gap: .45rem; width: 100%; min-height: 36px; padding: .2rem .3rem; margin: 0; border: 1px solid transparent; border-radius: .5rem; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.cf-cardinals li button:hover, .cf-cardinals li button:focus-visible { border-color: rgba(242,193,78,.45); background: rgba(242,193,78,.06); }
+.cf-ib-n { font-family: 'Inter', system-ui, sans-serif; font-size: .875rem; }
+.cf-ib-n[aria-pressed="true"] { color: #1a1408; background: #f2c14e; border-color: #f2c14e; }
+.cf-quarter { margin: .25rem 0 0; font-size: .875rem; color: var(--text-muted); }
+.cf-where { margin: .5rem 0; font-size: .875rem; }
+.cf-where summary { cursor: pointer; font-weight: 600; }
+.cf-where ul { margin: .35rem 0 0; padding-left: 1.1rem; }
+/* Campo 3D: emoções em pequenas esferas */
+.cf-emo-dot { display: inline-block; width: 12px; height: 12px; flex: none; border-radius: 50%; box-shadow: inset 0 -2px 3px rgba(0,0,0,.25), 0 0 0 1px rgba(255,255,255,.25); }
+.cf-emo-chip { display: inline-flex; align-items: center; gap: .35rem; }
+.cf-emos .cf-sub span { font-weight: 400; color: var(--text-muted); }
+.cf-lab.is-emo { display: inline-flex; align-items: center; gap: .3rem; }
+.cf-lab.is-emo i { width: 10px; height: 10px; border-radius: 50%; }
+.cf-emo-title { display: flex; align-items: center; gap: .5rem; }
+.cf-swatches { gap: .5rem; }
+.cf-swatch { width: 32px; height: 32px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; box-shadow: inset 0 -3px 5px rgba(0,0,0,.25); }
+.cf-swatch[aria-pressed="true"] { border-color: var(--text-title); outline: 2px solid #f2c14e; outline-offset: 2px; }
 </style>
 </head>
 <body id="app-body" data-design-version="10" class="min-h-screen flex flex-col lg:flex-row pb-20 lg:pb-0">
@@ -9720,7 +9743,7 @@ function bell() { try { playSacredBell(); } catch (e) { /* áudio indisponível 
 
 /* ——— Estado e motor ——— */
 const state = {
-  current: null, steps: [], index: 0, running: false, run: 0, elapsed: 0, total: 0,
+  current: null, steps: [], index: 0, running: false, paused: false, run: 0, elapsed: 0, total: 0,
   voiceOn: store.get('druid_med_voice', true), rate: store.get('druid_med_rate', 0.9), bg: store.get('druid_med_bg', 'none'),
   wakeLock: null
 };
@@ -9736,7 +9759,7 @@ const sleep = (ms, run) => new Promise(res => {
 
 async function playFrom(index) {
   const run = ++state.run;
-  state.running = true; renderControls();
+  state.running = true; state.paused = false; renderControls();
   try { state.wakeLock = await navigator.wakeLock?.request('screen'); } catch (e) { state.wakeLock = null; }
   for (let i = index; i < state.steps.length; i++) {
     if (run !== state.run) return;
@@ -9774,7 +9797,7 @@ function start(id) {
 
 function pause() {
   if (!state.running) return;
-  state.run++; state.running = false;
+  state.run++; state.running = false; state.paused = true;
   synth?.cancel();
   releaseWake();
   renderControls();
@@ -9784,8 +9807,8 @@ function pause() {
 function resume() { if (!state.running && state.current && state.steps.length) playFrom(state.index); }
 
 function stop(resetText = true) {
-  const wasActive = state.running || state.index > 0;
-  state.run++; state.running = false; state.index = 0;
+  const wasActive = state.running || state.paused;
+  state.run++; state.running = false; state.paused = false; state.index = 0;
   synth?.cancel();
   if (wasActive) stopBackground();
   releaseWake();
@@ -9798,7 +9821,7 @@ function stop(resetText = true) {
 }
 
 function finish() {
-  state.running = false; state.index = 0; state.run++;
+  state.running = false; state.paused = false; state.index = 0; state.run++;
   bell(); stopBackground(); releaseWake();
   const bar = $('gm-progress-bar'); if (bar) bar.style.width = '100%';
   const lbl = $('gm-progress-label'); if (lbl) lbl.textContent = 'Concluída';
@@ -9826,7 +9849,7 @@ function selectCard(id) {
 function renderControls() {
   const play = $('gm-play'), stopB = $('gm-stop');
   if (!play) return;
-  const paused = !state.running && state.index > 0;
+  const paused = !state.running && state.paused;
   play.textContent = state.running ? 'Pausar' : paused ? 'Continuar' : 'Iniciar';
   play.setAttribute('aria-label', play.textContent + ' meditação');
   stopB.disabled = !state.running && !paused;
@@ -9900,13 +9923,13 @@ function renderPanel() {
   host.appendChild(panel);
 
   panel.querySelectorAll('.gm-item').forEach(b => b.addEventListener('click', () => {
-    if (state.running || state.index > 0) stop();
+    if (state.running || state.paused) stop();
     selectCard(b.dataset.id);
   }));
   $('gm-play').addEventListener('click', () => {
     primeVoice();
     if (state.running) pause();
-    else if (state.index > 0) resume();
+    else if (state.paused) resume();
     else start(state.current ? state.current.id : MEDITATIONS[0].id);
   });
   $('gm-stop').addEventListener('click', () => stop());
@@ -9922,7 +9945,7 @@ function renderPanel() {
   v.addEventListener('change', () => { state.voiceOn = v.checked; store.set('druid_med_voice', v.checked); if (!v.checked) synth?.cancel(); });
   r.addEventListener('change', () => { state.rate = Number(r.value); store.set('druid_med_rate', state.rate); });
   bg.addEventListener('change', () => {
-    const was = state.running || state.index > 0;
+    const was = state.running || state.paused;
     if (was) stopBackground();
     state.bg = bg.value; store.set('druid_med_bg', state.bg);
     if (was) startBackground();
@@ -9935,7 +9958,7 @@ function renderPanel() {
 const prevSwitch = window.switchTab;
 if (typeof prevSwitch === 'function') {
   window.switchTab = function (id) {
-    if (id !== 'grounding' && (state.running || state.index > 0)) stop();
+    if (id !== 'grounding' && (state.running || state.paused)) stop();
     return prevSwitch.apply(this, arguments);
   };
 }
@@ -22230,7 +22253,7 @@ document.addEventListener('DOMContentLoaded', () => {
 /* ============================================================
    Campo 3D das constelações (Prática › Constelações & antepassados)
    Pedido do RG a 2026-12-07; escolheu «A + B: livre e guiada».
-   - Um campo em 3D (uma clareira com 12 pedras e um fogo ao centro)
+   - Um campo em 3D (uma clareira com 12 pedras e um tabuleiro em anéis com o centro livre)
      onde se colocam as pessoas do círculo como bonecos.
    - Cada boneco tem frente e costas bem diferentes: à frente, rosto,
      mãos e a runa ᛟ dourada; atrás, manto e capuz castanhos. Uma cunha
@@ -22256,6 +22279,13 @@ const R = 4.6; // raio útil do campo, em metros
 RELS.destino = ['O meu destino', 0, 'o'];
 RELS.esquecido = ['Alguém esquecido', 2, 'o'];
 RELS.partiu = ['Alguém que partiu', 2, 'o'];
+RELS.crianca = ['Uma criança', -1, 'o'];
+RELS.bebe = ['Um bebé', -1, 'o'];
+
+/* Emoções: pequenas esferas que se põem no campo quando é preciso constelar
+   um sentimento (o medo da família, um luto por fazer, um segredo que pesa). */
+const EMOS = [['Medo', '#8fa3b8'], ['Raiva', '#e07a5f'], ['Tristeza', '#6f8fc9'], ['Culpa', '#a08a6c'], ['Vergonha', '#c98aa0'],
+  ['Luto', '#6b6880'], ['Saudade', '#a596cc'], ['Amor', '#f0a5b8'], ['Alegria', '#f2d16b'], ['Paz', '#9fd3b5']];
 
 /* ——— Frases de solução (Hellinger e Diviné) ——— */
 const SOL_PHRASES = [
@@ -22279,13 +22309,17 @@ function fOf(p) {
     const x = ((p.x ?? 50) - 50) / 50 * 3.6, z = ((p.y ?? 50) - 50) / 50 * 3.6;
     const m = fOf(meP());
     // por omissão olha para mim
-    p.f = { x, z, dir: Math.round(Math.atan2(m.x - x, -(m.z - z)) * 180 / Math.PI) };
+    p.f = { x, z, dir: norm(Math.atan2(m.x - x, -(m.z - z)) * 180 / Math.PI) };
   }
   return p.f;
 }
 const meP = () => ({ id: ME, rel: 'eu', name: '', side: 'me', pose: S().mePose, note: S().meNote || '' });
 const poseOf = p => p.pose || (p.dead ? 'lie' : 'stand');
-const isSmall = p => p.small ?? (p.rel === 'filha' || p.rel === 'filho');
+// tamanho: adulto, criança ou bebé (p.small vem da versão anterior)
+const ageOf = p => p.age || (p.small === true ? 'child' : p.small === false ? 'adult' : p.rel === 'bebe' ? 'baby' : ['filha', 'filho', 'crianca'].includes(p.rel) ? 'child' : 'adult');
+const scaleOf = p => p.id === ME ? 1 : ({ adult: 1, child: .72, baby: .5 })[ageOf(p)] || 1;
+const emos = () => S().emos || (S().emos = []);
+const isEmo = p => !!p && p.kind === 'emo';
 const nameOf = p => p.id === ME ? T('Eu') : (p.name || T(A.relName(p.rel)));
 const G = () => S().guide;
 const guided = () => mode === 'guide' && G() && G().active;
@@ -22295,7 +22329,7 @@ function shown() {
   const who = new Set(G().who || []);
   return all.filter(p => p.id === ME || who.has(p.id));
 }
-const findF = id => id === ME ? meP() : S().people.find(p => p.id === id);
+const findF = id => id === ME ? meP() : S().people.find(p => p.id === id) || emos().find(e => e.id === id);
 const clampR = (x, z) => { const d = Math.hypot(x, z); return d > R ? [x / d * R, z / d * R] : [x, z]; };
 const norm = a => ((Math.round(a) % 360) + 360) % 360;
 const dirTo = (a, b) => norm(Math.atan2(b.x - a.x, -(b.z - a.z)) * 180 / Math.PI);
@@ -22326,17 +22360,29 @@ const COL = { m: 0xa78bfa, p: 0x60a5fa, o: 0x4ade80, me: 0xf2c14e, fate: 0xfff1c
 let K = null; // tudo o que é do Three.js
 function colorOf(p) { return p.rel === 'destino' ? COL.fate : COL[p.id === ME ? 'me' : (p.side || 'o')] || COL.o; }
 
+/* Chão como um tabuleiro de constelações: anéis concêntricos em cores suaves
+   (amarelo-claro por fora, verde-oliva, lilás, índigo e o centro dourado),
+   divididos em quartos por linhas finas. Exemplo enviado pelo RG a 2026-12-07. */
+const RINGS = [[5.2, '#ece4bd'], [4.5, '#ddd29e'], [3.85, '#bcc08e'], [3.2, '#a3a872'], [2.55, '#c4b8de'], [1.95, '#a596cc'], [1.35, '#5e52a3'], [.7, '#dcb550']];
 function groundTex(THREE) {
   const s = 1024, c = document.createElement('canvas'); c.width = c.height = s; const g = c.getContext('2d');
-  const rg = g.createRadialGradient(s / 2, s / 2, 20, s / 2, s / 2, s / 2);
-  rg.addColorStop(0, '#5d6b3c'); rg.addColorStop(.6, '#3f5230'); rg.addColorStop(1, '#22301d');
-  g.fillStyle = rg; g.fillRect(0, 0, s, s);
+  const k = s / 2 / (R + .6), m = s / 2;
+  for (const [r, col] of RINGS) { g.fillStyle = col; g.beginPath(); g.arc(m, m, r * k, 0, 7); g.fill(); }
+  // um pouco de textura, para não parecer plástico
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 7000; i++) { g.fillStyle = `rgba(${rnd() > .5 ? '120,140,70' : '20,30,15'},${.08 + rnd() * .12})`; g.beginPath(); g.arc(rnd() * s, rnd() * s, 1 + rnd() * 5, 0, 7); g.fill(); }
-  g.strokeStyle = 'rgba(242,193,78,.22)'; g.lineWidth = 3; g.setLineDash([10, 14]);
-  for (const r of [.28, .58, .86]) { g.beginPath(); g.arc(s / 2, s / 2, r * s / 2, 0, 7); g.stroke(); }
-  g.setLineDash([]); g.strokeStyle = 'rgba(242,193,78,.12)'; g.lineWidth = 2;
-  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; g.beginPath(); g.moveTo(s / 2 + Math.cos(a) * s * .15, s / 2 + Math.sin(a) * s * .15); g.lineTo(s / 2 + Math.cos(a) * s * .43, s / 2 + Math.sin(a) * s * .43); g.stroke(); }
+  for (let i = 0; i < 6000; i++) { g.fillStyle = `rgba(${rnd() > .5 ? '255,255,255' : '40,30,20'},${.03 + rnd() * .04})`; g.beginPath(); g.arc(rnd() * s, rnd() * s, 1 + rnd() * 4, 0, 7); g.fill(); }
+  // contornos finos dos anéis e borda
+  g.strokeStyle = 'rgba(60,45,25,.35)'; g.lineWidth = 2;
+  for (const [r] of RINGS.slice(1)) { g.beginPath(); g.arc(m, m, r * k, 0, 7); g.stroke(); }
+  g.strokeStyle = 'rgba(120,80,30,.55)'; g.lineWidth = 3; g.beginPath(); g.arc(m, m, 4.95 * k, 0, 7); g.stroke();
+  // quartos: linhas finas do centro à borda, nos pontos cardeais
+  g.strokeStyle = 'rgba(60,45,25,.35)'; g.lineWidth = 2;
+  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2; g.beginPath(); g.moveTo(m + Math.cos(a) * .7 * k, m + Math.sin(a) * .7 * k); g.lineTo(m + Math.cos(a) * 4.95 * k, m + Math.sin(a) * 4.95 * k); g.stroke(); }
+  // N, E, S e O junto às marcas dos pontos cardeais
+  g.fillStyle = 'rgba(70,52,25,.8)'; g.font = `700 ${Math.round(.42 * k)}px Inter, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  [['N', 0, -1], ['E', 1, 0], ['S', 0, 1], [T('O'), -1, 0]].forEach(([t, x, z]) => g.fillText(t, m + x * 3.72 * k, m + z * 3.72 * k));
+  // círculo dourado no centro
+  g.strokeStyle = 'rgba(120,80,20,.6)'; g.lineWidth = 3; g.beginPath(); g.arc(m, m, .5 * k, 0, 7); g.stroke();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 function runeTex(THREE, hex) {
@@ -22346,6 +22392,66 @@ function runeTex(THREE, hex) {
   const cx = s / 2, cy = s * .42; // ᛟ Othala, a runa da herança
   g.beginPath(); g.moveTo(cx, cy - 22); g.lineTo(cx + 17, cy); g.lineTo(cx - 15, cy + 31); g.moveTo(cx, cy - 22); g.lineTo(cx - 17, cy); g.lineTo(cx + 15, cy + 31); g.stroke();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+/* Pontos cardeais e elementos. O Norte fica ao fundo do campo (-z). */
+const CARDINALS = [
+  { key: 'N', name: 'Norte', x: 0, z: -1, el: 'Terra' },
+  { key: 'E', name: 'Este', x: 1, z: 0, el: 'Ar' },
+  { key: 'S', name: 'Sul', x: 0, z: 1, el: 'Fogo' },
+  { key: 'O', name: 'Oeste', x: -1, z: 0, el: 'Água' }
+];
+/* Marcas dos pontos cardeais (N, E, S, O). «runas» é a escolha do RG (2026-12-07):
+   Isa a Norte (o gelo), Dagaz a Este (a aurora), Sowilo a Sul (o Sol), Laguz a Oeste (a água). */
+const CARD_SETS = {
+  runas: { label: 'Runas: Isa, Dagaz, Sowilo, Laguz', guide: 'rune', marks: [['ᛁ', 'Isa', 'isa'], ['ᛞ', 'Dagaz', 'dagaz'], ['ᛊ', 'Sowilo', 'sowilo'], ['ᛚ', 'Laguz', 'laguz']] },
+  runas2: { label: 'Outras runas: Algiz, Dagaz, Sowilo, Othala', guide: 'rune', marks: [['ᛉ', 'Algiz', 'algiz'], ['ᛞ', 'Dagaz', 'dagaz'], ['ᛊ', 'Sowilo', 'sowilo'], ['ᛟ', 'Othala', 'othala']] },
+  ogham: { label: 'Ogham: Ioho, Beith, Duir, Saille', guide: 'tree', marks: [['ᚔ', 'Ioho', 'ioho'], ['ᚁ', 'Beith', 'beith'], ['ᚇ', 'Duir', 'duir'], ['ᚄ', 'Saille', 'saille']] }
+};
+const cardSet = () => CARD_SETS[S().cardSet] || CARD_SETS.runas;
+const markOf = i => { const m = cardSet().marks[i]; return { glyph: m[0], name: m[1], stroke: m[2] }; };
+// Traços de cada marca numa grelha de 0 a 1 (desenhados à mão: o canvas pode não ter letra rúnica nem Ogham)
+const ogh = (side, n) => Array.from({ length: n }, (_, i) => { const y = .28 + i * .11; return side === 'r' ? [[.5, y], [.8, y]] : side === 'l' ? [[.2, y], [.5, y]] : [[.22, y], [.78, y]]; });
+const RUNE_STROKES = {
+  isa: [[[.5, .05], [.5, .95]]],
+  laguz: [[[.38, .05], [.38, .95]], [[.38, .05], [.74, .4]]],
+  dagaz: [[[.18, .1], [.18, .9], [.82, .1], [.82, .9], [.18, .1]]],
+  sowilo: [[[.68, .05], [.3, .42], [.7, .58], [.32, .95]]],
+  algiz: [[[.5, .05], [.5, .95]], [[.5, .45], [.18, .1]], [[.5, .45], [.82, .1]]],
+  othala: [[[.5, .05], [.8, .4], [.22, .95]], [[.5, .05], [.2, .4], [.78, .95]]],
+  // Ogham: um tronco vertical com os traços (Beith 1 à direita, Saille 4 à direita, Duir 3 à esquerda, Ioho 5 a atravessar)
+  beith: [[[.5, .02], [.5, .98]], ...ogh('r', 1)],
+  saille: [[[.5, .02], [.5, .98]], ...ogh('r', 4)],
+  duir: [[[.5, .02], [.5, .98]], ...ogh('l', 3)],
+  ioho: [[[.5, .02], [.5, .98]], ...ogh('x', 5)]
+};
+function runeGlyphTex(THREE, key, plate) {
+  const s = 128, c = document.createElement('canvas'); c.width = c.height = s; const g = c.getContext('2d');
+  if (plate) { g.fillStyle = '#4a4e55'; g.beginPath(); g.arc(64, 64, 62, 0, 7); g.fill(); g.strokeStyle = 'rgba(242,193,78,.5)'; g.lineWidth = 3; g.stroke(); }
+  g.strokeStyle = '#f2c14e'; g.lineWidth = 10; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.shadowColor = 'rgba(242,193,78,.6)'; g.shadowBlur = 8;
+  for (const line of RUNE_STROKES[key]) { g.beginPath(); line.forEach(([x, y], i) => (i ? g.lineTo : g.moveTo).call(g, 14 + x * 100, 14 + y * 100)); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+/* Em que quarto está um lugar: um dos pontos cardeais, ou o centro dourado */
+function quarterOf(f) {
+  if (Math.hypot(f.x, f.z) < .7) return null;
+  const a = Math.atan2(f.x, -f.z) * 180 / Math.PI; // 0 = Norte, 90 = Este
+  return CARDINALS[Math.round((((a % 360) + 360) % 360) / 90) % 4];
+}
+const quarterWord = f => { const q = quarterOf(f); return q ? `${T('no')} ${T(q.name)} (${T(q.el)})` : T('no centro'); };
+/* Abre a ficha da marca: a runa no guia das runas, a letra Ogham no guia das árvores */
+function openMark(i) {
+  const m = markOf(i);
+  if (cardSet().guide === 'tree') { if (typeof window.openTreeInGuide === 'function') window.openTreeInGuide(m.name); return; }
+  switchTab('runelore');
+  const find = (n = 0) => {
+    const card = [...document.querySelectorAll('#tab-runelore .rl-card')].find(c => c.querySelector('.rl-name')?.textContent.trim() === m.name);
+    if (!card) { if (n < 20) setTimeout(() => find(n + 1), 100); return; }
+    // abre a ficha completa da runa (o mesmo painel da grelha do guia)
+    if (typeof window.openFichaFor === 'function') window.openFichaFor(card); else card.scrollIntoView({ block: 'center' });
+  };
+  requestAnimationFrame(() => find());
 }
 
 function initScene(THREE) {
@@ -22373,7 +22479,8 @@ function initScene(THREE) {
   sun.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7 }); sun.shadow.bias = -0.0004;
   scene.add(sun);
-  const fire = new THREE.PointLight(0xffa64d, 6, 8, 1.6); fire.position.set(0, .6, 0); scene.add(fire);
+  // luz quente e suave sobre o centro dourado (o centro fica livre para pôr pessoas)
+  const glow = new THREE.PointLight(0xffd27a, 3, 7, 1.6); glow.position.set(0, 1.6, 0); scene.add(glow);
 
   const ground = new THREE.Mesh(new THREE.CircleGeometry(R + .6, 96), new THREE.MeshStandardMaterial({ map: groundTex(THREE), roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -22384,24 +22491,20 @@ function initScene(THREE) {
   const stoneMat = new THREE.MeshStandardMaterial({ color: 0x6f7270, roughness: .95, flatShading: true });
   const stoneGeo = new THREE.DodecahedronGeometry(.28, 0);
   for (let i = 0; i < 12; i++) {
-    const a = i / 12 * Math.PI * 2 + .13, h = .45 + ((i * 37) % 7) / 20, rr = R + .65;
+    const a = i / 12 * Math.PI * 2, rr = R + .65, card = i % 3 === 0;
+    if (card) continue;
+    const h = .45 + ((i * 37) % 7) / 20;
     const st = new THREE.Mesh(stoneGeo, stoneMat);
     st.scale.set(.75, h / .28 * .5 + .6, .55); st.position.set(Math.cos(a) * rr, h * .45, Math.sin(a) * rr);
     st.rotation.y = -a; st.castShadow = true; scene.add(st);
   }
+  const cardG = new THREE.Group(); scene.add(cardG);
   const treeMat = new THREE.MeshStandardMaterial({ color: 0x14261a, roughness: 1, flatShading: true });
   const trees = [];
   for (let i = 0; i < 30; i++) {
     const a = i / 30 * Math.PI * 2, d = R + 3.6 + (i * 53 % 5) * .6, h = 3 + (i * 31 % 4);
     const tr = new THREE.Mesh(new THREE.ConeGeometry(.9 + (i % 3) * .2, h, 7), treeMat);
     tr.position.set(Math.cos(a) * d, h / 2 - .2, Math.sin(a) * d); tr.userData.a = a; scene.add(tr); trees.push(tr);
-  }
-  { // fogo ao centro
-    const logM = new THREE.MeshStandardMaterial({ color: 0x4a3322, roughness: 1 });
-    for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .55, 6), logM); l.rotation.z = Math.PI / 2; l.rotation.y = i * Math.PI / 3; l.position.y = .05; scene.add(l); }
-    const fl = new THREE.Mesh(new THREE.ConeGeometry(.13, .38, 8), new THREE.MeshBasicMaterial({ color: 0xffb347 })); fl.position.y = .24; scene.add(fl);
-    const fl2 = new THREE.Mesh(new THREE.ConeGeometry(.07, .26, 8), new THREE.MeshBasicMaterial({ color: 0xfff2b0 })); fl2.position.y = .2; scene.add(fl2);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(.32, .05, 6, 18), stoneMat); ring.rotation.x = Math.PI / 2; ring.position.y = .03; scene.add(ring);
   }
   // anel de rotação da pessoa escolhida
   const sr = new THREE.Group(); sr.visible = false;
@@ -22436,10 +22539,39 @@ function initScene(THREE) {
     fate: new THREE.MeshStandardMaterial({ color: 0xfff1c2, emissive: 0xf2c14e, emissiveIntensity: .35, transparent: true, opacity: .8 }),
     cache: {}
   };
-  K = { THREE, renderer, canvas, scene, camera, sun, sr, knob, trees, geo, mat, figs: new Map(), lines: [],
+  // brilho suave no quarto onde está a pessoa escolhida
+  const qGlow = new THREE.Mesh(new THREE.RingGeometry(.72, R + .3, 48, 1, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf2c14e, transparent: true, opacity: .16, depthWrite: false, side: THREE.DoubleSide }));
+  qGlow.rotation.x = -Math.PI / 2; qGlow.position.y = .011; qGlow.visible = false; scene.add(qGlow);
+  const cGlow = new THREE.Mesh(new THREE.CircleGeometry(.7, 40), qGlow.material);
+  cGlow.rotation.x = -Math.PI / 2; cGlow.position.y = .011; cGlow.visible = false; scene.add(cGlow);
+  K = { THREE, renderer, canvas, scene, camera, sun, sr, knob, trees, geo, mat, figs: new Map(), lines: [], cardG, qGlow, cGlow,
     cam: { az: .32, el: .78, dist: 12.5, tx: 0, tz: .2 }, ray: new THREE.Raycaster(), plane: new THREE.Plane(new THREE.Vector3(0, 1, 0), 0) };
+  buildCardinals();
   wireInput();
   return K;
+}
+/* Pedras dos pontos cardeais: cinzento-escuro, com a marca em dourado nas duas faces e numa placa no chão */
+function buildCardinals() {
+  const { THREE, cardG } = K;
+  while (cardG.children.length) cardG.remove(cardG.children[0]);
+  const cardMat = new THREE.MeshStandardMaterial({ color: 0x555a61, roughness: .85 });
+  const slab = new THREE.CylinderGeometry(.34, .42, 1.15, 7);
+  CARDINALS.forEach((c, i) => {
+    const m = markOf(i), a = Math.atan2(c.z, c.x), rr = R + .7;
+    const st = new THREE.Mesh(slab, cardMat);
+    st.scale.set(1, 1, .55); st.position.set(c.x * rr, .55, c.z * rr); st.rotation.y = -a + Math.PI / 2; st.castShadow = st.receiveShadow = true; cardG.add(st);
+    const tex = runeGlyphTex(THREE, m.stroke);
+    for (const side of [1, -1]) {
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(.5, .5), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+      pl.position.set(c.x * (rr - side * .2), .62, c.z * (rr - side * .2));
+      pl.lookAt(side > 0 ? 0 : c.x * 99, .62, side > 0 ? 0 : c.z * 99);
+      cardG.add(pl);
+    }
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(.6, .6), new THREE.MeshStandardMaterial({ map: runeGlyphTex(THREE, m.stroke, true), transparent: true, roughness: .8, depthWrite: false }));
+    gl.rotation.x = -Math.PI / 2; gl.rotation.z = -a - Math.PI / 2; gl.position.set(c.x * (R + .05), .02, c.z * (R + .05)); cardG.add(gl);
+    cardG.children.slice(-4).forEach(o => { o.userData.card = i + 1; });
+  });
+  requestRender();
 }
 function matFor(kind, hex, dead) {
   const key = kind + hex + (dead ? 'd' : '');
@@ -22458,7 +22590,7 @@ function makeFigure(p) {
   const fig = new THREE.Group(), body = new THREE.Group();
   fig.add(body);
   const col = colorOf(p), fate = p.rel === 'destino', pose = poseOf(p), dead = !!p.dead;
-  body.scale.setScalar(isSmall(p) ? .72 : 1);
+  body.scale.setScalar(scaleOf(p));
   const add = (g, m, pos, shadow = true) => { const x = new THREE.Mesh(g, m); if (pos) x.position.set(...pos); if (shadow) { x.castShadow = true; x.receiveShadow = true; } body.add(x); return x; };
   const base = add(geo.base, matFor('base', col), [0, .04, 0]);
   const tunic = fate ? mat.fate : matFor('tunic', col, dead);
@@ -22475,39 +22607,57 @@ function makeFigure(p) {
   }
   const hit = new THREE.Mesh(geo.hit, mat.hit); hit.position.y = .7; body.add(hit);
   const wedge = new THREE.Mesh(geo.wedge, mat.wedge); wedge.rotation.x = -Math.PI / 2; wedge.position.y = .012; fig.add(wedge);
-  const tip = new THREE.Mesh(geo.tip, mat.tip); tip.rotation.set(-Math.PI / 2, 0, Math.PI / 2); tip.position.set(0, .014, -.52 * (isSmall(p) ? .72 : 1) - .1); fig.add(tip);
+  const tip = new THREE.Mesh(geo.tip, mat.tip); tip.rotation.set(-Math.PI / 2, 0, Math.PI / 2); tip.position.set(0, .014, -.52 * scaleOf(p) - .1); fig.add(tip);
   if (pose === 'lie') {
     body.rotation.x = Math.PI / 2; body.position.set(0, .24, -.6); base.visible = false; wedge.visible = tip.visible = false;
     const mk = new THREE.Mesh(geo.lieMark, matFor('mark', col)); mk.rotation.x = -Math.PI / 2; mk.position.set(0, .015, -.6); mk.scale.set(.75, 1.25, 1); fig.add(mk);
     hit.rotation.x = 0;
   } else if (pose === 'bow') {
     // a vénia inclina o corpo para a frente; a base fica no chão
-    body.remove(base); fig.add(base); base.scale.setScalar(isSmall(p) ? .72 : 1);
+    body.remove(base); fig.add(base); base.scale.setScalar(scaleOf(p));
     body.rotation.x = -.5; body.position.set(0, .06, .12);
   }
   fig.traverse(o => { o.userData.fid = p.id; });
   K.scene.add(fig);
   return fig;
 }
-const sig = p => [colorOf(p), poseOf(p), !!p.dead, isSmall(p), p.rel === 'destino'].join('|');
+const sig = p => isEmo(p) ? `emo|${p.col}` : [colorOf(p), poseOf(p), !!p.dead, scaleOf(p), p.rel === 'destino'].join('|');
+/* Uma emoção: esfera pequena, na sua cor, a pairar um pouco acima do chão */
+function makeOrb(p) {
+  const { THREE, geo } = K;
+  if (!geo.orb) { geo.orb = new THREE.SphereGeometry(.19, 28, 18); geo.orbFoot = new THREE.CircleGeometry(.26, 28); geo.orbHit = new THREE.SphereGeometry(.38, 10, 8); }
+  const fig = new THREE.Group(), c = new THREE.Color(p.col || '#a596cc');
+  const ball = new THREE.Mesh(geo.orb, new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .4, roughness: .3, transparent: true, opacity: .93 }));
+  ball.position.y = .36; ball.castShadow = true; fig.add(ball);
+  const foot = new THREE.Mesh(geo.orbFoot, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .4, depthWrite: false }));
+  foot.rotation.x = -Math.PI / 2; foot.position.y = .013; fig.add(foot);
+  const hit = new THREE.Mesh(geo.orbHit, K.mat.hit); hit.position.y = .36; fig.add(hit);
+  fig.traverse(o => { o.userData.fid = p.id; });
+  K.scene.add(fig);
+  return fig;
+}
 function syncFigures() {
   if (!K) return;
-  const list = shownNow();
+  const list = [...shownNow(), ...(peek ? [] : emos())];
   const keep = new Set();
   for (const p of list) {
     const s = sig(p);
     let e = K.figs.get(p.id);
     if (e && e.sig !== s) { K.scene.remove(e.obj); e = null; }
-    if (!e) { e = { obj: makeFigure(p), sig: s }; K.figs.set(p.id, e); }
+    if (!e) { e = { obj: isEmo(p) ? makeOrb(p) : makeFigure(p), sig: s }; K.figs.set(p.id, e); }
     const f = posOf(p);
     e.obj.position.set(f.x, 0, f.z);
-    e.obj.rotation.y = -f.dir * Math.PI / 180;
+    e.obj.rotation.y = isEmo(p) ? 0 : -f.dir * Math.PI / 180;
     keep.add(p.id);
   }
   for (const [id, e] of K.figs) if (!keep.has(id)) { K.scene.remove(e.obj); K.figs.delete(id); }
   const sp = sel && list.find(p => p.id === sel);
   K.sr.visible = !!sp && !peek;
-  if (sp) { const f = posOf(sp); K.sr.position.set(f.x, 0, f.z); K.sr.rotation.y = -f.dir * Math.PI / 180; K.knob.visible = poseOf(sp) !== 'lie'; }
+  if (sp) { const f = posOf(sp); K.sr.position.set(f.x, 0, f.z); K.sr.rotation.y = -f.dir * Math.PI / 180; K.knob.visible = !isEmo(sp) && poseOf(sp) !== 'lie'; K.sr.scale.setScalar(isEmo(sp) ? .6 : 1); }
+  const q = sp && !peek ? quarterOf(posOf(sp)) : undefined;
+  K.qGlow.visible = !!q; K.cGlow.visible = q === null;
+  // no plano do chão, o ângulo θ vai para (cos θ, -sin θ): o Norte (-z) é θ = 90°
+  if (q) K.qGlow.rotation.z = Math.atan2(-q.z, q.x) - Math.PI / 4;
   requestRender();
 }
 /* Com «Antes/Depois» mostra-se uma imagem guardada, sem mexer nos lugares atuais */
@@ -22553,9 +22703,14 @@ function drawLabels(w, h) {
   const html = [];
   for (const p of shownNow()) {
     const f = posOf(p), lie = poseOf(p) === 'lie';
-    const v = new THREE.Vector3(f.x + (lie ? Math.sin(f.dir * Math.PI / 180) * .6 : 0), lie ? .55 : (isSmall(p) ? 1.05 : 1.48), f.z - (lie ? Math.cos(f.dir * Math.PI / 180) * .6 : 0)).project(camera);
+    const v = new THREE.Vector3(f.x + (lie ? Math.sin(f.dir * Math.PI / 180) * .6 : 0), lie ? .55 : .1 + 1.38 * scaleOf(p), f.z - (lie ? Math.cos(f.dir * Math.PI / 180) * .6 : 0)).project(camera);
     if (v.z > 1) continue;
     html.push(`<button type="button" class="cf-lab${p.id === sel ? ' is-sel' : ''}${p.id === ME ? ' is-me' : ''}" data-fid="${esc(p.id)}" style="left:${((v.x * .5 + .5) * w).toFixed(1)}px;top:${((-v.y * .5 + .5) * h).toFixed(1)}px" aria-pressed="${p.id === sel}"><span translate="no">${esc(nameOf(p))}</span></button>`);
+  }
+  if (!peek) for (const p of emos()) {
+    const v = new THREE.Vector3(p.f.x, .78, p.f.z).project(camera);
+    if (v.z > 1) continue;
+    html.push(`<button type="button" class="cf-lab is-emo${p.id === sel ? ' is-sel' : ''}" data-fid="${esc(p.id)}" style="left:${((v.x * .5 + .5) * w).toFixed(1)}px;top:${((-v.y * .5 + .5) * h).toFixed(1)}px" aria-pressed="${p.id === sel}"><i style="background:${esc(p.col)}" aria-hidden="true"></i><span>${esc(emoName(p))}</span></button>`);
   }
   host.innerHTML = html.join('');
 }
@@ -22580,14 +22735,14 @@ function wireInput() {
     if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; act = { kind: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y), dist0: K.cam.dist }; return; }
     const ray = pick(ev);
     // o mais perto da câmara: o corpo de uma pessoa ganha ao anel que está no chão atrás dele
-    const h = ray.intersectObjects(K.scene.children, true).find(x => (x.object.userData.ring && K.sr.visible) || x.object.userData.fid);
+    const h = ray.intersectObjects(K.scene.children, true).find(x => (x.object.userData.ring && K.sr.visible) || x.object.userData.fid || x.object.userData.card);
     const x0 = ev.clientX, y0 = ev.clientY;
     if (h && h.object.userData.ring && !peek) act = { kind: 'rotate', x0, y0 };
     else if (h && h.object.userData.fid) {
       const id = h.object.userData.fid, g = groundAt(ev), f = fOf(findF(id));
       act = { kind: 'drag', id, x0, y0, dx: g ? f.x - g.x : 0, dz: g ? f.z - g.z : 0, moved: false };
       if (sel !== id) choose(id);
-    } else act = { kind: 'orbit', x0, y0, lx: x0, ly: y0, moved: false, pan: ev.button === 2 || ev.shiftKey };
+    } else act = { kind: 'orbit', x0, y0, lx: x0, ly: y0, moved: false, pan: ev.button === 2 || ev.shiftKey, card: h && h.object.userData.card };
   });
   canvas.addEventListener('pointermove', ev => {
     if (!ptrs.has(ev.pointerId) || !act) return;
@@ -22610,12 +22765,13 @@ function wireInput() {
       const g = groundAt(ev); if (!g) return;
       const f = fOf(findF(act.id));
       [f.x, f.z] = clampR(+(g.x + act.dx).toFixed(2), +(g.z + act.dz).toFixed(2));
-      syncFigures(); return;
+      syncFigures(); const qq = $('cf-quarter'); if (qq && sel === act.id) { const it = findF(act.id); qq.textContent = `${T('Está')} ${isEmo(it) ? emoWhere(it) : quarterWord(f)}.`; } return;
     }
     if (act.kind === 'orbit') {
       const dx = ev.clientX - act.lx, dy = ev.clientY - act.ly; act.lx = ev.clientX; act.ly = ev.clientY;
       if (!act.moved && Math.hypot(ev.clientX - act.x0, ev.clientY - act.y0) < 5) return;
       act.moved = true;
+      if (north.on) setNorth(false);
       if (act.pan) { const s = K.cam.dist / 600, c = Math.cos(K.cam.az), si = Math.sin(K.cam.az); K.cam.tx = Math.max(-4, Math.min(4, K.cam.tx - (dx * c - dy * si) * s)); K.cam.tz = Math.max(-4, Math.min(4, K.cam.tz - (dx * si + dy * c) * s)); }
       else { K.cam.az -= dx * .008; K.cam.el = Math.max(.22, Math.min(1.52, K.cam.el + dy * .006)); }
       requestRender();
@@ -22626,7 +22782,7 @@ function wireInput() {
     ptrs.delete(ev.pointerId);
     if (!act) return;
     if (act.kind === 'drag' || act.kind === 'rotate') { A.save(); if (act.kind === 'drag' && act.moved) renderSide(); }
-    if (act.kind === 'orbit' && !act.moved && ev.type === 'pointerup') choose(null);
+    if (act.kind === 'orbit' && !act.moved && ev.type === 'pointerup') { if (act.card) openMark(act.card - 1); else choose(null); }
     if (act.kind !== 'pinch' || ptrs.size === 0) act = null;
   };
   canvas.addEventListener('pointerup', up);
@@ -22651,6 +22807,30 @@ function wireInput() {
     A.save(); syncFigures();
   });
   if ('ResizeObserver' in window) new ResizeObserver(() => requestRender()).observe(canvas);
+}
+
+/* ——— Alinhar o campo com o Norte verdadeiro (bússola do aparelho) ——— */
+const north = { on: false, got: false };
+function onHeading(e) {
+  const h = e.webkitCompassHeading ?? (e.absolute || e.type === 'deviceorientationabsolute' ? (360 - (e.alpha || 0)) % 360 : null);
+  if (h == null || !K) return;
+  north.got = true;
+  K.cam.az = -h * Math.PI / 180;
+  requestRender();
+}
+async function setNorth(on) {
+  if (on === north.on) return;
+  north.on = on;
+  document.querySelector('[data-cam="north"]')?.setAttribute('aria-pressed', String(on));
+  if (!on) { window.removeEventListener('deviceorientationabsolute', onHeading); window.removeEventListener('deviceorientation', onHeading); return; }
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function' && await DeviceOrientationEvent.requestPermission() !== 'granted') throw new Error('perm');
+  } catch { toast(T('Sem autorização para usar a bússola.')); return setNorth(false); }
+  north.got = false;
+  window.addEventListener('deviceorientationabsolute', onHeading);
+  window.addEventListener('deviceorientation', onHeading);
+  toast(T('Segure o telemóvel deitado: o campo roda com o Norte verdadeiro.'));
+  setTimeout(() => { if (north.on && !north.got) { toast(T('Este aparelho não tem bússola.')); setNorth(false); } }, 2500);
 }
 
 /* ============================================================
@@ -22682,6 +22862,7 @@ function renderField() {
           <div class="cf-hud cf-hud-tl" id="cf-hud-tl"></div>
           <div class="cf-hud cf-hud-tr" role="group" aria-label="${esc(T('Vista'))}">
             <button type="button" class="cf-ib" data-cam="reset" aria-label="${esc(T('Repor a vista'))}" title="${esc(T('Repor a vista'))}">⟲</button>
+            <button type="button" class="cf-ib cf-ib-n" data-cam="north" aria-pressed="false" aria-label="${esc(T('Alinhar com o Norte verdadeiro'))}" title="${esc(T('Alinhar com o Norte verdadeiro'))}">N</button>
             <button type="button" class="cf-ib" data-cam="top" aria-label="${esc(T('Ver de cima'))}" title="${esc(T('Ver de cima'))}">▣</button>
             <button type="button" class="cf-ib" data-cam="in" aria-label="${esc(T('Aproximar'))}" title="${esc(T('Aproximar'))}">＋</button>
             <button type="button" class="cf-ib" data-cam="out" aria-label="${esc(T('Afastar'))}" title="${esc(T('Afastar'))}">−</button>
@@ -22695,7 +22876,9 @@ function renderField() {
   host.querySelector('.cf-hud-tr').onclick = e => {
     const b = e.target.closest('[data-cam]'); if (!b || !K) return;
     const c = K.cam;
-    ({ reset: () => Object.assign(c, { az: .32, el: .78, dist: 12.5, tx: 0, tz: .2 }), top: () => Object.assign(c, { el: 1.5, az: 0 }),
+    if (b.dataset.cam === 'north') { setNorth(!north.on); return; }
+    if (north.on) setNorth(false);
+    ({ reset: () => Object.assign(c, { az: .32, el: .78, dist: 12.5, tx: 0, tz: .2 }), top: () => Object.assign(c, { el: 1.5, az: 0, dist: Math.max(c.dist, 15), tx: 0, tz: 0 }),
       in: () => { c.dist = Math.max(5, c.dist * .85); }, out: () => { c.dist = Math.min(20, c.dist * 1.15); } })[b.dataset.cam]();
     requestRender();
   };
@@ -22723,6 +22906,7 @@ function renderSide() {
   if (guided()) return renderGuide(host);
   const p = sel && findF(sel);
   if (!p) return renderList(host);
+  if (isEmo(p)) return renderEmo(host, p);
   renderPerson(host, p);
 }
 function hud() {
@@ -22734,7 +22918,7 @@ function hud() {
   if (g && g.init && g.sol) x = `<span class="cf-seg" role="group" aria-label="${esc(T('Antes e depois'))}"><button type="button" data-peek="init" aria-pressed="${peek === 'init'}">${esc(T('Antes'))}</button><button type="button" data-peek="" aria-pressed="${!peek}">${esc(T('Agora'))}</button></span>`;
   // barra rápida da pessoa escolhida no modo guiado
   const p = g && sel && findF(sel);
-  if (p && !peek) x += `<span class="cf-quick" role="group" aria-label="${esc(nameOf(p))}">
+  if (p && !peek && !isEmo(p)) x += `<span class="cf-quick" role="group" aria-label="${esc(nameOf(p))}">
       <button type="button" data-q="-45" aria-label="${esc(T('Rodar para a esquerda'))}">↺</button><button type="button" data-q="45" aria-label="${esc(T('Rodar para a direita'))}">↻</button>
       <button type="button" data-pose="stand" aria-pressed="${poseOf(p) === 'stand'}">${esc(T('De pé'))}</button><button type="button" data-pose="bow" aria-pressed="${poseOf(p) === 'bow'}">${esc(T('Vénia'))}</button><button type="button" data-pose="lie" aria-pressed="${poseOf(p) === 'lie'}">${esc(T('Deitado'))}</button></span>`;
   h.innerHTML = x;
@@ -22798,17 +22982,25 @@ function renderList(host) {
   host.innerHTML = `
     <h3 class="font-cinzel anc-panel-title">${esc(T('O campo'))}</h3>
     <p class="anc-how">${esc(T('Coloque cada pessoa a partir do que sente, sem pensar muito. Para onde olha conta tanto como o lugar: a frente tem rosto e a runa dourada, as costas têm o manto.'))}</p>
-    ${n ? `<ol class="anc-roll">${[meP(), ...s.people].map(q => `<li><button type="button" data-pick="${esc(q.id)}"><i class="dot-${q.id === ME ? 'me' : q.side || 'o'}" aria-hidden="true"></i><span class="anc-roll-rel">${esc(q.id === ME ? T('Eu') : T(A.relName(q.rel)))}</span>${q.name ? `<span class="anc-roll-name" translate="no">${esc(q.name)}</span>` : ''}<span class="cf-roll-look">${esc(looksWord(q))}</span></button></li>`).join('')}</ol>` : ''}
+    <ul class="cf-cardinals" aria-label="${esc(T('Pontos cardeais'))}">${CARDINALS.map((c, i) => { const m = markOf(i); return `<li><button type="button" data-mark="${i}" title="${esc(T('Abrir a ficha'))}"><span class="cf-rune" aria-hidden="true">${m.glyph}</span><span><b>${esc(T(c.name))}</b> · <span translate="no">${m.name}</span> · ${esc(T(c.el))}</span></button></li>`; }).join('')}</ul>
+    <label class="cf-lookat">${esc(T('Marcas dos pontos cardeais'))}<select id="cf-set">${Object.entries(CARD_SETS).map(([k, v]) => `<option value="${k}"${cardSet() === v ? ' selected' : ''}>${esc(T(v.label))}</option>`).join('')}</select></label>
+    ${n || emos().length ? `<ol class="anc-roll">${[meP(), ...s.people].map(q => `<li><button type="button" data-pick="${esc(q.id)}"><i class="dot-${q.id === ME ? 'me' : q.side || 'o'}" aria-hidden="true"></i><span class="anc-roll-rel">${esc(q.id === ME ? T('Eu') : T(A.relName(q.rel)))}</span>${q.name ? `<span class="anc-roll-name" translate="no">${esc(q.name)}</span>` : ''}<span class="cf-roll-look">${esc(looksWord(q))}</span></button></li>`).join('')}${emos().map(e => `<li><button type="button" data-pick="${esc(e.id)}"><i class="cf-emo-dot" style="background:${esc(e.col)}" aria-hidden="true"></i><span class="anc-roll-rel">${esc(emoName(e))}</span><span class="cf-roll-look">${esc(T('Emoção'))} ${esc(quarterWord(e.f))}</span></button></li>`).join('')}</ol>` : ''}
     ${quick.length ? `<div class="anc-quick" role="group" aria-label="${esc(T('Juntar depressa'))}">${quick.map(k => `<button type="button" class="anc-chip" data-quick="${k}">＋ <span>${esc(T(RELS[k][0]))}</span></button>`).join('')}</div>` : ''}
+    <div class="anc-quick" role="group" aria-label="${esc(T('Crianças e bebés'))}"><button type="button" class="anc-chip" data-quick="crianca">＋ <span>${esc(T('Uma criança'))}</span></button><button type="button" class="anc-chip" data-quick="bebe">＋ <span>${esc(T('Um bebé'))}</span></button></div>
+    <div class="cf-emos"><p class="cf-sub">${esc(T('Emoções'))} <span>${esc(T('(pequenas esferas para pôr no campo)'))}</span></p>
+      <div class="anc-quick" role="group" aria-label="${esc(T('Emoções'))}">${EMOS.map(([nm, c]) => `<button type="button" class="anc-chip cf-emo-chip" data-emo="${esc(nm)}"><i class="cf-emo-dot" style="background:${c}" aria-hidden="true"></i><span>${esc(T(nm))}</span></button>`).join('')}<button type="button" class="anc-chip" data-emo="">＋ <span>${esc(T('Outra'))}</span></button></div></div>
     <div class="anc-panel-actions">
       <button type="button" class="anc-btn anc-btn-primary" data-act="guide">${esc(T('Começar uma constelação guiada'))}</button>
       ${n ? `<button type="button" class="anc-btn" data-act="png">${esc(T('Guardar imagem'))}</button>
       <button type="button" class="anc-btn" data-act="journal"><svg class="ic" aria-hidden="true"><use href="#i-journal"></use></svg>${esc(T('Guardar no Diário'))}</button>` : ''}
     </div>
     <p class="anc-privacy">${esc(T('As pessoas são as mesmas do círculo. Fica só neste aparelho.'))}</p>`;
+  $('cf-set').addEventListener('change', e => { S().cardSet = e.target.value; A.save(); if (K) buildCardinals(); renderSide(); });
   host.onclick = e => {
+    const mk = e.target.closest('[data-mark]'); if (mk) { openMark(+mk.dataset.mark); return; }
     const pk = e.target.closest('[data-pick]'); if (pk) { choose(pk.dataset.pick); return; }
     const q = e.target.closest('[data-quick]'); if (q) { const p = A.add(q.dataset.quick); placeNew(p); choose(p.id); return; }
+    const em = e.target.closest('[data-emo]'); if (em) { addEmo(em.dataset.emo); return; }
     const a = e.target.closest('[data-act]'); if (!a) return;
     if (a.dataset.act === 'guide') setMode('guide');
     if (a.dataset.act === 'png') savePNG();
@@ -22819,7 +23011,13 @@ function renderList(host) {
 function placeNew(p) {
   const m = fOf(meP());
   if (p.rel === 'destino') { const a = m.dir * Math.PI / 180; const [x, z] = clampR(m.x + Math.sin(a) * 2.2, m.z - Math.cos(a) * 2.2); p.f = { x, z, dir: norm(m.dir + 180) }; }
-  else fOf(p);
+  else {
+    const f = fOf(p);
+    // não ficar em cima de outra pessoa: desviar para o lado
+    const x0 = f.x, z0 = f.z;
+    const busy = () => shown().some(q => q.id !== p.id && Math.hypot(fOf(q).x - f.x, fOf(q).z - f.z) < .7);
+    for (const dx of [.8, -.8, 1.6, -1.6, 2.4, -2.4]) { if (!busy()) break; [f.x, f.z] = clampR(+(x0 + dx).toFixed(2), z0); }
+  }
   A.save();
 }
 
@@ -22837,6 +23035,7 @@ function renderPerson(host, p) {
         <div class="cf-row"><button type="button" class="anc-chip" data-turn="-45">↺ 45°</button><button type="button" class="anc-chip" data-turn="-15">↺ 15°</button><button type="button" class="anc-chip" data-turn="15">↻ 15°</button><button type="button" class="anc-chip" data-turn="45">↻ 45°</button></div>
         <label class="cf-lookat">${esc(T('Olhar para…'))}<select id="cf-lookat"><option value="">—</option>${others.map(q => `<option value="${esc(q.id)}">${esc(nameOf(q))}</option>`).join('')}<option value="out">${esc(T('Para fora do campo'))}</option></select></label>
         <p class="cf-looks" id="cf-looks">${esc(looksWord(p))}</p>
+        <p class="cf-quarter" id="cf-quarter">${esc(T('Está'))} ${esc(quarterWord(f))}.</p>
       </div>
     </div>
     <div class="anc-form">
@@ -22846,7 +23045,9 @@ function renderPerson(host, p) {
       <label class="anc-check"><input id="cf-f-dead" type="checkbox"${p.dead ? ' checked' : ''}> ${esc(T('Já partiu'))}</label>`}
       <div class="anc-wide"><p class="cf-sub">${esc(T('Postura'))}</p>
         <div class="cf-row" role="group">${[['stand', 'De pé'], ['bow', 'Vénia'], ['lie', 'Deitado/a']].map(([k, n]) => `<button type="button" class="anc-chip" data-pose="${k}" aria-pressed="${poseOf(p) === k}">${esc(T(n))}</button>`).join('')}
-        ${isMe ? '' : `<button type="button" class="anc-chip" data-small aria-pressed="${isSmall(p)}">${esc(T('Criança'))}</button>`}</div></div>
+</div></div>
+      ${isMe ? '' : `<div class="anc-wide"><p class="cf-sub">${esc(T('Tamanho'))}</p>
+        <div class="cf-row" role="group">${[['adult', 'Adulto/a'], ['child', 'Criança'], ['baby', 'Bebé']].map(([k, n]) => `<button type="button" class="anc-chip" data-age="${k}" aria-pressed="${ageOf(p) === k}">${esc(T(n))}</button>`).join('')}</div></div>`}
       <label class="anc-wide">${esc(T('O que sinto neste lugar'))}<textarea id="cf-f-note" rows="3" maxlength="2000" placeholder="${esc(T('Ao olhar daqui, sinto…'))}" translate="no">${esc(p.note || '')}</textarea></label>
       <div class="anc-wide"><p class="anc-ph-title">${esc(T('Palavras que pode dizer'))} <span>${esc(T('(toque para juntar às notas)'))}</span></p>
         <div class="anc-phrases">${SOL_PHRASES.slice(0, 7).map(t => `<button type="button" class="anc-chip" data-phrase="${esc(t)}">${esc(T(t))}</button>`).join('')}</div></div>
@@ -22878,10 +23079,65 @@ function renderPerson(host, p) {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.turn) turn(+b.dataset.turn);
     else if (b.dataset.pose) { if (!isMe) p.poseSet = true; setPose(b.dataset.pose); }
-    else if ('small' in b.dataset) { p.small = !isSmall(p); A.save(); syncFigures(); renderSide(); }
+    else if (b.dataset.age) { p.age = b.dataset.age; delete p.small; A.save(); syncFigures(); renderSide(); }
     else if (b.dataset.phrase) { const ta = $('cf-f-note'); ta.value = (ta.value.trim() ? ta.value.replace(/\s*$/, '\n') : '') + T(b.dataset.phrase); upd(); ta.focus(); }
     else if (b.dataset.act === 'close') choose(null);
     else if (b.dataset.act === 'remove') { A.remove(p.id); if (G() && G().who) G().who = G().who.filter(x => x !== p.id); choose(null); toast(T('Tirado da constelação.')); }
+  };
+}
+
+/* ——— Emoções ——— */
+const emoName = e => e.name ? (EMOS.some(([n]) => n === e.name) ? T(e.name) : e.name) : T('Emoção');
+function addEmo(name) {
+  const col = (EMOS.find(([n]) => n === name) || EMOS[6])[1];
+  // aparece à frente de quem está escolhido; senão, perto do centro
+  const by = sel && findF(sel);
+  let x, z;
+  if (by && !isEmo(by)) { const f = fOf(by), a = f.dir * Math.PI / 180; [x, z] = clampR(f.x + Math.sin(a) * .9, f.z - Math.cos(a) * .9); }
+  else { const a = emos().length * 2.4 + .6; x = Math.cos(a) * 1.3; z = Math.sin(a) * 1.3; }
+  const e = { id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), kind: 'emo', name, col, note: '', f: { x: +x.toFixed(2), z: +z.toFixed(2), dir: 0 } };
+  emos().push(e); A.save(); choose(e.id);
+  if (!name) setTimeout(() => $('cf-e-name') && $('cf-e-name').focus(), 0);
+}
+function nearestTo(f) {
+  let best = null, d0 = Infinity;
+  for (const p of shown()) { const g = fOf(p), d = Math.hypot(g.x - f.x, g.z - f.z); if (d < d0) { d0 = d; best = p; } }
+  return best && d0 < 1.6 ? best : null;
+}
+function emoWhere(e) {
+  const n = nearestTo(e.f);
+  return `${quarterWord(e.f)}${n ? `, ${T('junto de')} ${nameOf(n)}` : ''}`;
+}
+function renderEmo(host, e) {
+  host.innerHTML = `
+    <div class="anc-panel-top">
+      <h3 class="anc-panel-title cf-emo-title"><i class="cf-emo-dot" style="background:${esc(e.col)}" aria-hidden="true"></i>${esc(T('Emoção'))}</h3>
+      <button type="button" class="sd-close" aria-label="${esc(T('Fechar'))}" data-act="close"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
+    </div>
+    <p class="cf-quarter" id="cf-quarter">${esc(T('Está'))} ${esc(emoWhere(e))}.</p>
+    <p class="anc-how">${esc(T('Ponha a emoção onde a sente: junto de quem a carrega, entre duas pessoas ou fora do círculo. Depois veja quem olha para ela.'))}</p>
+    <div class="anc-form">
+      <label class="anc-wide">${esc(T('Que emoção é'))}<input id="cf-e-name" type="text" maxlength="40" autocomplete="off" list="cf-e-list" value="${esc(emoName(e) === T('Emoção') ? '' : emoName(e))}" placeholder="${esc(T('Medo, raiva, luto…'))}"><datalist id="cf-e-list">${EMOS.map(([n]) => `<option value="${esc(T(n))}"></option>`).join('')}</datalist></label>
+      <div class="anc-wide"><p class="cf-sub">${esc(T('Cor'))}</p>
+        <div class="cf-row cf-swatches" role="group" aria-label="${esc(T('Cor'))}">${EMOS.map(([n, c]) => `<button type="button" class="cf-swatch" data-col="${c}" style="background:${c}" aria-label="${esc(T(n))}" aria-pressed="${e.col === c}"></button>`).join('')}</div></div>
+      <label class="anc-wide">${esc(T('O que sinto'))}<textarea id="cf-e-note" rows="3" maxlength="2000" translate="no">${esc(e.note || '')}</textarea></label>
+    </div>
+    <div class="anc-panel-actions">
+      <button type="button" class="anc-btn anc-btn-primary" data-act="close">${esc(T('Feito'))}</button>
+      <button type="button" class="anc-btn anc-btn-danger" data-act="remove">${esc(T('Tirar do campo'))}</button>
+    </div>`;
+  $('cf-e-name').addEventListener('input', ev => {
+    const v = ev.target.value.trim(), known = EMOS.find(([n]) => T(n).toLowerCase() === v.toLowerCase());
+    e.name = known ? known[0] : v;
+    if (known) { e.col = known[1]; syncFigures(); host.querySelectorAll('.cf-swatch').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.col === e.col))); }
+    A.save(); requestRender();
+  });
+  $('cf-e-note').addEventListener('input', ev => { e.note = ev.target.value; A.save(); });
+  host.onclick = ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.col) { e.col = b.dataset.col; A.save(); syncFigures(); host.querySelectorAll('.cf-swatch').forEach(x => x.setAttribute('aria-pressed', String(x === b))); host.querySelector('.cf-emo-title .cf-emo-dot').style.background = e.col; }
+    else if (b.dataset.act === 'close') choose(null);
+    else if (b.dataset.act === 'remove') { S().emos = emos().filter(x => x.id !== e.id); A.save(); choose(null); toast(T('Tirado do campo.')); }
   };
 }
 
@@ -22937,6 +23193,7 @@ function renderGuide(host) {
     <h3 class="cf-h">${esc(T('Sentir o campo'))}</h3>
     <p class="anc-how">${esc(T('Olhe para cada pessoa, ou entre no lugar dela, e note o que se mostra: calor, frio, peso, vontade de se virar.'))}</p>
     ${hs.length ? `<ul class="cf-hints">${hs.map((h, i) => `<li class="note cf-note">${esc(h.text)}${h.btn ? ` <button type="button" class="anc-btn" data-hint="${i}">${esc(h.btn)}</button>` : ''}</li>`).join('')}</ul>` : `<p class="cf-muted">${esc(T('O campo não mostra pistas fortes. Confie no que sente.'))}</p>`}
+    <details class="cf-where"><summary>${esc(T('Onde está cada um'))}</summary><ul>${shown().map(p => `<li><b>${esc(nameOf(p))}</b> ${esc(quarterWord(posOf(p)))}</li>`).join('')}</ul></details>
     <div class="cf-row cf-floor"><label class="cf-lookat">${esc(T('Alguém olha para o chão?'))}<select id="cf-g-floor"><option value="">—</option>${shown().filter(p => poseOf(p) !== 'lie').map(p => `<option value="${esc(p.id)}">${esc(nameOf(p))}</option>`).join('')}</select></label></div>
     <p class="cf-cite">${esc(T('Quando um representante olha para o chão, costuma estar a olhar para alguém que já partiu (Hellinger).'))}</p>
     <div class="anc-form"><label class="anc-wide">${esc(T('O que se mostra'))}<textarea id="cf-g-feel" rows="3" maxlength="2000" translate="no">${esc(g.feel || '')}</textarea></label></div>`;
@@ -23040,11 +23297,12 @@ function orderOfLove() {
 function journalText(withGuide) {
   const g = withGuide && G();
   const list = withGuide ? shown() : [meP(), ...S().people];
-  const lines = list.filter(p => p.id !== ME).map(p => `• ${A.lineName(p)}: ${whereWord(p)}. ${looksWord(p)}${p.note ? `\n  ${p.note.trim().replace(/\n/g, '\n  ')}` : ''}`);
+  const lines = list.filter(p => p.id !== ME).map(p => `• ${A.lineName(p)}: ${whereWord(p)}, ${quarterWord(posOf(p))}. ${looksWord(p)}${p.note ? `\n  ${p.note.trim().replace(/\n/g, '\n  ')}` : ''}`);
   const meLook = looksWord(meP());
   const parts = [`${T('CONSTELAÇÃO NO CAMPO')}`];
   if (g && g.q) parts.push(`${T('Pergunta')}: ${g.q.trim()}`);
-  parts.push(`${T('Eu')}: ${meLook}${S().meNote ? `\n  ${S().meNote.trim()}` : ''}`, ...lines);
+  parts.push(`${T('Eu')}: ${quarterWord(posOf(meP()))}. ${meLook}${S().meNote ? `\n  ${S().meNote.trim()}` : ''}`, ...lines);
+  if (emos().length) parts.push(`${T('Emoções no campo')}:\n${emos().map(e => `  • ${emoName(e)}: ${emoWhere(e)}.${e.note ? `\n    ${e.note.trim().replace(/\n/g, '\n    ')}` : ''}`).join('\n')}`);
   if (g && g.feel) parts.push(`${T('O que se mostrou')}: ${g.feel.trim()}`);
   if (g && g.log && g.log.length) parts.push(`${T('Palavras ditas')}:\n${g.log.map(l => '  ' + l).join('\n')}`);
   return parts.join('\n');
