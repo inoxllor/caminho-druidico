@@ -259,7 +259,7 @@ function bell() { try { playSacredBell(); } catch (e) { /* áudio indisponível 
 
 /* ——— Estado e motor ——— */
 const state = {
-  current: null, steps: [], index: 0, running: false, run: 0, elapsed: 0, total: 0,
+  current: null, steps: [], index: 0, running: false, paused: false, run: 0, elapsed: 0, total: 0,
   voiceOn: store.get('druid_med_voice', true), rate: store.get('druid_med_rate', 0.9), bg: store.get('druid_med_bg', 'none'),
   wakeLock: null
 };
@@ -275,7 +275,7 @@ const sleep = (ms, run) => new Promise(res => {
 
 async function playFrom(index) {
   const run = ++state.run;
-  state.running = true; renderControls();
+  state.running = true; state.paused = false; renderControls();
   try { state.wakeLock = await navigator.wakeLock?.request('screen'); } catch (e) { state.wakeLock = null; }
   for (let i = index; i < state.steps.length; i++) {
     if (run !== state.run) return;
@@ -313,7 +313,7 @@ function start(id) {
 
 function pause() {
   if (!state.running) return;
-  state.run++; state.running = false;
+  state.run++; state.running = false; state.paused = true;
   synth?.cancel();
   releaseWake();
   renderControls();
@@ -323,8 +323,8 @@ function pause() {
 function resume() { if (!state.running && state.current && state.steps.length) playFrom(state.index); }
 
 function stop(resetText = true) {
-  const wasActive = state.running || state.index > 0;
-  state.run++; state.running = false; state.index = 0;
+  const wasActive = state.running || state.paused;
+  state.run++; state.running = false; state.paused = false; state.index = 0;
   synth?.cancel();
   if (wasActive) stopBackground();
   releaseWake();
@@ -337,7 +337,7 @@ function stop(resetText = true) {
 }
 
 function finish() {
-  state.running = false; state.index = 0; state.run++;
+  state.running = false; state.paused = false; state.index = 0; state.run++;
   bell(); stopBackground(); releaseWake();
   const bar = $('gm-progress-bar'); if (bar) bar.style.width = '100%';
   const lbl = $('gm-progress-label'); if (lbl) lbl.textContent = 'Concluída';
@@ -365,7 +365,7 @@ function selectCard(id) {
 function renderControls() {
   const play = $('gm-play'), stopB = $('gm-stop');
   if (!play) return;
-  const paused = !state.running && state.index > 0;
+  const paused = !state.running && state.paused;
   play.textContent = state.running ? 'Pausar' : paused ? 'Continuar' : 'Iniciar';
   play.setAttribute('aria-label', play.textContent + ' meditação');
   stopB.disabled = !state.running && !paused;
@@ -439,13 +439,13 @@ function renderPanel() {
   host.appendChild(panel);
 
   panel.querySelectorAll('.gm-item').forEach(b => b.addEventListener('click', () => {
-    if (state.running || state.index > 0) stop();
+    if (state.running || state.paused) stop();
     selectCard(b.dataset.id);
   }));
   $('gm-play').addEventListener('click', () => {
     primeVoice();
     if (state.running) pause();
-    else if (state.index > 0) resume();
+    else if (state.paused) resume();
     else start(state.current ? state.current.id : MEDITATIONS[0].id);
   });
   $('gm-stop').addEventListener('click', () => stop());
@@ -461,7 +461,7 @@ function renderPanel() {
   v.addEventListener('change', () => { state.voiceOn = v.checked; store.set('druid_med_voice', v.checked); if (!v.checked) synth?.cancel(); });
   r.addEventListener('change', () => { state.rate = Number(r.value); store.set('druid_med_rate', state.rate); });
   bg.addEventListener('change', () => {
-    const was = state.running || state.index > 0;
+    const was = state.running || state.paused;
     if (was) stopBackground();
     state.bg = bg.value; store.set('druid_med_bg', state.bg);
     if (was) startBackground();
@@ -474,7 +474,7 @@ function renderPanel() {
 const prevSwitch = window.switchTab;
 if (typeof prevSwitch === 'function') {
   window.switchTab = function (id) {
-    if (id !== 'grounding' && (state.running || state.index > 0)) stop();
+    if (id !== 'grounding' && (state.running || state.paused)) stop();
     return prevSwitch.apply(this, arguments);
   };
 }

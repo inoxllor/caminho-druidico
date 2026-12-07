@@ -875,12 +875,15 @@ test('meditação guiada corre do início ao fim', async () => {
   const { ctx, page, errors } = await open(base);
   await page.evaluate(() => switchTab('grounding'));
   assert.equal(await page.$$eval('#gm-list .gm-item', b => b.length), 8);
-  await page.evaluate(() => { window.__medSpeed = 0.002; GuidedMeditations.state.voiceOn = false; });
+  await page.evaluate(() => { GuidedMeditations.state.voiceOn = false; });
   await page.click('#gm-list .gm-item[data-id="awen"]');
+  // velocidade normal enquanto se verifica Pausar/Continuar (acelerada, podia acabar
+  // entre os dois cliques); a pausa no primeiro passo também mostra «Continuar»
   await page.click('#gm-play');
   assert.equal(await page.textContent('#gm-play'), 'Pausar');
   await page.click('#gm-play');
   assert.equal(await page.textContent('#gm-play'), 'Continuar');
+  await page.evaluate(() => { window.__medSpeed = 0.002; });
   await page.click('#gm-play');
   await page.waitForFunction(() => document.getElementById('gm-progress-label').textContent === 'Concluída', null, { timeout: 15000 });
   assert.match(await page.textContent('#gm-count'), /Meditações concluídas: 1/);
