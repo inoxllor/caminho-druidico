@@ -49,7 +49,8 @@ const RELS = {
   bisavo_f: ['Bisavó', 3, 'm'], bisavo_m: ['Bisavô', 3, 'p'],
   tia: ['Tia', 1, 'm'], tio: ['Tio', 1, 'p'],
   irma: ['Irmã', 0, 'o'], irmao: ['Irmão', 0, 'o'],
-  par: ['Companheiro/a', 0, 'o'],
+  par: ['Companheiro/a', 0, 'o'], ex_par: ['Ex-companheiro/a', 0, 'o'],
+  mae_bio: ['Mãe biológica', 1, 'm'], pai_bio: ['Pai biológico', 1, 'p'],
   filha: ['Filha', -1, 'o'], filho: ['Filho', -1, 'o'],
   antep: ['Antepassado/a sem nome', 3, 'm'],
   outro: ['Outra pessoa', 0, 'o']
@@ -69,7 +70,14 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 const me = () => ({ id: 'eu', rel: 'eu', name: '', side: '', x: S.meX ?? 50, y: S.meY ?? 74 });
 const people = () => [me(), ...S.people];
 const relName = k => k === 'eu' ? 'Eu' : (RELS[k] || RELS.outro)[0];
-const genOf = p => p.rel === 'eu' ? 0 : (RELS[p.rel] || RELS.outro)[1];
+/* «De quem é»: outra pessoa, ex-companheiro/a, criança e bebé podem ser meus,
+   da mãe, do pai ou dos avós. A geração (e o lugar na ordem do amor) sai daí:
+   o bebé da mãe é da minha geração, a ex do pai é da geração dos pais. */
+const OF = { eu: ['meu/minha', 0, ''], mae: ['da mãe', 1, 'm'], pai: ['do pai', 1, 'p'], avos_m: ['dos avós maternos', 2, 'm'], avos_p: ['dos avós paternos', 2, 'p'] };
+const OF_RELS = ['outro', 'ex_par', 'crianca', 'bebe'];
+const ofOf = p => OF_RELS.includes(p.rel) && OF[p.of] ? p.of : 'eu';
+const genOf = p => p.rel === 'eu' ? 0 : (RELS[p.rel] || RELS.outro)[1] + OF[ofOf(p)][1];
+const roleName = p => { const o = ofOf(p); return o === 'eu' ? T(relName(p.rel)) : `${T(relName(p.rel))} ${T(OF[o][0])}`; };
 const initials = n => String(n || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
 let sel = null, view = 'circle';
 
@@ -416,7 +424,7 @@ function toJournal(text) {
   if (typeof appendToJournal === 'function') { appendToJournal(text); return 'plain'; }
   return '';
 }
-const lineName = p => [T(relName(p.rel)), p.name].filter(Boolean).join(' · ');
+const lineName = p => [roleName(p), p.name].filter(Boolean).join(' · ');
 window.ancCircleToJournal = function () {
   if (!S.people.length) return;
   const lines = S.people.map(p => {
@@ -634,7 +642,7 @@ window.ancRitualSave = function () {
 
 /* ——— Para outras vistas (campo 3D em js/47-campo-3d.js) ——— */
 window.AncAPI = {
-  get S() { return S; }, save, RELS, SIDES, PHRASES, relName, genOf, esc, T, toast, toJournal, lineName, EN,
+  get S() { return S; }, save, RELS, SIDES, PHRASES, relName, genOf, roleName, OF, OF_RELS, esc, T, toast, toJournal, lineName, EN,
   get sel() { return sel; },
   /** Junta uma pessoa sem abrir o painel do círculo; devolve-a. */
   add(rel, extra = {}) {
