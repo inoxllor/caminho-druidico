@@ -708,7 +708,8 @@ test('campo 3D das constelações: frente e costas, arrastar, rodar e constelaç
   await page.waitForSelector('#cf-stage.is-ready canvas', { timeout: 20000 });
   await page.$eval('#cf-stage', e => e.scrollIntoView({ block: 'center' }));
   assert.ok(await page.evaluate(() => !!window.THREE), 'o Three.js só carrega quando o campo abre');
-  assert.equal(await page.$$eval('#cf-labels .cf-lab', l => l.length), 3);
+  // os nomes aparecem no primeiro desenho do campo (requestAnimationFrame)
+  await page.waitForFunction(() => document.querySelectorAll('#cf-labels .cf-lab').length === 3);
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('druid_ancestors')));
   // Para onde olha: o pai olha para fora do campo, a mãe olha para mim
   assert.match(await page.textContent('#cf-panel'), /Olha para fora do campo/);
