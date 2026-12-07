@@ -97,27 +97,26 @@ const COL = { m: 0xa78bfa, p: 0x60a5fa, o: 0x4ade80, me: 0xf2c14e, fate: 0xfff1c
 let K = null; // tudo o que é do Three.js
 function colorOf(p) { return p.rel === 'destino' ? COL.fate : COL[p.id === ME ? 'me' : (p.side || 'o')] || COL.o; }
 
+/* Chão como um tabuleiro de constelações: anéis concêntricos em cores suaves
+   (amarelo-claro por fora, verde-oliva, lilás, índigo e o centro dourado),
+   divididos em quartos por linhas finas. Exemplo enviado pelo RG a 2026-12-07. */
+const RINGS = [[5.2, '#e6ddb0'], [4.1, '#a3a872'], [2.9, '#a596cc'], [1.7, '#54479a'], [.7, '#dcb550']];
 function groundTex(THREE) {
   const s = 1024, c = document.createElement('canvas'); c.width = c.height = s; const g = c.getContext('2d');
-  const rg = g.createRadialGradient(s / 2, s / 2, 20, s / 2, s / 2, s / 2);
-  rg.addColorStop(0, '#5d6b3c'); rg.addColorStop(.6, '#3f5230'); rg.addColorStop(1, '#22301d');
-  g.fillStyle = rg; g.fillRect(0, 0, s, s);
+  const k = s / 2 / (R + .6), m = s / 2;
+  for (const [r, col] of RINGS) { g.fillStyle = col; g.beginPath(); g.arc(m, m, r * k, 0, 7); g.fill(); }
+  // um pouco de textura, para não parecer plástico
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 7000; i++) { g.fillStyle = `rgba(${rnd() > .5 ? '120,140,70' : '20,30,15'},${.08 + rnd() * .12})`; g.beginPath(); g.arc(rnd() * s, rnd() * s, 1 + rnd() * 5, 0, 7); g.fill(); }
-  // Quatro quartos em cores suaves, um por ponto cardeal e elemento (tradição druídica):
-  // Norte Terra (verde), Este Ar (amarelo-claro), Sul Fogo (rosa), Oeste Água (azul).
-  // No canvas, o topo é o Norte (fundo do campo) e a direita é o Este.
-  for (const [ang, rgb] of QUARTERS) {
-    const a0 = (ang - 90 - 45) * Math.PI / 180, a1 = (ang - 90 + 45) * Math.PI / 180;
-    const rg2 = g.createRadialGradient(s / 2, s / 2, s * .14, s / 2, s / 2, s * .43);
-    rg2.addColorStop(0, `rgba(${rgb},.24)`); rg2.addColorStop(1, `rgba(${rgb},.10)`);
-    g.fillStyle = rg2;
-    g.beginPath(); g.arc(s / 2, s / 2, s * .43, a0, a1); g.arc(s / 2, s / 2, s * .14, a1, a0, true); g.closePath(); g.fill();
-  }
-  g.strokeStyle = 'rgba(242,193,78,.22)'; g.lineWidth = 3; g.setLineDash([10, 14]);
-  for (const r of [.28, .58, .86]) { g.beginPath(); g.arc(s / 2, s / 2, r * s / 2, 0, 7); g.stroke(); }
-  g.setLineDash([]); g.strokeStyle = 'rgba(242,193,78,.12)'; g.lineWidth = 2;
-  for (let i = 0; i < 4; i++) { const a = (i / 4 + 1 / 8) * Math.PI * 2; g.beginPath(); g.moveTo(s / 2 + Math.cos(a) * s * .15, s / 2 + Math.sin(a) * s * .15); g.lineTo(s / 2 + Math.cos(a) * s * .43, s / 2 + Math.sin(a) * s * .43); g.stroke(); }
+  for (let i = 0; i < 6000; i++) { g.fillStyle = `rgba(${rnd() > .5 ? '255,255,255' : '40,30,20'},${.03 + rnd() * .04})`; g.beginPath(); g.arc(rnd() * s, rnd() * s, 1 + rnd() * 4, 0, 7); g.fill(); }
+  // contornos finos dos anéis e borda
+  g.strokeStyle = 'rgba(60,45,25,.35)'; g.lineWidth = 2;
+  for (const [r] of RINGS.slice(1)) { g.beginPath(); g.arc(m, m, r * k, 0, 7); g.stroke(); }
+  g.strokeStyle = 'rgba(120,80,30,.55)'; g.lineWidth = 3; g.beginPath(); g.arc(m, m, 4.95 * k, 0, 7); g.stroke();
+  // quartos: linhas finas do centro à borda, nos pontos cardeais
+  g.strokeStyle = 'rgba(60,45,25,.35)'; g.lineWidth = 2;
+  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2; g.beginPath(); g.moveTo(m + Math.cos(a) * .7 * k, m + Math.sin(a) * .7 * k); g.lineTo(m + Math.cos(a) * 4.95 * k, m + Math.sin(a) * 4.95 * k); g.stroke(); }
+  // círculo dourado no centro
+  g.strokeStyle = 'rgba(120,80,20,.6)'; g.lineWidth = 3; g.beginPath(); g.arc(m, m, .5 * k, 0, 7); g.stroke();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 function runeTex(THREE, hex) {
@@ -136,8 +135,6 @@ const CARDINALS = [
   { key: 'S', name: 'Sul', x: 0, z: 1, rune: 'sowilo', glyph: 'ᛊ', runeName: 'Sowilo', el: 'Fogo' },
   { key: 'O', name: 'Oeste', x: -1, z: 0, rune: 'othala', glyph: 'ᛟ', runeName: 'Othala', el: 'Água' }
 ];
-// [ângulo no canvas a partir do Norte, no sentido dos ponteiros; cor RGB suave]
-const QUARTERS = [[0, '134,197,120'], [90, '240,224,150'], [180, '240,150,140'], [270, '130,175,230']];
 // Traços de cada runa numa grelha de 0 a 1 (desenhados à mão: o canvas pode não ter letra rúnica)
 const RUNE_STROKES = {
   algiz: [[[.5, .05], [.5, .95]], [[.5, .45], [.18, .1]], [[.5, .45], [.82, .1]]],
@@ -145,8 +142,9 @@ const RUNE_STROKES = {
   sowilo: [[[.68, .05], [.3, .42], [.7, .58], [.32, .95]]],
   othala: [[[.5, .05], [.8, .4], [.22, .95]], [[.5, .05], [.2, .4], [.78, .95]]]
 };
-function runeGlyphTex(THREE, key) {
+function runeGlyphTex(THREE, key, plate) {
   const s = 128, c = document.createElement('canvas'); c.width = c.height = s; const g = c.getContext('2d');
+  if (plate) { g.fillStyle = '#4a4e55'; g.beginPath(); g.arc(64, 64, 62, 0, 7); g.fill(); g.strokeStyle = 'rgba(242,193,78,.5)'; g.lineWidth = 3; g.stroke(); }
   g.strokeStyle = '#f2c14e'; g.lineWidth = 10; g.lineCap = 'round'; g.lineJoin = 'round';
   g.shadowColor = 'rgba(242,193,78,.6)'; g.shadowBlur = 8;
   for (const line of RUNE_STROKES[key]) { g.beginPath(); line.forEach(([x, y], i) => (i ? g.lineTo : g.moveTo).call(g, 14 + x * 100, 14 + y * 100)); g.stroke(); }
@@ -210,8 +208,8 @@ function initScene(THREE) {
       pl.lookAt(side > 0 ? 0 : c.x * 99, .62, side > 0 ? 0 : c.z * 99);
       scene.add(pl);
     }
-    const gl = new THREE.Mesh(new THREE.PlaneGeometry(.7, .7), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: .85, depthWrite: false }));
-    gl.rotation.x = -Math.PI / 2; gl.rotation.z = -a - Math.PI / 2; gl.position.set(c.x * (R - .1), .02, c.z * (R - .1)); scene.add(gl);
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(.6, .6), new THREE.MeshStandardMaterial({ map: runeGlyphTex(THREE, c.rune, true), transparent: true, roughness: .8, depthWrite: false }));
+    gl.rotation.x = -Math.PI / 2; gl.rotation.z = -a - Math.PI / 2; gl.position.set(c.x * (R + .05), .02, c.z * (R + .05)); scene.add(gl);
   }
   const treeMat = new THREE.MeshStandardMaterial({ color: 0x14261a, roughness: 1, flatShading: true });
   const trees = [];
