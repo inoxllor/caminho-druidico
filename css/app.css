@@ -2802,3 +2802,11 @@ html.theme-lantern .cf-stage { filter: sepia(.6) hue-rotate(-30deg) saturate(1.6
 .cf-cardinals li { display: flex; align-items: center; gap: .45rem; }
 .cf-cardinals b { color: var(--text-title); font-weight: 600; }
 .cf-rune { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: .4rem; background: #3a3d42; color: #f2c14e; font-family: 'Noto Sans Runic', 'Segoe UI Historic', serif; font-size: 1rem; }
+.cf-cardinals li button { display: flex; align-items: center; gap: .45rem; width: 100%; min-height: 36px; padding: .2rem .3rem; margin: 0; border: 1px solid transparent; border-radius: .5rem; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.cf-cardinals li button:hover, .cf-cardinals li button:focus-visible { border-color: rgba(242,193,78,.45); background: rgba(242,193,78,.06); }
+.cf-ib-n { font-family: 'Inter', system-ui, sans-serif; font-size: .875rem; }
+.cf-ib-n[aria-pressed="true"] { color: #1a1408; background: #f2c14e; border-color: #f2c14e; }
+.cf-quarter { margin: .25rem 0 0; font-size: .875rem; color: var(--text-muted); }
+.cf-where { margin: .5rem 0; font-size: .875rem; }
+.cf-where summary { cursor: pointer; font-weight: 600; }
+.cf-where ul { margin: .35rem 0 0; padding-left: 1.1rem; }

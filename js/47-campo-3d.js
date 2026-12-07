@@ -100,7 +100,7 @@ function colorOf(p) { return p.rel === 'destino' ? COL.fate : COL[p.id === ME ? 
 /* Chão como um tabuleiro de constelações: anéis concêntricos em cores suaves
    (amarelo-claro por fora, verde-oliva, lilás, índigo e o centro dourado),
    divididos em quartos por linhas finas. Exemplo enviado pelo RG a 2026-12-07. */
-const RINGS = [[5.2, '#e6ddb0'], [4.1, '#a3a872'], [2.9, '#a596cc'], [1.7, '#54479a'], [.7, '#dcb550']];
+const RINGS = [[5.2, '#ece4bd'], [4.5, '#ddd29e'], [3.85, '#bcc08e'], [3.2, '#a3a872'], [2.55, '#c4b8de'], [1.95, '#a596cc'], [1.35, '#5e52a3'], [.7, '#dcb550']];
 function groundTex(THREE) {
   const s = 1024, c = document.createElement('canvas'); c.width = c.height = s; const g = c.getContext('2d');
   const k = s / 2 / (R + .6), m = s / 2;
@@ -115,6 +115,9 @@ function groundTex(THREE) {
   // quartos: linhas finas do centro à borda, nos pontos cardeais
   g.strokeStyle = 'rgba(60,45,25,.35)'; g.lineWidth = 2;
   for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2; g.beginPath(); g.moveTo(m + Math.cos(a) * .7 * k, m + Math.sin(a) * .7 * k); g.lineTo(m + Math.cos(a) * 4.95 * k, m + Math.sin(a) * 4.95 * k); g.stroke(); }
+  // N, E, S e O junto às marcas dos pontos cardeais
+  g.fillStyle = 'rgba(70,52,25,.8)'; g.font = `700 ${Math.round(.42 * k)}px Inter, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  [['N', 0, -1], ['E', 1, 0], ['S', 0, 1], [T('O'), -1, 0]].forEach(([t, x, z]) => g.fillText(t, m + x * 3.72 * k, m + z * 3.72 * k));
   // círculo dourado no centro
   g.strokeStyle = 'rgba(120,80,20,.6)'; g.lineWidth = 3; g.beginPath(); g.arc(m, m, .5 * k, 0, 7); g.stroke();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
@@ -128,19 +131,36 @@ function runeTex(THREE, hex) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-/* Pontos cardeais: runas e elementos. O Norte fica ao fundo do campo (-z). */
+/* Pontos cardeais e elementos. O Norte fica ao fundo do campo (-z). */
 const CARDINALS = [
-  { key: 'N', name: 'Norte', x: 0, z: -1, rune: 'isa', glyph: 'ᛁ', runeName: 'Isa', el: 'Terra' },
-  { key: 'E', name: 'Este', x: 1, z: 0, rune: 'dagaz', glyph: 'ᛞ', runeName: 'Dagaz', el: 'Ar' },
-  { key: 'S', name: 'Sul', x: 0, z: 1, rune: 'sowilo', glyph: 'ᛊ', runeName: 'Sowilo', el: 'Fogo' },
-  { key: 'O', name: 'Oeste', x: -1, z: 0, rune: 'laguz', glyph: 'ᛚ', runeName: 'Laguz', el: 'Água' }
+  { key: 'N', name: 'Norte', x: 0, z: -1, el: 'Terra' },
+  { key: 'E', name: 'Este', x: 1, z: 0, el: 'Ar' },
+  { key: 'S', name: 'Sul', x: 0, z: 1, el: 'Fogo' },
+  { key: 'O', name: 'Oeste', x: -1, z: 0, el: 'Água' }
 ];
-// Traços de cada runa numa grelha de 0 a 1 (desenhados à mão: o canvas pode não ter letra rúnica)
+/* Marcas dos pontos cardeais (N, E, S, O). «runas» é a escolha do RG (2026-12-07):
+   Isa a Norte (o gelo), Dagaz a Este (a aurora), Sowilo a Sul (o Sol), Laguz a Oeste (a água). */
+const CARD_SETS = {
+  runas: { label: 'Runas: Isa, Dagaz, Sowilo, Laguz', guide: 'rune', marks: [['ᛁ', 'Isa', 'isa'], ['ᛞ', 'Dagaz', 'dagaz'], ['ᛊ', 'Sowilo', 'sowilo'], ['ᛚ', 'Laguz', 'laguz']] },
+  runas2: { label: 'Outras runas: Algiz, Dagaz, Sowilo, Othala', guide: 'rune', marks: [['ᛉ', 'Algiz', 'algiz'], ['ᛞ', 'Dagaz', 'dagaz'], ['ᛊ', 'Sowilo', 'sowilo'], ['ᛟ', 'Othala', 'othala']] },
+  ogham: { label: 'Ogham: Ioho, Beith, Duir, Saille', guide: 'tree', marks: [['ᚔ', 'Ioho', 'ioho'], ['ᚁ', 'Beith', 'beith'], ['ᚇ', 'Duir', 'duir'], ['ᚄ', 'Saille', 'saille']] }
+};
+const cardSet = () => CARD_SETS[S().cardSet] || CARD_SETS.runas;
+const markOf = i => { const m = cardSet().marks[i]; return { glyph: m[0], name: m[1], stroke: m[2] }; };
+// Traços de cada marca numa grelha de 0 a 1 (desenhados à mão: o canvas pode não ter letra rúnica nem Ogham)
+const ogh = (side, n) => Array.from({ length: n }, (_, i) => { const y = .28 + i * .11; return side === 'r' ? [[.5, y], [.8, y]] : side === 'l' ? [[.2, y], [.5, y]] : [[.22, y], [.78, y]]; });
 const RUNE_STROKES = {
   isa: [[[.5, .05], [.5, .95]]],
   laguz: [[[.38, .05], [.38, .95]], [[.38, .05], [.74, .4]]],
   dagaz: [[[.18, .1], [.18, .9], [.82, .1], [.82, .9], [.18, .1]]],
-  sowilo: [[[.68, .05], [.3, .42], [.7, .58], [.32, .95]]]
+  sowilo: [[[.68, .05], [.3, .42], [.7, .58], [.32, .95]]],
+  algiz: [[[.5, .05], [.5, .95]], [[.5, .45], [.18, .1]], [[.5, .45], [.82, .1]]],
+  othala: [[[.5, .05], [.8, .4], [.22, .95]], [[.5, .05], [.2, .4], [.78, .95]]],
+  // Ogham: um tronco vertical com os traços (Beith 1 à direita, Saille 4 à direita, Duir 3 à esquerda, Ioho 5 a atravessar)
+  beith: [[[.5, .02], [.5, .98]], ...ogh('r', 1)],
+  saille: [[[.5, .02], [.5, .98]], ...ogh('r', 4)],
+  duir: [[[.5, .02], [.5, .98]], ...ogh('l', 3)],
+  ioho: [[[.5, .02], [.5, .98]], ...ogh('x', 5)]
 };
 function runeGlyphTex(THREE, key, plate) {
   const s = 128, c = document.createElement('canvas'); c.width = c.height = s; const g = c.getContext('2d');
@@ -149,6 +169,26 @@ function runeGlyphTex(THREE, key, plate) {
   g.shadowColor = 'rgba(242,193,78,.6)'; g.shadowBlur = 8;
   for (const line of RUNE_STROKES[key]) { g.beginPath(); line.forEach(([x, y], i) => (i ? g.lineTo : g.moveTo).call(g, 14 + x * 100, 14 + y * 100)); g.stroke(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+/* Em que quarto está um lugar: um dos pontos cardeais, ou o centro dourado */
+function quarterOf(f) {
+  if (Math.hypot(f.x, f.z) < .7) return null;
+  const a = Math.atan2(f.x, -f.z) * 180 / Math.PI; // 0 = Norte, 90 = Este
+  return CARDINALS[Math.round((((a % 360) + 360) % 360) / 90) % 4];
+}
+const quarterWord = f => { const q = quarterOf(f); return q ? `${T('no')} ${T(q.name)} (${T(q.el)})` : T('no centro'); };
+/* Abre a ficha da marca: a runa no guia das runas, a letra Ogham no guia das árvores */
+function openMark(i) {
+  const m = markOf(i);
+  if (cardSet().guide === 'tree') { if (typeof window.openTreeInGuide === 'function') window.openTreeInGuide(m.name); return; }
+  switchTab('runelore');
+  const find = (n = 0) => {
+    const card = [...document.querySelectorAll('#tab-runelore .rl-card')].find(c => c.querySelector('.rl-name')?.textContent.trim() === m.name);
+    if (!card) { if (n < 20) setTimeout(() => find(n + 1), 100); return; }
+    // abre a ficha completa da runa (o mesmo painel da grelha do guia)
+    if (typeof window.openFichaFor === 'function') window.openFichaFor(card); else card.scrollIntoView({ block: 'center' });
+  };
+  requestAnimationFrame(() => find());
 }
 
 function initScene(THREE) {
@@ -195,23 +235,7 @@ function initScene(THREE) {
     st.scale.set(.75, h / .28 * .5 + .6, .55); st.position.set(Math.cos(a) * rr, h * .45, Math.sin(a) * rr);
     st.rotation.y = -a; st.castShadow = true; scene.add(st);
   }
-  // Pedras dos pontos cardeais: cinzento-escuro, com a runa em dourado nas duas faces e no chão
-  const cardMat = new THREE.MeshStandardMaterial({ color: 0x555a61, roughness: .85 });
-  const slab = new THREE.CylinderGeometry(.34, .42, 1.15, 7);
-  for (const c of CARDINALS) {
-    const a = Math.atan2(c.z, c.x), rr = R + .7;
-    const st = new THREE.Mesh(slab, cardMat);
-    st.scale.set(1, 1, .55); st.position.set(c.x * rr, .55, c.z * rr); st.rotation.y = -a + Math.PI / 2; st.castShadow = st.receiveShadow = true; scene.add(st);
-    const tex = runeGlyphTex(THREE, c.rune);
-    for (const side of [1, -1]) {
-      const pl = new THREE.Mesh(new THREE.PlaneGeometry(.5, .5), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
-      pl.position.set(c.x * (rr - side * .2), .62, c.z * (rr - side * .2));
-      pl.lookAt(side > 0 ? 0 : c.x * 99, .62, side > 0 ? 0 : c.z * 99);
-      scene.add(pl);
-    }
-    const gl = new THREE.Mesh(new THREE.PlaneGeometry(.6, .6), new THREE.MeshStandardMaterial({ map: runeGlyphTex(THREE, c.rune, true), transparent: true, roughness: .8, depthWrite: false }));
-    gl.rotation.x = -Math.PI / 2; gl.rotation.z = -a - Math.PI / 2; gl.position.set(c.x * (R + .05), .02, c.z * (R + .05)); scene.add(gl);
-  }
+  const cardG = new THREE.Group(); scene.add(cardG);
   const treeMat = new THREE.MeshStandardMaterial({ color: 0x14261a, roughness: 1, flatShading: true });
   const trees = [];
   for (let i = 0; i < 30; i++) {
@@ -252,10 +276,39 @@ function initScene(THREE) {
     fate: new THREE.MeshStandardMaterial({ color: 0xfff1c2, emissive: 0xf2c14e, emissiveIntensity: .35, transparent: true, opacity: .8 }),
     cache: {}
   };
-  K = { THREE, renderer, canvas, scene, camera, sun, sr, knob, trees, geo, mat, figs: new Map(), lines: [],
+  // brilho suave no quarto onde está a pessoa escolhida
+  const qGlow = new THREE.Mesh(new THREE.RingGeometry(.72, R + .3, 48, 1, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf2c14e, transparent: true, opacity: .16, depthWrite: false, side: THREE.DoubleSide }));
+  qGlow.rotation.x = -Math.PI / 2; qGlow.position.y = .011; qGlow.visible = false; scene.add(qGlow);
+  const cGlow = new THREE.Mesh(new THREE.CircleGeometry(.7, 40), qGlow.material);
+  cGlow.rotation.x = -Math.PI / 2; cGlow.position.y = .011; cGlow.visible = false; scene.add(cGlow);
+  K = { THREE, renderer, canvas, scene, camera, sun, sr, knob, trees, geo, mat, figs: new Map(), lines: [], cardG, qGlow, cGlow,
     cam: { az: .32, el: .78, dist: 12.5, tx: 0, tz: .2 }, ray: new THREE.Raycaster(), plane: new THREE.Plane(new THREE.Vector3(0, 1, 0), 0) };
+  buildCardinals();
   wireInput();
   return K;
+}
+/* Pedras dos pontos cardeais: cinzento-escuro, com a marca em dourado nas duas faces e numa placa no chão */
+function buildCardinals() {
+  const { THREE, cardG } = K;
+  while (cardG.children.length) cardG.remove(cardG.children[0]);
+  const cardMat = new THREE.MeshStandardMaterial({ color: 0x555a61, roughness: .85 });
+  const slab = new THREE.CylinderGeometry(.34, .42, 1.15, 7);
+  CARDINALS.forEach((c, i) => {
+    const m = markOf(i), a = Math.atan2(c.z, c.x), rr = R + .7;
+    const st = new THREE.Mesh(slab, cardMat);
+    st.scale.set(1, 1, .55); st.position.set(c.x * rr, .55, c.z * rr); st.rotation.y = -a + Math.PI / 2; st.castShadow = st.receiveShadow = true; cardG.add(st);
+    const tex = runeGlyphTex(THREE, m.stroke);
+    for (const side of [1, -1]) {
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(.5, .5), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+      pl.position.set(c.x * (rr - side * .2), .62, c.z * (rr - side * .2));
+      pl.lookAt(side > 0 ? 0 : c.x * 99, .62, side > 0 ? 0 : c.z * 99);
+      cardG.add(pl);
+    }
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(.6, .6), new THREE.MeshStandardMaterial({ map: runeGlyphTex(THREE, m.stroke, true), transparent: true, roughness: .8, depthWrite: false }));
+    gl.rotation.x = -Math.PI / 2; gl.rotation.z = -a - Math.PI / 2; gl.position.set(c.x * (R + .05), .02, c.z * (R + .05)); cardG.add(gl);
+    cardG.children.slice(-4).forEach(o => { o.userData.card = i + 1; });
+  });
+  requestRender();
 }
 function matFor(kind, hex, dead) {
   const key = kind + hex + (dead ? 'd' : '');
@@ -324,6 +377,10 @@ function syncFigures() {
   const sp = sel && list.find(p => p.id === sel);
   K.sr.visible = !!sp && !peek;
   if (sp) { const f = posOf(sp); K.sr.position.set(f.x, 0, f.z); K.sr.rotation.y = -f.dir * Math.PI / 180; K.knob.visible = poseOf(sp) !== 'lie'; }
+  const q = sp && !peek ? quarterOf(posOf(sp)) : undefined;
+  K.qGlow.visible = !!q; K.cGlow.visible = q === null;
+  // no plano do chão, o ângulo θ vai para (cos θ, -sin θ): o Norte (-z) é θ = 90°
+  if (q) K.qGlow.rotation.z = Math.atan2(-q.z, q.x) - Math.PI / 4;
   requestRender();
 }
 /* Com «Antes/Depois» mostra-se uma imagem guardada, sem mexer nos lugares atuais */
@@ -396,14 +453,14 @@ function wireInput() {
     if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; act = { kind: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y), dist0: K.cam.dist }; return; }
     const ray = pick(ev);
     // o mais perto da câmara: o corpo de uma pessoa ganha ao anel que está no chão atrás dele
-    const h = ray.intersectObjects(K.scene.children, true).find(x => (x.object.userData.ring && K.sr.visible) || x.object.userData.fid);
+    const h = ray.intersectObjects(K.scene.children, true).find(x => (x.object.userData.ring && K.sr.visible) || x.object.userData.fid || x.object.userData.card);
     const x0 = ev.clientX, y0 = ev.clientY;
     if (h && h.object.userData.ring && !peek) act = { kind: 'rotate', x0, y0 };
     else if (h && h.object.userData.fid) {
       const id = h.object.userData.fid, g = groundAt(ev), f = fOf(findF(id));
       act = { kind: 'drag', id, x0, y0, dx: g ? f.x - g.x : 0, dz: g ? f.z - g.z : 0, moved: false };
       if (sel !== id) choose(id);
-    } else act = { kind: 'orbit', x0, y0, lx: x0, ly: y0, moved: false, pan: ev.button === 2 || ev.shiftKey };
+    } else act = { kind: 'orbit', x0, y0, lx: x0, ly: y0, moved: false, pan: ev.button === 2 || ev.shiftKey, card: h && h.object.userData.card };
   });
   canvas.addEventListener('pointermove', ev => {
     if (!ptrs.has(ev.pointerId) || !act) return;
@@ -426,12 +483,13 @@ function wireInput() {
       const g = groundAt(ev); if (!g) return;
       const f = fOf(findF(act.id));
       [f.x, f.z] = clampR(+(g.x + act.dx).toFixed(2), +(g.z + act.dz).toFixed(2));
-      syncFigures(); return;
+      syncFigures(); const qq = $('cf-quarter'); if (qq && sel === act.id) qq.textContent = `${T('Está')} ${quarterWord(f)}.`; return;
     }
     if (act.kind === 'orbit') {
       const dx = ev.clientX - act.lx, dy = ev.clientY - act.ly; act.lx = ev.clientX; act.ly = ev.clientY;
       if (!act.moved && Math.hypot(ev.clientX - act.x0, ev.clientY - act.y0) < 5) return;
       act.moved = true;
+      if (north.on) setNorth(false);
       if (act.pan) { const s = K.cam.dist / 600, c = Math.cos(K.cam.az), si = Math.sin(K.cam.az); K.cam.tx = Math.max(-4, Math.min(4, K.cam.tx - (dx * c - dy * si) * s)); K.cam.tz = Math.max(-4, Math.min(4, K.cam.tz - (dx * si + dy * c) * s)); }
       else { K.cam.az -= dx * .008; K.cam.el = Math.max(.22, Math.min(1.52, K.cam.el + dy * .006)); }
       requestRender();
@@ -442,7 +500,7 @@ function wireInput() {
     ptrs.delete(ev.pointerId);
     if (!act) return;
     if (act.kind === 'drag' || act.kind === 'rotate') { A.save(); if (act.kind === 'drag' && act.moved) renderSide(); }
-    if (act.kind === 'orbit' && !act.moved && ev.type === 'pointerup') choose(null);
+    if (act.kind === 'orbit' && !act.moved && ev.type === 'pointerup') { if (act.card) openMark(act.card - 1); else choose(null); }
     if (act.kind !== 'pinch' || ptrs.size === 0) act = null;
   };
   canvas.addEventListener('pointerup', up);
@@ -467,6 +525,30 @@ function wireInput() {
     A.save(); syncFigures();
   });
   if ('ResizeObserver' in window) new ResizeObserver(() => requestRender()).observe(canvas);
+}
+
+/* ——— Alinhar o campo com o Norte verdadeiro (bússola do aparelho) ——— */
+const north = { on: false, got: false };
+function onHeading(e) {
+  const h = e.webkitCompassHeading ?? (e.absolute || e.type === 'deviceorientationabsolute' ? (360 - (e.alpha || 0)) % 360 : null);
+  if (h == null || !K) return;
+  north.got = true;
+  K.cam.az = -h * Math.PI / 180;
+  requestRender();
+}
+async function setNorth(on) {
+  if (on === north.on) return;
+  north.on = on;
+  document.querySelector('[data-cam="north"]')?.setAttribute('aria-pressed', String(on));
+  if (!on) { window.removeEventListener('deviceorientationabsolute', onHeading); window.removeEventListener('deviceorientation', onHeading); return; }
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function' && await DeviceOrientationEvent.requestPermission() !== 'granted') throw new Error('perm');
+  } catch { toast(T('Sem autorização para usar a bússola.')); return setNorth(false); }
+  north.got = false;
+  window.addEventListener('deviceorientationabsolute', onHeading);
+  window.addEventListener('deviceorientation', onHeading);
+  toast(T('Segure o telemóvel deitado: o campo roda com o Norte verdadeiro.'));
+  setTimeout(() => { if (north.on && !north.got) { toast(T('Este aparelho não tem bússola.')); setNorth(false); } }, 2500);
 }
 
 /* ============================================================
@@ -498,6 +580,7 @@ function renderField() {
           <div class="cf-hud cf-hud-tl" id="cf-hud-tl"></div>
           <div class="cf-hud cf-hud-tr" role="group" aria-label="${esc(T('Vista'))}">
             <button type="button" class="cf-ib" data-cam="reset" aria-label="${esc(T('Repor a vista'))}" title="${esc(T('Repor a vista'))}">⟲</button>
+            <button type="button" class="cf-ib cf-ib-n" data-cam="north" aria-pressed="false" aria-label="${esc(T('Alinhar com o Norte verdadeiro'))}" title="${esc(T('Alinhar com o Norte verdadeiro'))}">N</button>
             <button type="button" class="cf-ib" data-cam="top" aria-label="${esc(T('Ver de cima'))}" title="${esc(T('Ver de cima'))}">▣</button>
             <button type="button" class="cf-ib" data-cam="in" aria-label="${esc(T('Aproximar'))}" title="${esc(T('Aproximar'))}">＋</button>
             <button type="button" class="cf-ib" data-cam="out" aria-label="${esc(T('Afastar'))}" title="${esc(T('Afastar'))}">−</button>
@@ -511,6 +594,8 @@ function renderField() {
   host.querySelector('.cf-hud-tr').onclick = e => {
     const b = e.target.closest('[data-cam]'); if (!b || !K) return;
     const c = K.cam;
+    if (b.dataset.cam === 'north') { setNorth(!north.on); return; }
+    if (north.on) setNorth(false);
     ({ reset: () => Object.assign(c, { az: .32, el: .78, dist: 12.5, tx: 0, tz: .2 }), top: () => Object.assign(c, { el: 1.5, az: 0, dist: Math.max(c.dist, 15), tx: 0, tz: 0 }),
       in: () => { c.dist = Math.max(5, c.dist * .85); }, out: () => { c.dist = Math.min(20, c.dist * 1.15); } })[b.dataset.cam]();
     requestRender();
@@ -614,7 +699,8 @@ function renderList(host) {
   host.innerHTML = `
     <h3 class="font-cinzel anc-panel-title">${esc(T('O campo'))}</h3>
     <p class="anc-how">${esc(T('Coloque cada pessoa a partir do que sente, sem pensar muito. Para onde olha conta tanto como o lugar: a frente tem rosto e a runa dourada, as costas têm o manto.'))}</p>
-    <ul class="cf-cardinals" aria-label="${esc(T('Pontos cardeais'))}">${CARDINALS.map(c => `<li><span class="cf-rune" aria-hidden="true">${c.glyph}</span><span><b>${esc(T(c.name))}</b> · <span translate="no">${c.runeName}</span> · ${esc(T(c.el))}</span></li>`).join('')}</ul>
+    <ul class="cf-cardinals" aria-label="${esc(T('Pontos cardeais'))}">${CARDINALS.map((c, i) => { const m = markOf(i); return `<li><button type="button" data-mark="${i}" title="${esc(T('Abrir a ficha'))}"><span class="cf-rune" aria-hidden="true">${m.glyph}</span><span><b>${esc(T(c.name))}</b> · <span translate="no">${m.name}</span> · ${esc(T(c.el))}</span></button></li>`; }).join('')}</ul>
+    <label class="cf-lookat">${esc(T('Marcas dos pontos cardeais'))}<select id="cf-set">${Object.entries(CARD_SETS).map(([k, v]) => `<option value="${k}"${cardSet() === v ? ' selected' : ''}>${esc(T(v.label))}</option>`).join('')}</select></label>
     ${n ? `<ol class="anc-roll">${[meP(), ...s.people].map(q => `<li><button type="button" data-pick="${esc(q.id)}"><i class="dot-${q.id === ME ? 'me' : q.side || 'o'}" aria-hidden="true"></i><span class="anc-roll-rel">${esc(q.id === ME ? T('Eu') : T(A.relName(q.rel)))}</span>${q.name ? `<span class="anc-roll-name" translate="no">${esc(q.name)}</span>` : ''}<span class="cf-roll-look">${esc(looksWord(q))}</span></button></li>`).join('')}</ol>` : ''}
     ${quick.length ? `<div class="anc-quick" role="group" aria-label="${esc(T('Juntar depressa'))}">${quick.map(k => `<button type="button" class="anc-chip" data-quick="${k}">＋ <span>${esc(T(RELS[k][0]))}</span></button>`).join('')}</div>` : ''}
     <div class="anc-panel-actions">
@@ -623,7 +709,9 @@ function renderList(host) {
       <button type="button" class="anc-btn" data-act="journal"><svg class="ic" aria-hidden="true"><use href="#i-journal"></use></svg>${esc(T('Guardar no Diário'))}</button>` : ''}
     </div>
     <p class="anc-privacy">${esc(T('As pessoas são as mesmas do círculo. Fica só neste aparelho.'))}</p>`;
+  $('cf-set').addEventListener('change', e => { S().cardSet = e.target.value; A.save(); if (K) buildCardinals(); renderSide(); });
   host.onclick = e => {
+    const mk = e.target.closest('[data-mark]'); if (mk) { openMark(+mk.dataset.mark); return; }
     const pk = e.target.closest('[data-pick]'); if (pk) { choose(pk.dataset.pick); return; }
     const q = e.target.closest('[data-quick]'); if (q) { const p = A.add(q.dataset.quick); placeNew(p); choose(p.id); return; }
     const a = e.target.closest('[data-act]'); if (!a) return;
@@ -654,6 +742,7 @@ function renderPerson(host, p) {
         <div class="cf-row"><button type="button" class="anc-chip" data-turn="-45">↺ 45°</button><button type="button" class="anc-chip" data-turn="-15">↺ 15°</button><button type="button" class="anc-chip" data-turn="15">↻ 15°</button><button type="button" class="anc-chip" data-turn="45">↻ 45°</button></div>
         <label class="cf-lookat">${esc(T('Olhar para…'))}<select id="cf-lookat"><option value="">—</option>${others.map(q => `<option value="${esc(q.id)}">${esc(nameOf(q))}</option>`).join('')}<option value="out">${esc(T('Para fora do campo'))}</option></select></label>
         <p class="cf-looks" id="cf-looks">${esc(looksWord(p))}</p>
+        <p class="cf-quarter" id="cf-quarter">${esc(T('Está'))} ${esc(quarterWord(f))}.</p>
       </div>
     </div>
     <div class="anc-form">
@@ -754,6 +843,7 @@ function renderGuide(host) {
     <h3 class="cf-h">${esc(T('Sentir o campo'))}</h3>
     <p class="anc-how">${esc(T('Olhe para cada pessoa, ou entre no lugar dela, e note o que se mostra: calor, frio, peso, vontade de se virar.'))}</p>
     ${hs.length ? `<ul class="cf-hints">${hs.map((h, i) => `<li class="note cf-note">${esc(h.text)}${h.btn ? ` <button type="button" class="anc-btn" data-hint="${i}">${esc(h.btn)}</button>` : ''}</li>`).join('')}</ul>` : `<p class="cf-muted">${esc(T('O campo não mostra pistas fortes. Confie no que sente.'))}</p>`}
+    <details class="cf-where"><summary>${esc(T('Onde está cada um'))}</summary><ul>${shown().map(p => `<li><b>${esc(nameOf(p))}</b> ${esc(quarterWord(posOf(p)))}</li>`).join('')}</ul></details>
     <div class="cf-row cf-floor"><label class="cf-lookat">${esc(T('Alguém olha para o chão?'))}<select id="cf-g-floor"><option value="">—</option>${shown().filter(p => poseOf(p) !== 'lie').map(p => `<option value="${esc(p.id)}">${esc(nameOf(p))}</option>`).join('')}</select></label></div>
     <p class="cf-cite">${esc(T('Quando um representante olha para o chão, costuma estar a olhar para alguém que já partiu (Hellinger).'))}</p>
     <div class="anc-form"><label class="anc-wide">${esc(T('O que se mostra'))}<textarea id="cf-g-feel" rows="3" maxlength="2000" translate="no">${esc(g.feel || '')}</textarea></label></div>`;
@@ -857,11 +947,11 @@ function orderOfLove() {
 function journalText(withGuide) {
   const g = withGuide && G();
   const list = withGuide ? shown() : [meP(), ...S().people];
-  const lines = list.filter(p => p.id !== ME).map(p => `• ${A.lineName(p)}: ${whereWord(p)}. ${looksWord(p)}${p.note ? `\n  ${p.note.trim().replace(/\n/g, '\n  ')}` : ''}`);
+  const lines = list.filter(p => p.id !== ME).map(p => `• ${A.lineName(p)}: ${whereWord(p)}, ${quarterWord(posOf(p))}. ${looksWord(p)}${p.note ? `\n  ${p.note.trim().replace(/\n/g, '\n  ')}` : ''}`);
   const meLook = looksWord(meP());
   const parts = [`${T('CONSTELAÇÃO NO CAMPO')}`];
   if (g && g.q) parts.push(`${T('Pergunta')}: ${g.q.trim()}`);
-  parts.push(`${T('Eu')}: ${meLook}${S().meNote ? `\n  ${S().meNote.trim()}` : ''}`, ...lines);
+  parts.push(`${T('Eu')}: ${quarterWord(posOf(meP()))}. ${meLook}${S().meNote ? `\n  ${S().meNote.trim()}` : ''}`, ...lines);
   if (g && g.feel) parts.push(`${T('O que se mostrou')}: ${g.feel.trim()}`);
   if (g && g.log && g.log.length) parts.push(`${T('Palavras ditas')}:\n${g.log.map(l => '  ' + l).join('\n')}`);
   return parts.join('\n');

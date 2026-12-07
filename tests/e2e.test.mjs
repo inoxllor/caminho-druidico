@@ -716,6 +716,7 @@ test('campo 3D das constelações: frente e costas, arrastar, rodar e constelaç
   // Escolher pelo nome e rodar 45°
   await page.click('#cf-labels .cf-lab:has-text("Maria")');
   await page.waitForSelector('#cf-compass');
+  assert.match(await page.textContent('#cf-quarter'), /Está no Oeste \(Água\)/);
   await page.click('#cf-panel [data-turn="45"]');
   assert.equal((await saved()).people[0].f.dir, 225);
   // Arrastar a pessoa no campo (rato)
@@ -772,12 +773,23 @@ test('campo 3D das constelações: frente e costas, arrastar, rodar e constelaç
   await page.click('#cf-panel [data-act="sol"]');
   assert.ok(await page.isVisible('#cf-hud-tl [data-peek="init"]'), 'falta o Antes/Agora');
   await page.click('#cf-panel [data-act="journal"]');
-  await page.waitForFunction(() => /CONSTELAÇÃO NO CAMPO[\s\S]*Pergunta: Porque me custa[\s\S]*Eu → Maria/.test(document.getElementById('journal-input').value));
+  await page.waitForFunction(() => /CONSTELAÇÃO NO CAMPO[\s\S]*Pergunta: Porque me custa[\s\S]*(no|ao) (Norte|Este|Sul|Oeste|centro)[\s\S]*Eu → Maria/.test(document.getElementById('journal-input').value));
   await page.evaluate(() => ancView('field'));
   await page.waitForSelector('#cf-panel [data-act="next"]');
   await page.click('#cf-panel [data-act="next"]'); // fechar e agradecer
   assert.equal((await saved()).guide.active, false);
   assert.equal(await page.getAttribute('.cf-modes [data-mode="free"]', 'aria-pressed'), 'true');
+  // Pontos cardeais: Isa a Norte e Laguz a Oeste; trocar para o Ogham fica guardado
+  assert.match(await page.textContent('.cf-cardinals'), /Norte · Isa[\s\S]*Oeste · Laguz/);
+  assert.ok(await page.isVisible('#cf-stage [data-cam="north"]'), 'falta o botão do Norte verdadeiro');
+  await page.selectOption('#cf-set', 'ogham');
+  assert.equal((await saved()).cardSet, 'ogham');
+  assert.match(await page.textContent('.cf-cardinals'), /Norte · Ioho/);
+  await page.selectOption('#cf-set', 'runas');
+  // Tocar numa marca abre a ficha da runa no guia
+  await page.click('.cf-cardinals [data-mark="0"]');
+  await page.waitForSelector('#ficha-dialog[open] .rl-name', { timeout: 5000 });
+  assert.equal((await page.textContent('#ficha-dialog .rl-name')).trim(), 'Isa');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
