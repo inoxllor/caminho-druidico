@@ -2797,3 +2797,26 @@ html.theme-lantern .cf-stage { filter: sepia(.6) hue-rotate(-30deg) saturate(1.6
 .cf-lab { min-height: 0 !important; min-width: 0 !important; height: auto; }
 @media (pointer: coarse) { .cf-lab { padding: .3rem .65rem; } }
 .cf-hint { white-space: normal; width: fit-content; }
+/* Pontos cardeais do campo 3D: runas douradas sobre pedra escura */
+.cf-cardinals { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem .75rem; margin: 0; padding: 0; list-style: none; font-size: .75rem; color: var(--text-muted); }
+.cf-cardinals li { display: flex; align-items: center; gap: .45rem; }
+.cf-cardinals b { color: var(--text-title); font-weight: 600; }
+.cf-rune { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: .4rem; background: #3a3d42; color: #f2c14e; font-family: 'Noto Sans Runic', 'Segoe UI Historic', serif; font-size: 1rem; }
+.cf-cardinals li button { display: flex; align-items: center; gap: .45rem; width: 100%; min-height: 36px; padding: .2rem .3rem; margin: 0; border: 1px solid transparent; border-radius: .5rem; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.cf-cardinals li button:hover, .cf-cardinals li button:focus-visible { border-color: rgba(242,193,78,.45); background: rgba(242,193,78,.06); }
+.cf-ib-n { font-family: 'Inter', system-ui, sans-serif; font-size: .875rem; }
+.cf-ib-n[aria-pressed="true"] { color: #1a1408; background: #f2c14e; border-color: #f2c14e; }
+.cf-quarter { margin: .25rem 0 0; font-size: .875rem; color: var(--text-muted); }
+.cf-where { margin: .5rem 0; font-size: .875rem; }
+.cf-where summary { cursor: pointer; font-weight: 600; }
+.cf-where ul { margin: .35rem 0 0; padding-left: 1.1rem; }
+/* Campo 3D: emoções em pequenas esferas */
+.cf-emo-dot { display: inline-block; width: 12px; height: 12px; flex: none; border-radius: 50%; box-shadow: inset 0 -2px 3px rgba(0,0,0,.25), 0 0 0 1px rgba(255,255,255,.25); }
+.cf-emo-chip { display: inline-flex; align-items: center; gap: .35rem; }
+.cf-emos .cf-sub span { font-weight: 400; color: var(--text-muted); }
+.cf-lab.is-emo { display: inline-flex; align-items: center; gap: .3rem; }
+.cf-lab.is-emo i { width: 10px; height: 10px; border-radius: 50%; }
+.cf-emo-title { display: flex; align-items: center; gap: .5rem; }
+.cf-swatches { gap: .5rem; }
+.cf-swatch { width: 32px; height: 32px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; box-shadow: inset 0 -3px 5px rgba(0,0,0,.25); }
+.cf-swatch[aria-pressed="true"] { border-color: var(--text-title); outline: 2px solid #f2c14e; outline-offset: 2px; }

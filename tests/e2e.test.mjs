@@ -716,6 +716,7 @@ test('campo 3D das constelações: frente e costas, arrastar, rodar e constelaç
   // Escolher pelo nome e rodar 45°
   await page.click('#cf-labels .cf-lab:has-text("Maria")');
   await page.waitForSelector('#cf-compass');
+  assert.match(await page.textContent('#cf-quarter'), /Está no Oeste \(Água\)/);
   await page.click('#cf-panel [data-turn="45"]');
   assert.equal((await saved()).people[0].f.dir, 225);
   // Arrastar a pessoa no campo (rato)
@@ -772,12 +773,41 @@ test('campo 3D das constelações: frente e costas, arrastar, rodar e constelaç
   await page.click('#cf-panel [data-act="sol"]');
   assert.ok(await page.isVisible('#cf-hud-tl [data-peek="init"]'), 'falta o Antes/Agora');
   await page.click('#cf-panel [data-act="journal"]');
-  await page.waitForFunction(() => /CONSTELAÇÃO NO CAMPO[\s\S]*Pergunta: Porque me custa[\s\S]*Eu → Maria/.test(document.getElementById('journal-input').value));
+  await page.waitForFunction(() => /CONSTELAÇÃO NO CAMPO[\s\S]*Pergunta: Porque me custa[\s\S]*(no|ao) (Norte|Este|Sul|Oeste|centro)[\s\S]*Eu → Maria/.test(document.getElementById('journal-input').value));
   await page.evaluate(() => ancView('field'));
   await page.waitForSelector('#cf-panel [data-act="next"]');
   await page.click('#cf-panel [data-act="next"]'); // fechar e agradecer
   assert.equal((await saved()).guide.active, false);
   assert.equal(await page.getAttribute('.cf-modes [data-mode="free"]', 'aria-pressed'), 'true');
+  // Crianças e bebés: bonecos mais pequenos, com tamanho à escolha
+  await page.click('#cf-panel [data-quick="bebe"]');
+  const baby = (await saved()).people.find(p => p.rel === 'bebe');
+  assert.ok(baby, 'falta o bebé');
+  assert.equal(await page.getAttribute('#cf-panel [data-age="baby"]', 'aria-pressed'), 'true');
+  await page.click('#cf-panel [data-age="child"]');
+  assert.equal((await saved()).people.find(p => p.id === baby.id).age, 'child');
+  await page.click('#cf-panel [data-act="close"] >> nth=0');
+  // Emoções: pequenas esferas com nome e cor, que vão para o Diário
+  await page.click('#cf-panel [data-emo="Medo"]');
+  assert.equal((await saved()).emos.length, 1);
+  assert.equal(await page.inputValue('#cf-e-name'), 'Medo');
+  await page.waitForFunction(() => document.querySelectorAll('#cf-labels .cf-lab.is-emo').length === 1);
+  await page.click('#cf-panel .cf-swatch >> nth=1');
+  assert.equal((await saved()).emos[0].col, '#e07a5f');
+  assert.match(await page.evaluate(() => CampoField.journalText(false)), /Emoções no campo:\n  • Medo: no (Norte|Este|Sul|Oeste|centro)/);
+  await page.click('#cf-panel [data-act="remove"]');
+  assert.equal((await saved()).emos.length, 0);
+  // Pontos cardeais: Isa a Norte e Laguz a Oeste; trocar para o Ogham fica guardado
+  assert.match(await page.textContent('.cf-cardinals'), /Norte · Isa[\s\S]*Oeste · Laguz/);
+  assert.ok(await page.isVisible('#cf-stage [data-cam="north"]'), 'falta o botão do Norte verdadeiro');
+  await page.selectOption('#cf-set', 'ogham');
+  assert.equal((await saved()).cardSet, 'ogham');
+  assert.match(await page.textContent('.cf-cardinals'), /Norte · Ioho/);
+  await page.selectOption('#cf-set', 'runas');
+  // Tocar numa marca abre a ficha da runa no guia
+  await page.click('.cf-cardinals [data-mark="0"]');
+  await page.waitForSelector('#ficha-dialog[open] .rl-name', { timeout: 5000 });
+  assert.equal((await page.textContent('#ficha-dialog .rl-name')).trim(), 'Isa');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -845,12 +875,15 @@ test('meditação guiada corre do início ao fim', async () => {
   const { ctx, page, errors } = await open(base);
   await page.evaluate(() => switchTab('grounding'));
   assert.equal(await page.$$eval('#gm-list .gm-item', b => b.length), 8);
-  await page.evaluate(() => { window.__medSpeed = 0.002; GuidedMeditations.state.voiceOn = false; });
+  await page.evaluate(() => { GuidedMeditations.state.voiceOn = false; });
   await page.click('#gm-list .gm-item[data-id="awen"]');
+  // velocidade normal enquanto se verifica Pausar/Continuar (acelerada, podia acabar
+  // entre os dois cliques); a pausa no primeiro passo também mostra «Continuar»
   await page.click('#gm-play');
   assert.equal(await page.textContent('#gm-play'), 'Pausar');
   await page.click('#gm-play');
   assert.equal(await page.textContent('#gm-play'), 'Continuar');
+  await page.evaluate(() => { window.__medSpeed = 0.002; });
   await page.click('#gm-play');
   await page.waitForFunction(() => document.getElementById('gm-progress-label').textContent === 'Concluída', null, { timeout: 15000 });
   assert.match(await page.textContent('#gm-count'), /Meditações concluídas: 1/);
