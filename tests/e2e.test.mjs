@@ -1198,6 +1198,8 @@ test('diário: fotos reduzidas e cifradas, cadernos dos elementos, PIN e cópia'
   await page.fill('#photo-viewer .pv-cap input', 'Carvalho');
   await page.click('#photo-viewer .pv-done');
   await page.waitForFunction(() => document.querySelectorAll('#journal-photos .jp-thumb img[src]').length === 1);
+  // a legenda grava-se no evento «close» do diálogo, que chega um pouco depois do clique
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('druid_journal_extra') || '{}').photos?.[0]?.caption === 'Carvalho');
   const meta = await page.evaluate(() => JSON.parse(localStorage.getItem('druid_journal_extra')).photos[0]);
   assert.equal(meta.caption, 'Carvalho');
   assert.equal(Math.max(meta.w, meta.h), 1600);
