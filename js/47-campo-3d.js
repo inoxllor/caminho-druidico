@@ -1,7 +1,7 @@
 /* ============================================================
    Campo 3D das constelações (Prática › Constelações & antepassados)
    Pedido do RG a 2026-12-07; escolheu «A + B: livre e guiada».
-   - Um campo em 3D (uma clareira com 12 pedras e um fogo ao centro)
+   - Um campo em 3D (uma clareira com 12 pedras e um tabuleiro em anéis com o centro livre)
      onde se colocam as pessoas do círculo como bonecos.
    - Cada boneco tem frente e costas bem diferentes: à frente, rosto,
      mãos e a runa ᛟ dourada; atrás, manto e capuz castanhos. Uma cunha
@@ -176,7 +176,8 @@ function initScene(THREE) {
   sun.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7 }); sun.shadow.bias = -0.0004;
   scene.add(sun);
-  const fire = new THREE.PointLight(0xffa64d, 6, 8, 1.6); fire.position.set(0, .6, 0); scene.add(fire);
+  // luz quente e suave sobre o centro dourado (o centro fica livre para pôr pessoas)
+  const glow = new THREE.PointLight(0xffd27a, 3, 7, 1.6); glow.position.set(0, 1.6, 0); scene.add(glow);
 
   const ground = new THREE.Mesh(new THREE.CircleGeometry(R + .6, 96), new THREE.MeshStandardMaterial({ map: groundTex(THREE), roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -217,13 +218,6 @@ function initScene(THREE) {
     const a = i / 30 * Math.PI * 2, d = R + 3.6 + (i * 53 % 5) * .6, h = 3 + (i * 31 % 4);
     const tr = new THREE.Mesh(new THREE.ConeGeometry(.9 + (i % 3) * .2, h, 7), treeMat);
     tr.position.set(Math.cos(a) * d, h / 2 - .2, Math.sin(a) * d); tr.userData.a = a; scene.add(tr); trees.push(tr);
-  }
-  { // fogo ao centro
-    const logM = new THREE.MeshStandardMaterial({ color: 0x4a3322, roughness: 1 });
-    for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .55, 6), logM); l.rotation.z = Math.PI / 2; l.rotation.y = i * Math.PI / 3; l.position.y = .05; scene.add(l); }
-    const fl = new THREE.Mesh(new THREE.ConeGeometry(.13, .38, 8), new THREE.MeshBasicMaterial({ color: 0xffb347 })); fl.position.y = .24; scene.add(fl);
-    const fl2 = new THREE.Mesh(new THREE.ConeGeometry(.07, .26, 8), new THREE.MeshBasicMaterial({ color: 0xfff2b0 })); fl2.position.y = .2; scene.add(fl2);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(.32, .05, 6, 18), stoneMat); ring.rotation.x = Math.PI / 2; ring.position.y = .03; scene.add(ring);
   }
   // anel de rotação da pessoa escolhida
   const sr = new THREE.Group(); sr.visible = false;
