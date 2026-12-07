@@ -104,10 +104,20 @@ function groundTex(THREE) {
   g.fillStyle = rg; g.fillRect(0, 0, s, s);
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 7000; i++) { g.fillStyle = `rgba(${rnd() > .5 ? '120,140,70' : '20,30,15'},${.08 + rnd() * .12})`; g.beginPath(); g.arc(rnd() * s, rnd() * s, 1 + rnd() * 5, 0, 7); g.fill(); }
+  // Quatro quartos em cores suaves, um por ponto cardeal e elemento (tradição druídica):
+  // Norte Terra (verde), Este Ar (amarelo-claro), Sul Fogo (rosa), Oeste Água (azul).
+  // No canvas, o topo é o Norte (fundo do campo) e a direita é o Este.
+  for (const [ang, rgb] of QUARTERS) {
+    const a0 = (ang - 90 - 45) * Math.PI / 180, a1 = (ang - 90 + 45) * Math.PI / 180;
+    const rg2 = g.createRadialGradient(s / 2, s / 2, s * .14, s / 2, s / 2, s * .43);
+    rg2.addColorStop(0, `rgba(${rgb},.24)`); rg2.addColorStop(1, `rgba(${rgb},.10)`);
+    g.fillStyle = rg2;
+    g.beginPath(); g.arc(s / 2, s / 2, s * .43, a0, a1); g.arc(s / 2, s / 2, s * .14, a1, a0, true); g.closePath(); g.fill();
+  }
   g.strokeStyle = 'rgba(242,193,78,.22)'; g.lineWidth = 3; g.setLineDash([10, 14]);
   for (const r of [.28, .58, .86]) { g.beginPath(); g.arc(s / 2, s / 2, r * s / 2, 0, 7); g.stroke(); }
   g.setLineDash([]); g.strokeStyle = 'rgba(242,193,78,.12)'; g.lineWidth = 2;
-  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; g.beginPath(); g.moveTo(s / 2 + Math.cos(a) * s * .15, s / 2 + Math.sin(a) * s * .15); g.lineTo(s / 2 + Math.cos(a) * s * .43, s / 2 + Math.sin(a) * s * .43); g.stroke(); }
+  for (let i = 0; i < 4; i++) { const a = (i / 4 + 1 / 8) * Math.PI * 2; g.beginPath(); g.moveTo(s / 2 + Math.cos(a) * s * .15, s / 2 + Math.sin(a) * s * .15); g.lineTo(s / 2 + Math.cos(a) * s * .43, s / 2 + Math.sin(a) * s * .43); g.stroke(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 function runeTex(THREE, hex) {
@@ -116,6 +126,30 @@ function runeTex(THREE, hex) {
   g.strokeStyle = '#f2c14e'; g.lineWidth = 8; g.lineCap = 'round'; g.lineJoin = 'round';
   const cx = s / 2, cy = s * .42; // ᛟ Othala, a runa da herança
   g.beginPath(); g.moveTo(cx, cy - 22); g.lineTo(cx + 17, cy); g.lineTo(cx - 15, cy + 31); g.moveTo(cx, cy - 22); g.lineTo(cx - 17, cy); g.lineTo(cx + 15, cy + 31); g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+/* Pontos cardeais: runas e elementos. O Norte fica ao fundo do campo (-z). */
+const CARDINALS = [
+  { key: 'N', name: 'Norte', x: 0, z: -1, rune: 'algiz', glyph: 'ᛉ', runeName: 'Algiz', el: 'Terra' },
+  { key: 'E', name: 'Este', x: 1, z: 0, rune: 'dagaz', glyph: 'ᛞ', runeName: 'Dagaz', el: 'Ar' },
+  { key: 'S', name: 'Sul', x: 0, z: 1, rune: 'sowilo', glyph: 'ᛊ', runeName: 'Sowilo', el: 'Fogo' },
+  { key: 'O', name: 'Oeste', x: -1, z: 0, rune: 'othala', glyph: 'ᛟ', runeName: 'Othala', el: 'Água' }
+];
+// [ângulo no canvas a partir do Norte, no sentido dos ponteiros; cor RGB suave]
+const QUARTERS = [[0, '134,197,120'], [90, '240,224,150'], [180, '240,150,140'], [270, '130,175,230']];
+// Traços de cada runa numa grelha de 0 a 1 (desenhados à mão: o canvas pode não ter letra rúnica)
+const RUNE_STROKES = {
+  algiz: [[[.5, .05], [.5, .95]], [[.5, .45], [.18, .1]], [[.5, .45], [.82, .1]]],
+  dagaz: [[[.18, .1], [.18, .9], [.82, .1], [.82, .9], [.18, .1]]],
+  sowilo: [[[.68, .05], [.3, .42], [.7, .58], [.32, .95]]],
+  othala: [[[.5, .05], [.8, .4], [.22, .95]], [[.5, .05], [.2, .4], [.78, .95]]]
+};
+function runeGlyphTex(THREE, key) {
+  const s = 128, c = document.createElement('canvas'); c.width = c.height = s; const g = c.getContext('2d');
+  g.strokeStyle = '#f2c14e'; g.lineWidth = 10; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.shadowColor = 'rgba(242,193,78,.6)'; g.shadowBlur = 8;
+  for (const line of RUNE_STROKES[key]) { g.beginPath(); line.forEach(([x, y], i) => (i ? g.lineTo : g.moveTo).call(g, 14 + x * 100, 14 + y * 100)); g.stroke(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
@@ -155,10 +189,29 @@ function initScene(THREE) {
   const stoneMat = new THREE.MeshStandardMaterial({ color: 0x6f7270, roughness: .95, flatShading: true });
   const stoneGeo = new THREE.DodecahedronGeometry(.28, 0);
   for (let i = 0; i < 12; i++) {
-    const a = i / 12 * Math.PI * 2 + .13, h = .45 + ((i * 37) % 7) / 20, rr = R + .65;
+    const a = i / 12 * Math.PI * 2, rr = R + .65, card = i % 3 === 0;
+    if (card) continue;
+    const h = .45 + ((i * 37) % 7) / 20;
     const st = new THREE.Mesh(stoneGeo, stoneMat);
     st.scale.set(.75, h / .28 * .5 + .6, .55); st.position.set(Math.cos(a) * rr, h * .45, Math.sin(a) * rr);
     st.rotation.y = -a; st.castShadow = true; scene.add(st);
+  }
+  // Pedras dos pontos cardeais: cinzento-escuro, com a runa em dourado nas duas faces e no chão
+  const cardMat = new THREE.MeshStandardMaterial({ color: 0x555a61, roughness: .85 });
+  const slab = new THREE.CylinderGeometry(.34, .42, 1.15, 7);
+  for (const c of CARDINALS) {
+    const a = Math.atan2(c.z, c.x), rr = R + .7;
+    const st = new THREE.Mesh(slab, cardMat);
+    st.scale.set(1, 1, .55); st.position.set(c.x * rr, .55, c.z * rr); st.rotation.y = -a + Math.PI / 2; st.castShadow = st.receiveShadow = true; scene.add(st);
+    const tex = runeGlyphTex(THREE, c.rune);
+    for (const side of [1, -1]) {
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(.5, .5), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+      pl.position.set(c.x * (rr - side * .2), .62, c.z * (rr - side * .2));
+      pl.lookAt(side > 0 ? 0 : c.x * 99, .62, side > 0 ? 0 : c.z * 99);
+      scene.add(pl);
+    }
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(.7, .7), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: .85, depthWrite: false }));
+    gl.rotation.x = -Math.PI / 2; gl.rotation.z = -a - Math.PI / 2; gl.position.set(c.x * (R - .1), .02, c.z * (R - .1)); scene.add(gl);
   }
   const treeMat = new THREE.MeshStandardMaterial({ color: 0x14261a, roughness: 1, flatShading: true });
   const trees = [];
@@ -466,7 +519,7 @@ function renderField() {
   host.querySelector('.cf-hud-tr').onclick = e => {
     const b = e.target.closest('[data-cam]'); if (!b || !K) return;
     const c = K.cam;
-    ({ reset: () => Object.assign(c, { az: .32, el: .78, dist: 12.5, tx: 0, tz: .2 }), top: () => Object.assign(c, { el: 1.5, az: 0 }),
+    ({ reset: () => Object.assign(c, { az: .32, el: .78, dist: 12.5, tx: 0, tz: .2 }), top: () => Object.assign(c, { el: 1.5, az: 0, dist: Math.max(c.dist, 15), tx: 0, tz: 0 }),
       in: () => { c.dist = Math.max(5, c.dist * .85); }, out: () => { c.dist = Math.min(20, c.dist * 1.15); } })[b.dataset.cam]();
     requestRender();
   };
@@ -569,6 +622,7 @@ function renderList(host) {
   host.innerHTML = `
     <h3 class="font-cinzel anc-panel-title">${esc(T('O campo'))}</h3>
     <p class="anc-how">${esc(T('Coloque cada pessoa a partir do que sente, sem pensar muito. Para onde olha conta tanto como o lugar: a frente tem rosto e a runa dourada, as costas têm o manto.'))}</p>
+    <ul class="cf-cardinals" aria-label="${esc(T('Pontos cardeais'))}">${CARDINALS.map(c => `<li><span class="cf-rune" aria-hidden="true">${c.glyph}</span><span><b>${esc(T(c.name))}</b> · <span translate="no">${c.runeName}</span> · ${esc(T(c.el))}</span></li>`).join('')}</ul>
     ${n ? `<ol class="anc-roll">${[meP(), ...s.people].map(q => `<li><button type="button" data-pick="${esc(q.id)}"><i class="dot-${q.id === ME ? 'me' : q.side || 'o'}" aria-hidden="true"></i><span class="anc-roll-rel">${esc(q.id === ME ? T('Eu') : T(A.relName(q.rel)))}</span>${q.name ? `<span class="anc-roll-name" translate="no">${esc(q.name)}</span>` : ''}<span class="cf-roll-look">${esc(looksWord(q))}</span></button></li>`).join('')}</ol>` : ''}
     ${quick.length ? `<div class="anc-quick" role="group" aria-label="${esc(T('Juntar depressa'))}">${quick.map(k => `<button type="button" class="anc-chip" data-quick="${k}">＋ <span>${esc(T(RELS[k][0]))}</span></button>`).join('')}</div>` : ''}
     <div class="anc-panel-actions">

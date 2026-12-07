@@ -2797,3 +2797,8 @@ html.theme-lantern .cf-stage { filter: sepia(.6) hue-rotate(-30deg) saturate(1.6
 .cf-lab { min-height: 0 !important; min-width: 0 !important; height: auto; }
 @media (pointer: coarse) { .cf-lab { padding: .3rem .65rem; } }
 .cf-hint { white-space: normal; width: fit-content; }
+/* Pontos cardeais do campo 3D: runas douradas sobre pedra escura */
+.cf-cardinals { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem .75rem; margin: 0; padding: 0; list-style: none; font-size: .75rem; color: var(--text-muted); }
+.cf-cardinals li { display: flex; align-items: center; gap: .45rem; }
+.cf-cardinals b { color: var(--text-title); font-weight: 600; }
+.cf-rune { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: .4rem; background: #3a3d42; color: #f2c14e; font-family: 'Noto Sans Runic', 'Segoe UI Historic', serif; font-size: 1rem; }
