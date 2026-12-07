@@ -779,6 +779,24 @@ test('campo 3D das constelações: frente e costas, arrastar, rodar e constelaç
   await page.click('#cf-panel [data-act="next"]'); // fechar e agradecer
   assert.equal((await saved()).guide.active, false);
   assert.equal(await page.getAttribute('.cf-modes [data-mode="free"]', 'aria-pressed'), 'true');
+  // Crianças e bebés: bonecos mais pequenos, com tamanho à escolha
+  await page.click('#cf-panel [data-quick="bebe"]');
+  const baby = (await saved()).people.find(p => p.rel === 'bebe');
+  assert.ok(baby, 'falta o bebé');
+  assert.equal(await page.getAttribute('#cf-panel [data-age="baby"]', 'aria-pressed'), 'true');
+  await page.click('#cf-panel [data-age="child"]');
+  assert.equal((await saved()).people.find(p => p.id === baby.id).age, 'child');
+  await page.click('#cf-panel [data-act="close"] >> nth=0');
+  // Emoções: pequenas esferas com nome e cor, que vão para o Diário
+  await page.click('#cf-panel [data-emo="Medo"]');
+  assert.equal((await saved()).emos.length, 1);
+  assert.equal(await page.inputValue('#cf-e-name'), 'Medo');
+  await page.waitForFunction(() => document.querySelectorAll('#cf-labels .cf-lab.is-emo').length === 1);
+  await page.click('#cf-panel .cf-swatch >> nth=1');
+  assert.equal((await saved()).emos[0].col, '#e07a5f');
+  assert.match(await page.evaluate(() => CampoField.journalText(false)), /Emoções no campo:\n  • Medo: no (Norte|Este|Sul|Oeste|centro)/);
+  await page.click('#cf-panel [data-act="remove"]');
+  assert.equal((await saved()).emos.length, 0);
   // Pontos cardeais: Isa a Norte e Laguz a Oeste; trocar para o Ogham fica guardado
   assert.match(await page.textContent('.cf-cardinals'), /Norte · Isa[\s\S]*Oeste · Laguz/);
   assert.ok(await page.isVisible('#cf-stage [data-cam="north"]'), 'falta o botão do Norte verdadeiro');

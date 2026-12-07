@@ -2810,3 +2810,13 @@ html.theme-lantern .cf-stage { filter: sepia(.6) hue-rotate(-30deg) saturate(1.6
 .cf-where { margin: .5rem 0; font-size: .875rem; }
 .cf-where summary { cursor: pointer; font-weight: 600; }
 .cf-where ul { margin: .35rem 0 0; padding-left: 1.1rem; }
+/* Campo 3D: emoções em pequenas esferas */
+.cf-emo-dot { display: inline-block; width: 12px; height: 12px; flex: none; border-radius: 50%; box-shadow: inset 0 -2px 3px rgba(0,0,0,.25), 0 0 0 1px rgba(255,255,255,.25); }
+.cf-emo-chip { display: inline-flex; align-items: center; gap: .35rem; }
+.cf-emos .cf-sub span { font-weight: 400; color: var(--text-muted); }
+.cf-lab.is-emo { display: inline-flex; align-items: center; gap: .3rem; }
+.cf-lab.is-emo i { width: 10px; height: 10px; border-radius: 50%; }
+.cf-emo-title { display: flex; align-items: center; gap: .5rem; }
+.cf-swatches { gap: .5rem; }
+.cf-swatch { width: 32px; height: 32px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; box-shadow: inset 0 -3px 5px rgba(0,0,0,.25); }
+.cf-swatch[aria-pressed="true"] { border-color: var(--text-title); outline: 2px solid #f2c14e; outline-offset: 2px; }

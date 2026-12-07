@@ -27,6 +27,13 @@ const R = 4.6; // raio útil do campo, em metros
 RELS.destino = ['O meu destino', 0, 'o'];
 RELS.esquecido = ['Alguém esquecido', 2, 'o'];
 RELS.partiu = ['Alguém que partiu', 2, 'o'];
+RELS.crianca = ['Uma criança', -1, 'o'];
+RELS.bebe = ['Um bebé', -1, 'o'];
+
+/* Emoções: pequenas esferas que se põem no campo quando é preciso constelar
+   um sentimento (o medo da família, um luto por fazer, um segredo que pesa). */
+const EMOS = [['Medo', '#8fa3b8'], ['Raiva', '#e07a5f'], ['Tristeza', '#6f8fc9'], ['Culpa', '#a08a6c'], ['Vergonha', '#c98aa0'],
+  ['Luto', '#6b6880'], ['Saudade', '#a596cc'], ['Amor', '#f0a5b8'], ['Alegria', '#f2d16b'], ['Paz', '#9fd3b5']];
 
 /* ——— Frases de solução (Hellinger e Diviné) ——— */
 const SOL_PHRASES = [
@@ -50,13 +57,17 @@ function fOf(p) {
     const x = ((p.x ?? 50) - 50) / 50 * 3.6, z = ((p.y ?? 50) - 50) / 50 * 3.6;
     const m = fOf(meP());
     // por omissão olha para mim
-    p.f = { x, z, dir: Math.round(Math.atan2(m.x - x, -(m.z - z)) * 180 / Math.PI) };
+    p.f = { x, z, dir: norm(Math.atan2(m.x - x, -(m.z - z)) * 180 / Math.PI) };
   }
   return p.f;
 }
 const meP = () => ({ id: ME, rel: 'eu', name: '', side: 'me', pose: S().mePose, note: S().meNote || '' });
 const poseOf = p => p.pose || (p.dead ? 'lie' : 'stand');
-const isSmall = p => p.small ?? (p.rel === 'filha' || p.rel === 'filho');
+// tamanho: adulto, criança ou bebé (p.small vem da versão anterior)
+const ageOf = p => p.age || (p.small === true ? 'child' : p.small === false ? 'adult' : p.rel === 'bebe' ? 'baby' : ['filha', 'filho', 'crianca'].includes(p.rel) ? 'child' : 'adult');
+const scaleOf = p => p.id === ME ? 1 : ({ adult: 1, child: .72, baby: .5 })[ageOf(p)] || 1;
+const emos = () => S().emos || (S().emos = []);
+const isEmo = p => !!p && p.kind === 'emo';
 const nameOf = p => p.id === ME ? T('Eu') : (p.name || T(A.relName(p.rel)));
 const G = () => S().guide;
 const guided = () => mode === 'guide' && G() && G().active;
@@ -66,7 +77,7 @@ function shown() {
   const who = new Set(G().who || []);
   return all.filter(p => p.id === ME || who.has(p.id));
 }
-const findF = id => id === ME ? meP() : S().people.find(p => p.id === id);
+const findF = id => id === ME ? meP() : S().people.find(p => p.id === id) || emos().find(e => e.id === id);
 const clampR = (x, z) => { const d = Math.hypot(x, z); return d > R ? [x / d * R, z / d * R] : [x, z]; };
 const norm = a => ((Math.round(a) % 360) + 360) % 360;
 const dirTo = (a, b) => norm(Math.atan2(b.x - a.x, -(b.z - a.z)) * 180 / Math.PI);
@@ -327,7 +338,7 @@ function makeFigure(p) {
   const fig = new THREE.Group(), body = new THREE.Group();
   fig.add(body);
   const col = colorOf(p), fate = p.rel === 'destino', pose = poseOf(p), dead = !!p.dead;
-  body.scale.setScalar(isSmall(p) ? .72 : 1);
+  body.scale.setScalar(scaleOf(p));
   const add = (g, m, pos, shadow = true) => { const x = new THREE.Mesh(g, m); if (pos) x.position.set(...pos); if (shadow) { x.castShadow = true; x.receiveShadow = true; } body.add(x); return x; };
   const base = add(geo.base, matFor('base', col), [0, .04, 0]);
   const tunic = fate ? mat.fate : matFor('tunic', col, dead);
@@ -344,39 +355,53 @@ function makeFigure(p) {
   }
   const hit = new THREE.Mesh(geo.hit, mat.hit); hit.position.y = .7; body.add(hit);
   const wedge = new THREE.Mesh(geo.wedge, mat.wedge); wedge.rotation.x = -Math.PI / 2; wedge.position.y = .012; fig.add(wedge);
-  const tip = new THREE.Mesh(geo.tip, mat.tip); tip.rotation.set(-Math.PI / 2, 0, Math.PI / 2); tip.position.set(0, .014, -.52 * (isSmall(p) ? .72 : 1) - .1); fig.add(tip);
+  const tip = new THREE.Mesh(geo.tip, mat.tip); tip.rotation.set(-Math.PI / 2, 0, Math.PI / 2); tip.position.set(0, .014, -.52 * scaleOf(p) - .1); fig.add(tip);
   if (pose === 'lie') {
     body.rotation.x = Math.PI / 2; body.position.set(0, .24, -.6); base.visible = false; wedge.visible = tip.visible = false;
     const mk = new THREE.Mesh(geo.lieMark, matFor('mark', col)); mk.rotation.x = -Math.PI / 2; mk.position.set(0, .015, -.6); mk.scale.set(.75, 1.25, 1); fig.add(mk);
     hit.rotation.x = 0;
   } else if (pose === 'bow') {
     // a vénia inclina o corpo para a frente; a base fica no chão
-    body.remove(base); fig.add(base); base.scale.setScalar(isSmall(p) ? .72 : 1);
+    body.remove(base); fig.add(base); base.scale.setScalar(scaleOf(p));
     body.rotation.x = -.5; body.position.set(0, .06, .12);
   }
   fig.traverse(o => { o.userData.fid = p.id; });
   K.scene.add(fig);
   return fig;
 }
-const sig = p => [colorOf(p), poseOf(p), !!p.dead, isSmall(p), p.rel === 'destino'].join('|');
+const sig = p => isEmo(p) ? `emo|${p.col}` : [colorOf(p), poseOf(p), !!p.dead, scaleOf(p), p.rel === 'destino'].join('|');
+/* Uma emoção: esfera pequena, na sua cor, a pairar um pouco acima do chão */
+function makeOrb(p) {
+  const { THREE, geo } = K;
+  if (!geo.orb) { geo.orb = new THREE.SphereGeometry(.19, 28, 18); geo.orbFoot = new THREE.CircleGeometry(.26, 28); geo.orbHit = new THREE.SphereGeometry(.38, 10, 8); }
+  const fig = new THREE.Group(), c = new THREE.Color(p.col || '#a596cc');
+  const ball = new THREE.Mesh(geo.orb, new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .4, roughness: .3, transparent: true, opacity: .93 }));
+  ball.position.y = .36; ball.castShadow = true; fig.add(ball);
+  const foot = new THREE.Mesh(geo.orbFoot, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .4, depthWrite: false }));
+  foot.rotation.x = -Math.PI / 2; foot.position.y = .013; fig.add(foot);
+  const hit = new THREE.Mesh(geo.orbHit, K.mat.hit); hit.position.y = .36; fig.add(hit);
+  fig.traverse(o => { o.userData.fid = p.id; });
+  K.scene.add(fig);
+  return fig;
+}
 function syncFigures() {
   if (!K) return;
-  const list = shownNow();
+  const list = [...shownNow(), ...(peek ? [] : emos())];
   const keep = new Set();
   for (const p of list) {
     const s = sig(p);
     let e = K.figs.get(p.id);
     if (e && e.sig !== s) { K.scene.remove(e.obj); e = null; }
-    if (!e) { e = { obj: makeFigure(p), sig: s }; K.figs.set(p.id, e); }
+    if (!e) { e = { obj: isEmo(p) ? makeOrb(p) : makeFigure(p), sig: s }; K.figs.set(p.id, e); }
     const f = posOf(p);
     e.obj.position.set(f.x, 0, f.z);
-    e.obj.rotation.y = -f.dir * Math.PI / 180;
+    e.obj.rotation.y = isEmo(p) ? 0 : -f.dir * Math.PI / 180;
     keep.add(p.id);
   }
   for (const [id, e] of K.figs) if (!keep.has(id)) { K.scene.remove(e.obj); K.figs.delete(id); }
   const sp = sel && list.find(p => p.id === sel);
   K.sr.visible = !!sp && !peek;
-  if (sp) { const f = posOf(sp); K.sr.position.set(f.x, 0, f.z); K.sr.rotation.y = -f.dir * Math.PI / 180; K.knob.visible = poseOf(sp) !== 'lie'; }
+  if (sp) { const f = posOf(sp); K.sr.position.set(f.x, 0, f.z); K.sr.rotation.y = -f.dir * Math.PI / 180; K.knob.visible = !isEmo(sp) && poseOf(sp) !== 'lie'; K.sr.scale.setScalar(isEmo(sp) ? .6 : 1); }
   const q = sp && !peek ? quarterOf(posOf(sp)) : undefined;
   K.qGlow.visible = !!q; K.cGlow.visible = q === null;
   // no plano do chão, o ângulo θ vai para (cos θ, -sin θ): o Norte (-z) é θ = 90°
@@ -426,9 +451,14 @@ function drawLabels(w, h) {
   const html = [];
   for (const p of shownNow()) {
     const f = posOf(p), lie = poseOf(p) === 'lie';
-    const v = new THREE.Vector3(f.x + (lie ? Math.sin(f.dir * Math.PI / 180) * .6 : 0), lie ? .55 : (isSmall(p) ? 1.05 : 1.48), f.z - (lie ? Math.cos(f.dir * Math.PI / 180) * .6 : 0)).project(camera);
+    const v = new THREE.Vector3(f.x + (lie ? Math.sin(f.dir * Math.PI / 180) * .6 : 0), lie ? .55 : .1 + 1.38 * scaleOf(p), f.z - (lie ? Math.cos(f.dir * Math.PI / 180) * .6 : 0)).project(camera);
     if (v.z > 1) continue;
     html.push(`<button type="button" class="cf-lab${p.id === sel ? ' is-sel' : ''}${p.id === ME ? ' is-me' : ''}" data-fid="${esc(p.id)}" style="left:${((v.x * .5 + .5) * w).toFixed(1)}px;top:${((-v.y * .5 + .5) * h).toFixed(1)}px" aria-pressed="${p.id === sel}"><span translate="no">${esc(nameOf(p))}</span></button>`);
+  }
+  if (!peek) for (const p of emos()) {
+    const v = new THREE.Vector3(p.f.x, .78, p.f.z).project(camera);
+    if (v.z > 1) continue;
+    html.push(`<button type="button" class="cf-lab is-emo${p.id === sel ? ' is-sel' : ''}" data-fid="${esc(p.id)}" style="left:${((v.x * .5 + .5) * w).toFixed(1)}px;top:${((-v.y * .5 + .5) * h).toFixed(1)}px" aria-pressed="${p.id === sel}"><i style="background:${esc(p.col)}" aria-hidden="true"></i><span>${esc(emoName(p))}</span></button>`);
   }
   host.innerHTML = html.join('');
 }
@@ -483,7 +513,7 @@ function wireInput() {
       const g = groundAt(ev); if (!g) return;
       const f = fOf(findF(act.id));
       [f.x, f.z] = clampR(+(g.x + act.dx).toFixed(2), +(g.z + act.dz).toFixed(2));
-      syncFigures(); const qq = $('cf-quarter'); if (qq && sel === act.id) qq.textContent = `${T('Está')} ${quarterWord(f)}.`; return;
+      syncFigures(); const qq = $('cf-quarter'); if (qq && sel === act.id) { const it = findF(act.id); qq.textContent = `${T('Está')} ${isEmo(it) ? emoWhere(it) : quarterWord(f)}.`; } return;
     }
     if (act.kind === 'orbit') {
       const dx = ev.clientX - act.lx, dy = ev.clientY - act.ly; act.lx = ev.clientX; act.ly = ev.clientY;
@@ -624,6 +654,7 @@ function renderSide() {
   if (guided()) return renderGuide(host);
   const p = sel && findF(sel);
   if (!p) return renderList(host);
+  if (isEmo(p)) return renderEmo(host, p);
   renderPerson(host, p);
 }
 function hud() {
@@ -635,7 +666,7 @@ function hud() {
   if (g && g.init && g.sol) x = `<span class="cf-seg" role="group" aria-label="${esc(T('Antes e depois'))}"><button type="button" data-peek="init" aria-pressed="${peek === 'init'}">${esc(T('Antes'))}</button><button type="button" data-peek="" aria-pressed="${!peek}">${esc(T('Agora'))}</button></span>`;
   // barra rápida da pessoa escolhida no modo guiado
   const p = g && sel && findF(sel);
-  if (p && !peek) x += `<span class="cf-quick" role="group" aria-label="${esc(nameOf(p))}">
+  if (p && !peek && !isEmo(p)) x += `<span class="cf-quick" role="group" aria-label="${esc(nameOf(p))}">
       <button type="button" data-q="-45" aria-label="${esc(T('Rodar para a esquerda'))}">↺</button><button type="button" data-q="45" aria-label="${esc(T('Rodar para a direita'))}">↻</button>
       <button type="button" data-pose="stand" aria-pressed="${poseOf(p) === 'stand'}">${esc(T('De pé'))}</button><button type="button" data-pose="bow" aria-pressed="${poseOf(p) === 'bow'}">${esc(T('Vénia'))}</button><button type="button" data-pose="lie" aria-pressed="${poseOf(p) === 'lie'}">${esc(T('Deitado'))}</button></span>`;
   h.innerHTML = x;
@@ -701,8 +732,11 @@ function renderList(host) {
     <p class="anc-how">${esc(T('Coloque cada pessoa a partir do que sente, sem pensar muito. Para onde olha conta tanto como o lugar: a frente tem rosto e a runa dourada, as costas têm o manto.'))}</p>
     <ul class="cf-cardinals" aria-label="${esc(T('Pontos cardeais'))}">${CARDINALS.map((c, i) => { const m = markOf(i); return `<li><button type="button" data-mark="${i}" title="${esc(T('Abrir a ficha'))}"><span class="cf-rune" aria-hidden="true">${m.glyph}</span><span><b>${esc(T(c.name))}</b> · <span translate="no">${m.name}</span> · ${esc(T(c.el))}</span></button></li>`; }).join('')}</ul>
     <label class="cf-lookat">${esc(T('Marcas dos pontos cardeais'))}<select id="cf-set">${Object.entries(CARD_SETS).map(([k, v]) => `<option value="${k}"${cardSet() === v ? ' selected' : ''}>${esc(T(v.label))}</option>`).join('')}</select></label>
-    ${n ? `<ol class="anc-roll">${[meP(), ...s.people].map(q => `<li><button type="button" data-pick="${esc(q.id)}"><i class="dot-${q.id === ME ? 'me' : q.side || 'o'}" aria-hidden="true"></i><span class="anc-roll-rel">${esc(q.id === ME ? T('Eu') : T(A.relName(q.rel)))}</span>${q.name ? `<span class="anc-roll-name" translate="no">${esc(q.name)}</span>` : ''}<span class="cf-roll-look">${esc(looksWord(q))}</span></button></li>`).join('')}</ol>` : ''}
+    ${n || emos().length ? `<ol class="anc-roll">${[meP(), ...s.people].map(q => `<li><button type="button" data-pick="${esc(q.id)}"><i class="dot-${q.id === ME ? 'me' : q.side || 'o'}" aria-hidden="true"></i><span class="anc-roll-rel">${esc(q.id === ME ? T('Eu') : T(A.relName(q.rel)))}</span>${q.name ? `<span class="anc-roll-name" translate="no">${esc(q.name)}</span>` : ''}<span class="cf-roll-look">${esc(looksWord(q))}</span></button></li>`).join('')}${emos().map(e => `<li><button type="button" data-pick="${esc(e.id)}"><i class="cf-emo-dot" style="background:${esc(e.col)}" aria-hidden="true"></i><span class="anc-roll-rel">${esc(emoName(e))}</span><span class="cf-roll-look">${esc(T('Emoção'))} ${esc(quarterWord(e.f))}</span></button></li>`).join('')}</ol>` : ''}
     ${quick.length ? `<div class="anc-quick" role="group" aria-label="${esc(T('Juntar depressa'))}">${quick.map(k => `<button type="button" class="anc-chip" data-quick="${k}">＋ <span>${esc(T(RELS[k][0]))}</span></button>`).join('')}</div>` : ''}
+    <div class="anc-quick" role="group" aria-label="${esc(T('Crianças e bebés'))}"><button type="button" class="anc-chip" data-quick="crianca">＋ <span>${esc(T('Uma criança'))}</span></button><button type="button" class="anc-chip" data-quick="bebe">＋ <span>${esc(T('Um bebé'))}</span></button></div>
+    <div class="cf-emos"><p class="cf-sub">${esc(T('Emoções'))} <span>${esc(T('(pequenas esferas para pôr no campo)'))}</span></p>
+      <div class="anc-quick" role="group" aria-label="${esc(T('Emoções'))}">${EMOS.map(([nm, c]) => `<button type="button" class="anc-chip cf-emo-chip" data-emo="${esc(nm)}"><i class="cf-emo-dot" style="background:${c}" aria-hidden="true"></i><span>${esc(T(nm))}</span></button>`).join('')}<button type="button" class="anc-chip" data-emo="">＋ <span>${esc(T('Outra'))}</span></button></div></div>
     <div class="anc-panel-actions">
       <button type="button" class="anc-btn anc-btn-primary" data-act="guide">${esc(T('Começar uma constelação guiada'))}</button>
       ${n ? `<button type="button" class="anc-btn" data-act="png">${esc(T('Guardar imagem'))}</button>
@@ -714,6 +748,7 @@ function renderList(host) {
     const mk = e.target.closest('[data-mark]'); if (mk) { openMark(+mk.dataset.mark); return; }
     const pk = e.target.closest('[data-pick]'); if (pk) { choose(pk.dataset.pick); return; }
     const q = e.target.closest('[data-quick]'); if (q) { const p = A.add(q.dataset.quick); placeNew(p); choose(p.id); return; }
+    const em = e.target.closest('[data-emo]'); if (em) { addEmo(em.dataset.emo); return; }
     const a = e.target.closest('[data-act]'); if (!a) return;
     if (a.dataset.act === 'guide') setMode('guide');
     if (a.dataset.act === 'png') savePNG();
@@ -724,7 +759,13 @@ function renderList(host) {
 function placeNew(p) {
   const m = fOf(meP());
   if (p.rel === 'destino') { const a = m.dir * Math.PI / 180; const [x, z] = clampR(m.x + Math.sin(a) * 2.2, m.z - Math.cos(a) * 2.2); p.f = { x, z, dir: norm(m.dir + 180) }; }
-  else fOf(p);
+  else {
+    const f = fOf(p);
+    // não ficar em cima de outra pessoa: desviar para o lado
+    const x0 = f.x, z0 = f.z;
+    const busy = () => shown().some(q => q.id !== p.id && Math.hypot(fOf(q).x - f.x, fOf(q).z - f.z) < .7);
+    for (const dx of [.8, -.8, 1.6, -1.6, 2.4, -2.4]) { if (!busy()) break; [f.x, f.z] = clampR(+(x0 + dx).toFixed(2), z0); }
+  }
   A.save();
 }
 
@@ -752,7 +793,9 @@ function renderPerson(host, p) {
       <label class="anc-check"><input id="cf-f-dead" type="checkbox"${p.dead ? ' checked' : ''}> ${esc(T('Já partiu'))}</label>`}
       <div class="anc-wide"><p class="cf-sub">${esc(T('Postura'))}</p>
         <div class="cf-row" role="group">${[['stand', 'De pé'], ['bow', 'Vénia'], ['lie', 'Deitado/a']].map(([k, n]) => `<button type="button" class="anc-chip" data-pose="${k}" aria-pressed="${poseOf(p) === k}">${esc(T(n))}</button>`).join('')}
-        ${isMe ? '' : `<button type="button" class="anc-chip" data-small aria-pressed="${isSmall(p)}">${esc(T('Criança'))}</button>`}</div></div>
+</div></div>
+      ${isMe ? '' : `<div class="anc-wide"><p class="cf-sub">${esc(T('Tamanho'))}</p>
+        <div class="cf-row" role="group">${[['adult', 'Adulto/a'], ['child', 'Criança'], ['baby', 'Bebé']].map(([k, n]) => `<button type="button" class="anc-chip" data-age="${k}" aria-pressed="${ageOf(p) === k}">${esc(T(n))}</button>`).join('')}</div></div>`}
       <label class="anc-wide">${esc(T('O que sinto neste lugar'))}<textarea id="cf-f-note" rows="3" maxlength="2000" placeholder="${esc(T('Ao olhar daqui, sinto…'))}" translate="no">${esc(p.note || '')}</textarea></label>
       <div class="anc-wide"><p class="anc-ph-title">${esc(T('Palavras que pode dizer'))} <span>${esc(T('(toque para juntar às notas)'))}</span></p>
         <div class="anc-phrases">${SOL_PHRASES.slice(0, 7).map(t => `<button type="button" class="anc-chip" data-phrase="${esc(t)}">${esc(T(t))}</button>`).join('')}</div></div>
@@ -784,10 +827,65 @@ function renderPerson(host, p) {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.turn) turn(+b.dataset.turn);
     else if (b.dataset.pose) { if (!isMe) p.poseSet = true; setPose(b.dataset.pose); }
-    else if ('small' in b.dataset) { p.small = !isSmall(p); A.save(); syncFigures(); renderSide(); }
+    else if (b.dataset.age) { p.age = b.dataset.age; delete p.small; A.save(); syncFigures(); renderSide(); }
     else if (b.dataset.phrase) { const ta = $('cf-f-note'); ta.value = (ta.value.trim() ? ta.value.replace(/\s*$/, '\n') : '') + T(b.dataset.phrase); upd(); ta.focus(); }
     else if (b.dataset.act === 'close') choose(null);
     else if (b.dataset.act === 'remove') { A.remove(p.id); if (G() && G().who) G().who = G().who.filter(x => x !== p.id); choose(null); toast(T('Tirado da constelação.')); }
+  };
+}
+
+/* ——— Emoções ——— */
+const emoName = e => e.name ? (EMOS.some(([n]) => n === e.name) ? T(e.name) : e.name) : T('Emoção');
+function addEmo(name) {
+  const col = (EMOS.find(([n]) => n === name) || EMOS[6])[1];
+  // aparece à frente de quem está escolhido; senão, perto do centro
+  const by = sel && findF(sel);
+  let x, z;
+  if (by && !isEmo(by)) { const f = fOf(by), a = f.dir * Math.PI / 180; [x, z] = clampR(f.x + Math.sin(a) * .9, f.z - Math.cos(a) * .9); }
+  else { const a = emos().length * 2.4 + .6; x = Math.cos(a) * 1.3; z = Math.sin(a) * 1.3; }
+  const e = { id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), kind: 'emo', name, col, note: '', f: { x: +x.toFixed(2), z: +z.toFixed(2), dir: 0 } };
+  emos().push(e); A.save(); choose(e.id);
+  if (!name) setTimeout(() => $('cf-e-name') && $('cf-e-name').focus(), 0);
+}
+function nearestTo(f) {
+  let best = null, d0 = Infinity;
+  for (const p of shown()) { const g = fOf(p), d = Math.hypot(g.x - f.x, g.z - f.z); if (d < d0) { d0 = d; best = p; } }
+  return best && d0 < 1.6 ? best : null;
+}
+function emoWhere(e) {
+  const n = nearestTo(e.f);
+  return `${quarterWord(e.f)}${n ? `, ${T('junto de')} ${nameOf(n)}` : ''}`;
+}
+function renderEmo(host, e) {
+  host.innerHTML = `
+    <div class="anc-panel-top">
+      <h3 class="anc-panel-title cf-emo-title"><i class="cf-emo-dot" style="background:${esc(e.col)}" aria-hidden="true"></i>${esc(T('Emoção'))}</h3>
+      <button type="button" class="sd-close" aria-label="${esc(T('Fechar'))}" data-act="close"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
+    </div>
+    <p class="cf-quarter" id="cf-quarter">${esc(T('Está'))} ${esc(emoWhere(e))}.</p>
+    <p class="anc-how">${esc(T('Ponha a emoção onde a sente: junto de quem a carrega, entre duas pessoas ou fora do círculo. Depois veja quem olha para ela.'))}</p>
+    <div class="anc-form">
+      <label class="anc-wide">${esc(T('Que emoção é'))}<input id="cf-e-name" type="text" maxlength="40" autocomplete="off" list="cf-e-list" value="${esc(emoName(e) === T('Emoção') ? '' : emoName(e))}" placeholder="${esc(T('Medo, raiva, luto…'))}"><datalist id="cf-e-list">${EMOS.map(([n]) => `<option value="${esc(T(n))}"></option>`).join('')}</datalist></label>
+      <div class="anc-wide"><p class="cf-sub">${esc(T('Cor'))}</p>
+        <div class="cf-row cf-swatches" role="group" aria-label="${esc(T('Cor'))}">${EMOS.map(([n, c]) => `<button type="button" class="cf-swatch" data-col="${c}" style="background:${c}" aria-label="${esc(T(n))}" aria-pressed="${e.col === c}"></button>`).join('')}</div></div>
+      <label class="anc-wide">${esc(T('O que sinto'))}<textarea id="cf-e-note" rows="3" maxlength="2000" translate="no">${esc(e.note || '')}</textarea></label>
+    </div>
+    <div class="anc-panel-actions">
+      <button type="button" class="anc-btn anc-btn-primary" data-act="close">${esc(T('Feito'))}</button>
+      <button type="button" class="anc-btn anc-btn-danger" data-act="remove">${esc(T('Tirar do campo'))}</button>
+    </div>`;
+  $('cf-e-name').addEventListener('input', ev => {
+    const v = ev.target.value.trim(), known = EMOS.find(([n]) => T(n).toLowerCase() === v.toLowerCase());
+    e.name = known ? known[0] : v;
+    if (known) { e.col = known[1]; syncFigures(); host.querySelectorAll('.cf-swatch').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.col === e.col))); }
+    A.save(); requestRender();
+  });
+  $('cf-e-note').addEventListener('input', ev => { e.note = ev.target.value; A.save(); });
+  host.onclick = ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.col) { e.col = b.dataset.col; A.save(); syncFigures(); host.querySelectorAll('.cf-swatch').forEach(x => x.setAttribute('aria-pressed', String(x === b))); host.querySelector('.cf-emo-title .cf-emo-dot').style.background = e.col; }
+    else if (b.dataset.act === 'close') choose(null);
+    else if (b.dataset.act === 'remove') { S().emos = emos().filter(x => x.id !== e.id); A.save(); choose(null); toast(T('Tirado do campo.')); }
   };
 }
 
@@ -952,6 +1050,7 @@ function journalText(withGuide) {
   const parts = [`${T('CONSTELAÇÃO NO CAMPO')}`];
   if (g && g.q) parts.push(`${T('Pergunta')}: ${g.q.trim()}`);
   parts.push(`${T('Eu')}: ${quarterWord(posOf(meP()))}. ${meLook}${S().meNote ? `\n  ${S().meNote.trim()}` : ''}`, ...lines);
+  if (emos().length) parts.push(`${T('Emoções no campo')}:\n${emos().map(e => `  • ${emoName(e)}: ${emoWhere(e)}.${e.note ? `\n    ${e.note.trim().replace(/\n/g, '\n    ')}` : ''}`).join('\n')}`);
   if (g && g.feel) parts.push(`${T('O que se mostrou')}: ${g.feel.trim()}`);
   if (g && g.log && g.log.length) parts.push(`${T('Palavras ditas')}:\n${g.log.map(l => '  ' + l).join('\n')}`);
   return parts.join('\n');
