@@ -67,8 +67,10 @@ const poseOf = p => p.pose || (p.dead ? 'lie' : 'stand');
 const ageOf = p => p.age || (p.small === true ? 'child' : p.small === false ? 'adult' : p.rel === 'bebe' ? 'baby' : ['filha', 'filho', 'crianca'].includes(p.rel) ? 'child' : 'adult');
 const scaleOf = p => p.id === ME ? 1 : ({ adult: 1, child: .72, baby: .5 })[ageOf(p)] || 1;
 const emos = () => S().emos || (S().emos = []);
+// as emoções que se veem agora (no «Antes», só as que estavam na imagem guardada)
+const emosNow = () => peek ? emos().filter(e => G() && G()[peek] && G()[peek][e.id]) : emos();
 const isEmo = p => !!p && p.kind === 'emo';
-const nameOf = p => p.id === ME ? T('Eu') : (p.name || T(A.relName(p.rel)));
+const nameOf = p => p.id === ME ? T('Eu') : isEmo(p) ? emoName(p) : (p.name || A.roleName(p));
 const G = () => S().guide;
 const guided = () => mode === 'guide' && G() && G().active;
 function shown() {
@@ -386,7 +388,7 @@ function makeOrb(p) {
 }
 function syncFigures() {
   if (!K) return;
-  const list = [...shownNow(), ...(peek ? [] : emos())];
+  const list = [...shownNow(), ...emosNow()];
   const keep = new Set();
   for (const p of list) {
     const s = sig(p);
@@ -455,12 +457,30 @@ function drawLabels(w, h) {
     if (v.z > 1) continue;
     html.push(`<button type="button" class="cf-lab${p.id === sel ? ' is-sel' : ''}${p.id === ME ? ' is-me' : ''}" data-fid="${esc(p.id)}" style="left:${((v.x * .5 + .5) * w).toFixed(1)}px;top:${((-v.y * .5 + .5) * h).toFixed(1)}px" aria-pressed="${p.id === sel}"><span translate="no">${esc(nameOf(p))}</span></button>`);
   }
-  if (!peek) for (const p of emos()) {
-    const v = new THREE.Vector3(p.f.x, .78, p.f.z).project(camera);
+  for (const p of emosNow()) {
+    const ef = posOf(p), v = new THREE.Vector3(ef.x, .78, ef.z).project(camera);
     if (v.z > 1) continue;
     html.push(`<button type="button" class="cf-lab is-emo${p.id === sel ? ' is-sel' : ''}" data-fid="${esc(p.id)}" style="left:${((v.x * .5 + .5) * w).toFixed(1)}px;top:${((-v.y * .5 + .5) * h).toFixed(1)}px" aria-pressed="${p.id === sel}"><i style="background:${esc(p.col)}" aria-hidden="true"></i><span>${esc(emoName(p))}</span></button>`);
   }
   host.innerHTML = html.join('');
+  spreadLabels(host, w, h);
+}
+/* Os nomes não se tapam: os de trás sobem por cima dos da frente; e nenhum sai do quadro */
+function spreadLabels(host, W, H) {
+  const ls = [...host.children].map(el => ({ el, x: parseFloat(el.style.left), y: parseFloat(el.style.top), w: el.offsetWidth, h: el.offsetHeight }));
+  ls.sort((a, b) => b.y - a.y); // os mais perto da câmara (mais abaixo) ficam no sítio
+  const placed = [];
+  for (const l of ls) {
+    l.x = Math.max(l.w / 2 + 4, Math.min(W - l.w / 2 - 4, l.x));
+    for (let k = 0; k < 8; k++) {
+      const hit = placed.find(o => Math.abs(o.x - l.x) < (o.w + l.w) / 2 + 2 && l.y > o.y - o.h - 2 && l.y - l.h < o.y + 2);
+      if (!hit) break;
+      l.y = hit.y - hit.h - 3;
+    }
+    l.y = Math.max(l.h + 4, Math.min(H - 4, l.y));
+    placed.push(l);
+    l.el.style.left = l.x.toFixed(1) + 'px'; l.el.style.top = l.y.toFixed(1) + 'px';
+  }
 }
 
 /* ——— Toque, rato e teclado ——— */
@@ -611,6 +631,7 @@ function renderField() {
           <div class="cf-hud cf-hud-tr" role="group" aria-label="${esc(T('Vista'))}">
             <button type="button" class="cf-ib" data-cam="reset" aria-label="${esc(T('Repor a vista'))}" title="${esc(T('Repor a vista'))}">⟲</button>
             <button type="button" class="cf-ib cf-ib-n" data-cam="north" aria-pressed="false" aria-label="${esc(T('Alinhar com o Norte verdadeiro'))}" title="${esc(T('Alinhar com o Norte verdadeiro'))}">N</button>
+            <button type="button" class="cf-ib" data-cam="fit" aria-label="${esc(T('Enquadrar todos'))}" title="${esc(T('Enquadrar todos'))}">⤢</button>
             <button type="button" class="cf-ib" data-cam="top" aria-label="${esc(T('Ver de cima'))}" title="${esc(T('Ver de cima'))}">▣</button>
             <button type="button" class="cf-ib" data-cam="in" aria-label="${esc(T('Aproximar'))}" title="${esc(T('Aproximar'))}">＋</button>
             <button type="button" class="cf-ib" data-cam="out" aria-label="${esc(T('Afastar'))}" title="${esc(T('Afastar'))}">−</button>
@@ -627,6 +648,7 @@ function renderField() {
     if (b.dataset.cam === 'north') { setNorth(!north.on); return; }
     if (north.on) setNorth(false);
     ({ reset: () => Object.assign(c, { az: .32, el: .78, dist: 12.5, tx: 0, tz: .2 }), top: () => Object.assign(c, { el: 1.5, az: 0, dist: Math.max(c.dist, 15), tx: 0, tz: 0 }),
+      fit: () => fitAll(),
       in: () => { c.dist = Math.max(5, c.dist * .85); }, out: () => { c.dist = Math.min(20, c.dist * 1.15); } })[b.dataset.cam]();
     requestRender();
   };
@@ -639,11 +661,31 @@ function renderField() {
     $('cf-hint').textContent = matchMedia('(pointer: coarse)').matches ? T('Arraste para mover · rode pelo anel · dois dedos para aproximar') : T('Arraste para mover · rode pelo anel dourado · arraste o chão para girar o campo');
     $('cf-stage').classList.add('is-ready');
     syncFigures();
+    bringIntoView();
   }).catch(() => {
     const h = $('cf-hint'); if (!h) return;
     h.classList.add('is-error');
     h.innerHTML = `${esc(T('Este aparelho não consegue mostrar o campo em 3D.'))} <button type="button" class="anc-btn" onclick="ancView('circle')">${esc(T('Usar o círculo'))}</button>`;
   });
+}
+
+/* Enquadrar: a vista ajusta-se a quem está no campo */
+function fitAll() {
+  const ps = [...shownNow(), ...emosNow()].map(posOf); if (!ps.length || !K) return;
+  const xs = ps.map(f => f.x), zs = ps.map(f => f.z);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+  const r = Math.max(1.2, ...ps.map(f => Math.hypot(f.x - cx, f.z - cz))) + .9;
+  Object.assign(K.cam, { tx: Math.max(-4, Math.min(4, cx)), tz: Math.max(-4, Math.min(4, cz)), dist: Math.max(6, Math.min(20, r * 2.5 + 3)) });
+  requestRender();
+}
+/* No PC, ao abrir o campo, ele sobe para o topo do ecrã (por baixo do cabeçalho e do aviso não se via) */
+let scrolledOnce = false;
+function bringIntoView() {
+  const c = document.querySelector('#anc-view .cf');
+  if (!c || scrolledOnce || innerWidth < 1024) return;
+  scrolledOnce = true;
+  // depois de a navegação voltar ao topo da página, e só se a pessoa ainda não desceu
+  setTimeout(() => { if (c.isConnected && scrollY < 40 && c.getBoundingClientRect().top > innerHeight * .4) c.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, 300);
 }
 
 /* ——— Painel lateral ——— */
@@ -662,6 +704,7 @@ function hud() {
   const g = guided() && G();
   let x = '';
   if (!g) x = `<button type="button" class="cf-chip" data-hud="add">＋ ${esc(T('Juntar pessoa'))}</button>`;
+  if (S().exampleBak) x = `<span class="cf-chip is-gold">${esc(T('Exemplo'))}: ${esc(T((EXAMPLES[S().example] || {}).t || ''))}</span><button type="button" class="cf-chip" data-hud="mine">↩ ${esc(T('Voltar à minha constelação'))}</button>`;
   else if (g.init) x = `<span class="cf-chip is-gold">${esc(T('Imagem inicial guardada'))}</span>`;
   if (g && g.init && g.sol) x = `<span class="cf-seg" role="group" aria-label="${esc(T('Antes e depois'))}"><button type="button" data-peek="init" aria-pressed="${peek === 'init'}">${esc(T('Antes'))}</button><button type="button" data-peek="" aria-pressed="${!peek}">${esc(T('Agora'))}</button></span>`;
   // barra rápida da pessoa escolhida no modo guiado
@@ -672,6 +715,7 @@ function hud() {
   h.innerHTML = x;
   h.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.hud === 'mine') { backToMine(); return; }
     if (b.dataset.hud === 'add') { const q = A.add(nextRel()); fOf(q); choose(q.id); return; }
     if ('peek' in b.dataset) { peek = b.dataset.peek || null; sel = null; syncFigures(); renderSide(); return; }
     if (b.dataset.q) turn(+b.dataset.q);
@@ -700,9 +744,9 @@ function updateCompass() {
 /* Para quem olha (a mais próxima dentro de 25°), ou «para fora do campo» */
 function looksAt(p, list = shown()) {
   const f = posOf(p);
-  if (poseOf(p) === 'lie') return null;
+  if (isEmo(p) || poseOf(p) === 'lie') return null;
   let best = null;
-  for (const q of list) {
+  for (const q of [...list, ...emosNow()]) {
     if (q.id === p.id) continue;
     const g = posOf(q), d = Math.hypot(g.x - f.x, g.z - f.z);
     let diff = Math.abs(dirTo(f, g) - f.dir); diff = Math.min(diff, 360 - diff);
@@ -713,7 +757,8 @@ function looksAt(p, list = shown()) {
 function looksWord(p) {
   if (poseOf(p) === 'lie') return T('Deitado/a, de rosto para cima.');
   const b = looksAt(p);
-  return b ? `${T('Olha para')} ${nameOf(b.q)}.` : T('Olha para fora do campo.');
+  if (!b) return T('Olha para fora do campo.');
+  return b.q.id === ME ? T('Olha para mim.') : `${T('Olha para')} ${nameOf(b.q)}.`;
 }
 /* Onde está, em palavras, visto por mim */
 function whereWord(p) {
@@ -744,9 +789,10 @@ function renderList(host) {
     <p class="anc-how">${esc(T('Coloque cada pessoa a partir do que sente, sem pensar muito. Para onde olha conta tanto como o lugar: a frente tem rosto e a runa dourada, as costas têm o manto.'))}</p>
     <ul class="cf-cardinals" aria-label="${esc(T('Pontos cardeais'))}">${CARDINALS.map((c, i) => { const m = markOf(i); return `<li><button type="button" data-mark="${i}" title="${esc(T('Abrir a ficha'))}"><span class="cf-rune" aria-hidden="true">${m.glyph}</span><span><b>${esc(T(c.name))}</b> · <span translate="no">${m.name}</span> · ${esc(T(c.el))}</span></button></li>`; }).join('')}</ul>
     <label class="cf-lookat">${esc(T('Marcas dos pontos cardeais'))}<select id="cf-set">${Object.entries(CARD_SETS).map(([k, v]) => `<option value="${k}"${cardSet() === v ? ' selected' : ''}>${esc(T(v.label))}</option>`).join('')}</select></label>
-    ${n || emos().length ? `<ol class="anc-roll">${[meP(), ...s.people].map(q => `<li><button type="button" data-pick="${esc(q.id)}"><i class="dot-${q.id === ME ? 'me' : q.side || 'o'}" aria-hidden="true"></i><span class="anc-roll-rel">${esc(q.id === ME ? T('Eu') : T(A.relName(q.rel)))}</span>${q.name ? `<span class="anc-roll-name" translate="no">${esc(q.name)}</span>` : ''}<span class="cf-roll-look">${esc(looksWord(q))}</span></button></li>`).join('')}${emos().map(e => `<li><button type="button" data-pick="${esc(e.id)}"><i class="cf-emo-dot" style="background:${esc(e.col)}" aria-hidden="true"></i><span class="anc-roll-rel">${esc(emoName(e))}</span><span class="cf-roll-look">${esc(T('Emoção'))} ${esc(quarterWord(e.f))}</span></button></li>`).join('')}</ol>` : ''}
+    ${n || emos().length ? `<ol class="anc-roll">${[meP(), ...s.people].map(q => `<li><button type="button" data-pick="${esc(q.id)}"><i class="dot-${q.id === ME ? 'me' : q.side || 'o'}" aria-hidden="true"></i><span class="anc-roll-rel">${esc(q.id === ME ? T('Eu') : A.roleName(q))}</span>${q.name ? `<span class="anc-roll-name" translate="no">${esc(q.name)}</span>` : ''}<span class="cf-roll-look">${esc(looksWord(q))}</span></button></li>`).join('')}${emos().map(e => `<li><button type="button" data-pick="${esc(e.id)}"><i class="cf-emo-dot" style="background:${esc(e.col)}" aria-hidden="true"></i><span class="anc-roll-rel">${esc(emoName(e))}</span><span class="cf-roll-look">${esc(T('Emoção'))} ${esc(quarterWord(e.f))}</span></button></li>`).join('')}</ol>` : ''}
     ${addChips('quick', ['mae', 'pai', 'avo_mf', 'avo_pm', 'par', 'destino'])}
     ${emoChips()}
+    ${examplesBlock()}
     <div class="anc-panel-actions">
       <button type="button" class="anc-btn anc-btn-primary" data-act="guide">${esc(T('Começar uma constelação guiada'))}</button>
       ${n ? `<button type="button" class="anc-btn" data-act="png">${esc(T('Guardar imagem'))}</button>
@@ -759,6 +805,7 @@ function renderList(host) {
     const pk = e.target.closest('[data-pick]'); if (pk) { choose(pk.dataset.pick); return; }
     const q = e.target.closest('[data-quick]'); if (q) { const p = A.add(q.dataset.quick); placeNew(p); choose(p.id); return; }
     const em = e.target.closest('[data-emo]'); if (em) { addEmo(em.dataset.emo); return; }
+    const ex = e.target.closest('[data-ex]'); if (ex) { loadExample(+ex.dataset.ex); return; }
     const a = e.target.closest('[data-act]'); if (!a) return;
     if (a.dataset.act === 'guide') setMode('guide');
     if (a.dataset.act === 'png') savePNG();
@@ -783,7 +830,7 @@ function renderPerson(host, p) {
   const isMe = p.id === ME, f = fOf(p), others = shown().filter(q => q.id !== p.id);
   host.innerHTML = `
     <div class="anc-panel-top">
-      <h3 class="font-cinzel anc-panel-title">${esc(isMe ? T('Eu') : T(A.relName(p.rel)))}</h3>
+      <h3 class="font-cinzel anc-panel-title">${esc(isMe ? T('Eu') : A.roleName(p))}</h3>
       <button type="button" class="sd-close" aria-label="${esc(T('Fechar'))}" data-act="close"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
     </div>
     <div class="cf-dir">
@@ -791,7 +838,7 @@ function renderPerson(host, p) {
       <div class="cf-dir-tools">
         <p class="cf-sub">${esc(T('Para onde olha'))}</p>
         <div class="cf-row"><button type="button" class="anc-chip" data-turn="-45">↺ 45°</button><button type="button" class="anc-chip" data-turn="-15">↺ 15°</button><button type="button" class="anc-chip" data-turn="15">↻ 15°</button><button type="button" class="anc-chip" data-turn="45">↻ 45°</button></div>
-        <label class="cf-lookat">${esc(T('Olhar para…'))}<select id="cf-lookat"><option value="">—</option>${others.map(q => `<option value="${esc(q.id)}">${esc(nameOf(q))}</option>`).join('')}<option value="out">${esc(T('Para fora do campo'))}</option></select></label>
+        <label class="cf-lookat">${esc(T('Olhar para…'))}<select id="cf-lookat"><option value="">—</option>${[...others, ...emos()].map(q => `<option value="${esc(q.id)}">${esc(nameOf(q))}</option>`).join('')}<option value="out">${esc(T('Para fora do campo'))}</option></select></label>
         <p class="cf-looks" id="cf-looks">${esc(looksWord(p))}</p>
         <p class="cf-quarter" id="cf-quarter">${esc(T('Está'))} ${esc(quarterWord(f))}.</p>
       </div>
@@ -799,6 +846,7 @@ function renderPerson(host, p) {
     <div class="anc-form">
       ${isMe ? '' : `<label>${esc(T('Nome (opcional)'))}<input id="cf-f-name" type="text" maxlength="60" autocomplete="off" value="${esc(p.name)}" placeholder="${esc(T('Como o/a chama'))}" translate="no"></label>
       <label>${esc(T('Quem é'))}<select id="cf-f-rel">${Object.entries(RELS).map(([k, r]) => `<option value="${k}"${k === p.rel ? ' selected' : ''}>${esc(T(r[0]))}</option>`).join('')}</select></label>
+      ${A.OF_RELS.includes(p.rel) ? `<label>${esc(T('De quem é'))}<select id="cf-f-of">${Object.entries(A.OF).map(([k, o]) => `<option value="${k}"${(p.of || 'eu') === k ? ' selected' : ''}>${esc(T(o[0]))}</option>`).join('')}</select></label>` : ''}
       <label>${esc(T('Linha'))}<select id="cf-f-side">${Object.entries(A.SIDES).map(([k, n]) => `<option value="${k}"${k === p.side ? ' selected' : ''}>${esc(T(n))}</option>`).join('')}</select></label>
       <label class="anc-check"><input id="cf-f-dead" type="checkbox"${p.dead ? ' checked' : ''}> ${esc(T('Já partiu'))}</label>`}
       <div class="anc-wide"><p class="cf-sub">${esc(T('Postura'))}</p>
@@ -818,7 +866,8 @@ function renderPerson(host, p) {
     if (isMe) { S().meNote = $('cf-f-note').value; A.save(); return; }
     p.name = $('cf-f-name').value.trim();
     const rel = $('cf-f-rel').value;
-    if (rel !== p.rel) { p.rel = rel; $('cf-f-side').value = p.side = (RELS[rel] || RELS.outro)[2]; host.querySelector('.anc-panel-title').textContent = T(A.relName(rel)); }
+    if (rel !== p.rel) { p.rel = rel; $('cf-f-side').value = p.side = (RELS[rel] || RELS.outro)[2]; host.querySelector('.anc-panel-title').textContent = A.roleName(p); }
+    const of = $('cf-f-of'); if (of && of.value !== (p.of || 'eu')) { p.of = of.value; if (A.OF[p.of][2]) $('cf-f-side').value = A.OF[p.of][2]; host.querySelector('.anc-panel-title').textContent = A.roleName(p); }
     p.side = $('cf-f-side').value;
     const wasDead = !!p.dead; p.dead = $('cf-f-dead').checked;
     if (p.dead !== wasDead && !p.poseSet) delete p.pose;
@@ -826,7 +875,7 @@ function renderPerson(host, p) {
     A.save(); syncFigures();
   };
   ['cf-f-name', 'cf-f-note'].forEach(id => $(id) && $(id).addEventListener('input', upd));
-  ['cf-f-rel', 'cf-f-side', 'cf-f-dead'].forEach(id => $(id) && $(id).addEventListener('change', () => { upd(); renderSide(); }));
+  ['cf-f-rel', 'cf-f-of', 'cf-f-side', 'cf-f-dead'].forEach(id => $(id) && $(id).addEventListener('change', () => { upd(); renderSide(); }));
   $('cf-lookat').addEventListener('change', e => {
     const v = e.target.value; if (!v) return;
     if (v === 'out') f.dir = norm(Math.atan2(f.x, -f.z) * 180 / Math.PI);
@@ -878,6 +927,8 @@ function renderEmo(host, e) {
       <label class="anc-wide">${esc(T('Que emoção é'))}<input id="cf-e-name" type="text" maxlength="40" autocomplete="off" list="cf-e-list" value="${esc(emoName(e) === T('Emoção') ? '' : emoName(e))}" placeholder="${esc(T('Medo, raiva, luto…'))}"><datalist id="cf-e-list">${EMOS.map(([n]) => `<option value="${esc(T(n))}"></option>`).join('')}</datalist></label>
       <div class="anc-wide"><p class="cf-sub">${esc(T('Cor'))}</p>
         <div class="cf-row cf-swatches" role="group" aria-label="${esc(T('Cor'))}">${EMOS.map(([n, c]) => `<button type="button" class="cf-swatch" data-col="${c}" style="background:${c}" aria-label="${esc(T(n))}" aria-pressed="${e.col === c}"></button>`).join('')}</div></div>
+      <div class="anc-wide cf-row cf-give"><label class="cf-lookat">${esc(T('Pertence a'))}<select id="cf-e-to">${shown().map(q => `<option value="${esc(q.id)}">${esc(nameOf(q))}</option>`).join('')}</select></label>
+        <button type="button" class="anc-btn" data-act="give">${esc(T('Devolver com respeito'))}</button></div>
       <label class="anc-wide">${esc(T('O que sinto'))}<textarea id="cf-e-note" rows="3" maxlength="2000" translate="no">${esc(e.note || '')}</textarea></label>
     </div>
     <div class="anc-panel-actions">
@@ -894,6 +945,13 @@ function renderEmo(host, e) {
   host.onclick = ev => {
     const b = ev.target.closest('button'); if (!b) return;
     if (b.dataset.col) { e.col = b.dataset.col; A.save(); syncFigures(); host.querySelectorAll('.cf-swatch').forEach(x => x.setAttribute('aria-pressed', String(x === b))); host.querySelector('.cf-emo-title .cf-emo-dot').style.background = e.col; }
+    else if (b.dataset.act === 'give') {
+      const to = findF($('cf-e-to').value); if (!to) return;
+      const from = nearestTo(fOf(e)), f = fOf(to);
+      [e.f.x, e.f.z] = clampR(+(f.x + .45).toFixed(2), +(f.z + .35).toFixed(2));
+      if (guided() && from && from.id !== to.id) G().log.push(`${nameOf(from)} → ${nameOf(to)}: «${T('O que é teu deixo contigo, com respeito.')}» (${emoName(e)})`);
+      A.save(); syncFigures(); toast(`${emoName(e)} ${T('volta para junto de')} ${nameOf(to)}.`); choose(null);
+    }
     else if (b.dataset.act === 'close') choose(null);
     else if (b.dataset.act === 'remove') { S().emos = emos().filter(x => x.id !== e.id); A.save(); choose(null); toast(T('Tirado do campo.')); }
   };
@@ -902,28 +960,79 @@ function renderEmo(host, e) {
 /* ——— Constelação guiada ——— */
 function snapshot() {
   const o = {};
-  for (const p of shown()) { const f = fOf(p); o[p.id] = { x: f.x, z: f.z, dir: f.dir }; }
+  for (const p of [...shown(), ...emos()]) { const f = fOf(p); o[p.id] = { x: f.x, z: f.z, dir: f.dir }; }
   return o;
 }
-/* Pistas do campo (pertença, olhar, pais), segundo Hellinger e Diviné */
+/* Geometria das pistas */
+const segInfo = (a, b, c) => { // c em relação ao segmento a–b: t (0..1 ao longo) e distância
+  const dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz || 1;
+  const t = ((c.x - a.x) * dx + (c.z - a.z) * dz) / L2;
+  return { t, d: Math.hypot(a.x + t * dx - c.x, a.z + t * dz - c.z) };
+};
+const between = (a, b, c) => { const i = segInfo(posOf(a), posOf(b), posOf(c)); return i.t > .15 && i.t < .85 && i.d < .75; };
+const sameWay = (p, q) => { let d = Math.abs(posOf(p).dir - posOf(q).dir); d = Math.min(d, 360 - d); return d <= 30; };
+const who = p => p.id === ME ? T('Você') : nameOf(p); // nas pistas, «eu» é «você»
+const lookedBy = (t, list) => list.filter(q => q.id !== t.id && looksAt(q, list)?.q.id === t.id);
+const isKid = p => ['filha', 'filho', 'crianca', 'bebe'].includes(p.rel) && (p.of || 'eu') === 'eu';
+const PARENTS_OF = { mae: ['avo_mf', 'avo_mm'], pai: ['avo_pf', 'avo_pm'] };
+
+/* Pistas do campo (pertença, olhar, pais, filhos, destino, emoções), segundo Hellinger e Diviné.
+   São pistas, não diagnósticos: cada uma traz a frase que costuma ajudar. */
 function hints() {
-  const list = shown(), out = [];
+  const list = shown(), out = [], me = list.find(p => p.id === ME);
   const standing = list.filter(p => poseOf(p) !== 'lie');
-  for (const p of standing) {
-    if (p.rel === 'destino') continue;
-    if (!looksAt(p, list)) out.push({ id: p.id, kind: 'out', text: p.id === ME ? T('Você olha para fora do campo. Quando alguém olha fixo numa direção, pode faltar alguém ali.') : `${nameOf(p)} ${T('olha para fora do campo. Quando alguém olha fixo numa direção, pode faltar alguém ali.')}`, btn: T('Pôr alguém onde olha') });
-  }
-  for (const p of list.filter(q => poseOf(q) === 'lie')) {
-    if (!standing.some(q => looksAt(q, list)?.q.id === p.id))
-      out.push({ id: p.id, kind: 'unseen', text: `${T('Ninguém olha para')} ${nameOf(p)}. ${T('Todos têm o mesmo direito de pertencer, também quem partiu ou foi esquecido.')}` });
-  }
   const mae = list.find(p => p.rel === 'mae'), pai = list.find(p => p.rel === 'pai');
+  // quem olha para fora; mas quem olha na mesma direção que eu, à minha frente ou ao meu lado, olha para a vida
+  const parentsBehindMe = me && [mae, pai].some(q => q && looksAt(q, list)?.q.id === ME);
+  for (const p of standing) {
+    if (p.rel === 'destino' || looksAt(p, list)) continue;
+    const life = p.id === ME ? parentsBehindMe : me && sameWay(p, me);
+    if (life) out.push({ id: p.id, kind: 'life', text: p.id === ME ? T('Você olha em frente, para a vida, com os pais atrás de si.') : `${nameOf(p)} ${T('olha em frente, para a vida, na mesma direção que você.')}` });
+    else out.push({ id: p.id, kind: 'out', text: p.id === ME ? T('Você olha para fora do campo. Quando alguém olha fixo numa direção, pode faltar alguém ali.') : `${nameOf(p)} ${T('olha para fora do campo. Quando alguém olha fixo numa direção, pode faltar alguém ali.')}`, btn: T('Pôr alguém onde olha') });
+  }
+  // quem ninguém vê: deitado, ou de pé e afastado de todos
+  for (const p of list) {
+    if (p.id === ME || p.rel === 'destino' || lookedBy(p, list).length) continue;
+    const f = posOf(p), alone = Math.hypot(f.x, f.z) > R * .8 || list.every(q => q.id === p.id || Math.hypot(posOf(q).x - f.x, posOf(q).z - f.z) > 2.5);
+    if (poseOf(p) === 'lie') out.push({ id: p.id, kind: 'unseen', text: `${T('Ninguém olha para')} ${nameOf(p)}. ${T('Todos têm o mesmo direito de pertencer, também quem partiu ou foi esquecido.')}`, say: 'Tu pertences.' });
+    else if (alone) out.push({ id: p.id, kind: 'excluded', text: `${T('Ninguém olha para')} ${nameOf(p)}, ${T('que está afastado/a de todos. Pode ser alguém de quem a família não fala.')}`, say: 'Eu vejo-te. Tens um lugar no meu coração.' });
+  }
+  // pais de costas um para o outro
   if (mae && pai && poseOf(mae) !== 'lie' && poseOf(pai) !== 'lie') {
     const a = fOf(mae).dir * Math.PI / 180, b = fOf(pai).dir * Math.PI / 180;
     const dot = Math.sin(a) * Math.sin(b) + Math.cos(a) * Math.cos(b);
     const fm = fOf(mae), fp = fOf(pai);
     const away = Math.sin(a) * (fp.x - fm.x) - Math.cos(a) * (fp.z - fm.z) < 0 && Math.sin(b) * (fm.x - fp.x) - Math.cos(b) * (fm.z - fp.z) < 0;
     if (away && dot < .5) out.push({ kind: 'parents', text: T('A mãe e o pai estão de costas um para o outro.') });
+  }
+  // uma criança entre os pais, e os pais olham para ela e não um para o outro
+  const couples = [];
+  if (mae && pai) couples.push([mae, pai, list.filter(q => q.id === ME || ['irma', 'irmao'].includes(q.rel) || (['crianca', 'bebe'].includes(q.rel) && q.of === 'mae'))]);
+  if (me) for (const c of list.filter(q => q.rel === 'par' || (q.rel === 'ex_par' && (q.of || 'eu') === 'eu'))) couples.push([me, c, list.filter(isKid)]);
+  for (const [a, b, kids] of couples) for (const k of kids) {
+    if (poseOf(k) === 'lie' || !between(a, b, k)) continue;
+    const seen = [a, b].filter(x => looksAt(x, list)?.q.id === k.id).length;
+    out.push({ id: k.id, kind: 'triangle', text: `${who(k)} ${T(k.id === ME ? 'está entre' : 'está entre')} ${who(a)} ${T('e')} ${who(b)}${seen ? `, ${T('e os pais olham para a criança e não um para o outro')}` : ''}. ${T('Uma criança no meio do casal costuma carregar o que é dos dois.')}`, say: 'O que é entre vocês fica convosco. Eu sou só a criança.' });
+  }
+  // um filho no lugar de um dos pais: entre o pai/mãe e os pais dele, ou de frente para ele
+  const pairs = [];
+  for (const [r, gp] of Object.entries(PARENTS_OF)) { const par = list.find(q => q.rel === r); if (par && me) for (const g of list.filter(q => gp.includes(q.rel))) pairs.push([me, par, g]); }
+  if (me) for (const k of list.filter(isKid)) { if (mae) pairs.push([k, me, mae]); if (pai) pairs.push([k, me, pai]); }
+  for (const [kid, par, g] of pairs) {
+    if (poseOf(kid) === 'lie' || !between(par, g, kid)) continue;
+    out.push({ id: kid.id, kind: 'parentified', text: `${who(kid)} ${T('está entre')} ${who(par)} ${T('e')} ${who(g)}, ${T('no lugar de quem veio antes. Pode estar a cuidar dos pais como se fosse pai ou mãe deles.')}`, say: 'Tu és o grande e eu sou o pequeno. Tu dás, eu tomo.' });
+  }
+  // de costas para o destino
+  const fate = list.find(q => q.rel === 'destino');
+  if (me && fate) {
+    let a = dirTo(posOf(me), posOf(fate)) - posOf(me).dir; a = Math.abs(((a % 360) + 540) % 360 - 180);
+    if (a > 120) out.push({ id: ME, kind: 'fate', text: T('Você está de costas para o seu destino. O que fica atrás pode ser o que ainda não se pode olhar.'), say: 'Eu olho para o que me espera.' });
+  }
+  // emoções: quem olha para elas, e as que ninguém vê
+  for (const e of emosNow()) {
+    const by = lookedBy(e, list), near = nearestTo(posOf(e));
+    if (by.length) out.push({ id: e.id, kind: 'emo', text: `${by.map(who).join(' ' + T('e') + ' ')} ${T(by.length > 1 ? 'olham para' : 'olha para')} ${T('a emoção')} ${emoName(e)}${near ? `, ${T('que está junto de')} ${who(near)}` : ''}.${near && !by.includes(near) ? ` ${T('Pode estar a carregá-lo/a por')} ${who(near)}.` : ''}`, say: near && !by.includes(near) ? 'O que é teu deixo contigo, com respeito.' : '' });
+    else out.push({ id: e.id, kind: 'emo', text: `${T('Ninguém olha para')} ${T('a emoção')} ${emoName(e)}${near ? `, ${T('junto de')} ${who(near)}` : ''}. ${T('Uma emoção que ninguém vê costuma passar para a geração seguinte.')}` });
   }
   return out;
 }
@@ -935,11 +1044,12 @@ function renderGuide(host) {
   if (st === 1) body = `
     <h3 class="cf-h">${esc(T('O que quer olhar?'))}</h3>
     <p class="anc-how">${esc(T('Uma pergunta curta e verdadeira. Por exemplo: «Porque me custa separar-me da minha mãe?»'))}</p>
-    <div class="anc-form"><label class="anc-wide">${esc(T('A minha pergunta'))}<textarea id="cf-g-q" rows="3" maxlength="500" translate="no">${esc(g.q || '')}</textarea></label></div>`;
+    <div class="anc-form"><label class="anc-wide">${esc(T('A minha pergunta'))}<textarea id="cf-g-q" rows="3" maxlength="500" translate="no">${esc(g.q || '')}</textarea></label></div>
+    ${examplesBlock()}`;
   else if (st === 2) body = `
     <h3 class="cf-h">${esc(T('Quem entra no campo?'))}</h3>
     <p class="anc-how">${esc(T('Comece com poucos: você e uma ou duas pessoas. Outras podem entrar depois, quando o campo o mostrar.'))}</p>
-    <div class="cf-who">${people.map(p => `<label class="anc-check"><input type="checkbox" data-who="${esc(p.id)}"${g.who.includes(p.id) ? ' checked' : ''}> <span>${esc(T(A.relName(p.rel)))}${p.name ? ` · <span translate="no">${esc(p.name)}</span>` : ''}</span></label>`).join('') || `<p class="cf-muted">${esc(T('Ainda não há ninguém. Junte a mãe e o pai, ou quem sentir.'))}</p>`}</div>
+    <div class="cf-who">${people.map(p => `<label class="anc-check"><input type="checkbox" data-who="${esc(p.id)}"${g.who.includes(p.id) ? ' checked' : ''}> <span>${esc(A.roleName(p))}${p.name ? ` · <span translate="no">${esc(p.name)}</span>` : ''}</span></label>`).join('') || `<p class="cf-muted">${esc(T('Ainda não há ninguém. Junte a mãe e o pai, ou quem sentir.'))}</p>`}</div>
     ${addChips('gadd', ['mae', 'pai', 'avo_mf', 'avo_pm', 'irma', 'irmao', 'par', 'destino'])}
     ${emoChips()}`;
   else if (st === 3) body = `
@@ -950,8 +1060,9 @@ function renderGuide(host) {
     const hs = hints();
     body = `
     <h3 class="cf-h">${esc(T('Sentir o campo'))}</h3>
+    ${S().exampleBak && EXAMPLES[S().example] ? `<p class="note cf-note cf-learn"><b>${esc(T('Neste exemplo'))}:</b> ${esc(T(EXAMPLES[S().example].learn))}</p>` : ''}
     <p class="anc-how">${esc(T('Olhe para cada pessoa, ou entre no lugar dela, e note o que se mostra: calor, frio, peso, vontade de se virar.'))}</p>
-    ${hs.length ? `<ul class="cf-hints">${hs.map((h, i) => `<li class="note cf-note">${esc(h.text)}${h.btn ? ` <button type="button" class="anc-btn" data-hint="${i}">${esc(h.btn)}</button>` : ''}</li>`).join('')}</ul>` : `<p class="cf-muted">${esc(T('O campo não mostra pistas fortes. Confie no que sente.'))}</p>`}
+    ${hs.length ? `<ul class="cf-hints">${hs.map((h, i) => `<li class="note cf-note${h.kind === 'life' ? ' is-calm' : ''}">${esc(h.text)}${h.say ? ` <span class="cf-say-hint">${esc(T('Frase que costuma ajudar:'))} «${esc(T(h.say))}»</span>` : ''}${h.btn ? ` <button type="button" class="anc-btn" data-hint="${i}">${esc(h.btn)}</button>` : ''}</li>`).join('')}</ul>` : `<p class="cf-muted">${esc(T('O campo não mostra pistas fortes. Confie no que sente.'))}</p>`}
     <details class="cf-where"><summary>${esc(T('Onde está cada um'))}</summary><ul>${shown().map(p => `<li><b>${esc(nameOf(p))}</b> ${esc(quarterWord(posOf(p)))}</li>`).join('')}</ul></details>
     <div class="cf-row cf-floor"><label class="cf-lookat">${esc(T('Alguém olha para o chão?'))}<select id="cf-g-floor"><option value="">—</option>${shown().filter(p => poseOf(p) !== 'lie').map(p => `<option value="${esc(p.id)}">${esc(nameOf(p))}</option>`).join('')}</select></label></div>
     <p class="cf-cite">${esc(T('Quando um representante olha para o chão, costuma estar a olhar para alguém que já partiu (Hellinger).'))}</p>
@@ -990,6 +1101,7 @@ function renderGuide(host) {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.dataset.go) { go(+b.dataset.go); return; }
     if ('emo' in b.dataset) { addEmo(b.dataset.emo); return; }
+    if (b.dataset.ex) { loadExample(+b.dataset.ex); return; }
     if (b.dataset.gadd) { const p = A.add(b.dataset.gadd); placeNew(p); g.who.push(p.id); A.save(); syncFigures(); renderSide(); return; }
     if (b.dataset.hint) { const h = hints()[+b.dataset.hint]; if (h && h.kind === 'out') addInFront(findF(h.id), 'esquecido', 1.8); return; }
     if (b.dataset.say) {
@@ -1029,12 +1141,15 @@ function addInFront(p, rel, dist) {
    os mais antigos mais atrás, os irmãos ao meu lado, os filhos e o destino à frente. */
 function orderOfLove() {
   const list = shown().filter(p => p.id !== ME);
+  // cada emoção acompanha quem a carrega (quem está mais perto antes de mudar)
+  const holders = emos().map(e => [e, nearestTo(fOf(e))]);
   const me = fOf(meP()); Object.assign(me, { x: 0, z: 1.1, dir: 180 });
   const rowZ = { 3: -2.8, 2: -1.8, 1: -.6, 0: 1.1, '-1': 2.3 };
-  const rows = {};
+  const rows = {}, exes = [];
   for (const p of list) {
     if (p.rel === 'destino') { p.f = { x: 0, z: 3.5, dir: 0 }; continue; }
-    const g = A.genOf(p), side = p.side || 'o';
+    if (p.rel === 'ex_par') { exes.push(p); continue; }
+    const g = Math.max(-1, Math.min(3, A.genOf(p))), side = p.side || 'o';
     (rows[`${g}|${side}`] = rows[`${g}|${side}`] || []).push(p);
   }
   for (const [k, ps] of Object.entries(rows)) {
@@ -1047,10 +1162,88 @@ function orderOfLove() {
       else if (side === 'o') x = (i % 2 ? 1 : -1) * (2.3 + Math.floor(i / 2) * .9);
       else x = (side === 'm' ? -1 : 1) * (.75 + i * .95);
       const [cx, cz] = clampR(x, z);
+      // todos olham na mesma direção: os de trás apoiam, os da frente olham para a vida
       p.f = { x: +cx.toFixed(2), z: +cz.toFixed(2), dir: 180 };
     });
   }
+  // ex-companheiros: ao lado de quem foi o par, um pouco atrás (vieram antes)
+  exes.forEach((p, i) => {
+    const o = p.of || 'eu', g = A.genOf(p), z = (rowZ[Math.max(-1, Math.min(3, g))] ?? .9) - .55;
+    const sx = o === 'mae' || o === 'avos_m' ? -1 : o === 'pai' || o === 'avos_p' ? 1 : -1;
+    const [cx, cz] = clampR(sx * (o === 'eu' ? 1.4 + i * .8 : 2.2 + i * .8), z);
+    p.f = { x: +cx.toFixed(2), z: +cz.toFixed(2), dir: 180 };
+  });
+  for (const [e, h] of holders) if (h) { const f = fOf(h); const [cx, cz] = clampR(f.x + .45, f.z + .35); e.f = { x: +cx.toFixed(2), z: +cz.toFixed(2), dir: 0 }; }
   A.save(); syncFigures();
+}
+
+/* ——— Exemplos para aprender: os 12 casos da simulação de 2026-12-07 ———
+   Abrem com as pessoas já colocadas; a constelação da pessoa fica guardada e volta com um toque. */
+const xp = (id, rel, name, side, x, z, dir, extra = {}) => ({ id: 'x' + id, rel, name, side, dead: false, note: '', x: 50, y: 50, f: { x, z, dir }, ...extra });
+const xe = (id, name, x, z) => ({ id: 'xe' + id, kind: 'emo', name, col: (EMOS.find(([n]) => n === name) || EMOS[6])[1], note: '', f: { x, z, dir: 0 } });
+const EXAMPLES = [
+  { t: 'Pais de costas, eu no meio', q: 'Porque sinto que tenho de escolher entre o pai e a mãe?', me: { x: 0, z: .4, dir: 0 },
+    learn: 'Repare nos pais de costas um para o outro e em quem fica no meio. Na solução, os pais ficam lado a lado, atrás do filho.',
+    people: [xp('m', 'mae', 'Maria', 'm', -1.4, -.6, 270), xp('p', 'pai', 'João', 'p', 1.4, -.6, 90)] },
+  { t: 'Irmão que morreu cedo', q: 'De onde vem a tristeza da minha mãe?', me: { x: 0, z: 1.8, dir: 0 },
+    learn: 'A mãe olha para o chão, para o filho que partiu. Quando ele é visto por todos, a mãe pode voltar a olhar para os vivos.',
+    people: [xp('m', 'mae', 'Maria', 'm', -.8, -.4, 160), xp('p', 'pai', 'João', 'p', .9, -.4, 0), xp('i', 'irmao', 'Rui', 'o', -.6, .9, 0, { dead: true })] },
+  { t: 'A primeira mulher do pai', q: 'Porque é que o meu pai nunca está presente?', me: { x: 0, z: 2, dir: 0 },
+    learn: 'O pai olha para a ex-companheira. Quem veio antes tem o seu lugar; quando ela é reconhecida, o pai fica livre para a família de agora.',
+    people: [xp('p', 'pai', 'João', 'p', .5, -.5, 300), xp('m', 'mae', 'Maria', 'm', -.6, .2, 0), xp('x', 'ex_par', 'Ana', 'p', -2.6, -2.4, 120, { of: 'pai' })] },
+  { t: 'Um bebé que partiu antes de mim', q: 'Porque sinto que não tenho direito ao meu lugar?', me: { x: .4, z: 1.2, dir: 0 },
+    learn: 'O bebé da mãe que partiu é da minha geração e veio antes de mim. Dar-lhe o lugar de primeiro alivia o lugar de quem veio depois.',
+    people: [xp('m', 'mae', 'Maria', 'm', -.5, -1.4, 180), xp('p', 'pai', 'João', 'p', .9, -1.4, 180), xp('b', 'bebe', '', 'm', -1.3, .6, 0, { dead: true, of: 'mae' })] },
+  { t: 'A criança entre os pais', q: 'Porque é que o meu filho anda tão agitado?', me: { x: -1.2, z: -.2, dir: 90 },
+    learn: 'O filho está no meio do casal e os dois olham para ele. Na solução, os pais olham um para o outro e o filho fica à frente deles.',
+    people: [xp('par', 'par', 'Pedro', 'o', 1.2, -.2, 270), xp('f', 'filho', 'Tomás', 'o', 0, -.2, 0, { age: 'child' })] },
+  { t: 'A filha no lugar da mãe', q: 'Porque me sinto responsável pela minha mãe?', me: { x: 0, z: -.9, dir: 180 },
+    learn: 'A filha está entre a mãe e a avó, como se fosse mãe da própria mãe. Volta ao seu lugar com «Tu és a grande e eu sou a pequena».',
+    people: [xp('m', 'mae', 'Maria', 'm', 0, .5, 0), xp('av', 'avo_mf', 'Rosa', 'm', 0, -2.6, 180)] },
+  { t: 'Um medo herdado do avô', q: 'De onde vem o meu medo sem razão?', me: { x: .8, z: 1.6, dir: 330 },
+    learn: 'O medo está junto do neto, mas é do avô que viveu a guerra. Devolvê-lo com respeito («Devolver com respeito», na ficha da emoção) liberta quem veio depois.',
+    people: [xp('a', 'avo_pm', 'Joaquim', 'p', -.9, -1.4, 180), xp('p', 'pai', 'João', 'p', 1.2, -.3, 270)], emos: [xe('1', 'Medo', .3, .95)] },
+  { t: 'De costas para o destino', q: 'Porque não avanço na minha vida profissional?', me: { x: 0, z: .3, dir: 180 },
+    learn: 'Quem está de costas para o destino costuma estar a olhar para trás, para a família. Com os pais atrás, pode virar-se para a frente.',
+    people: [xp('d', 'destino', '', 'o', 0, -2, 180), xp('m', 'mae', 'Maria', 'm', 0, 2, 0)] },
+  { t: 'Divórcio: o ex, o novo par e os filhos', q: 'Como dou um bom lugar aos meus filhos depois do divórcio?', me: { x: 0, z: 0, dir: 0 },
+    learn: 'O primeiro companheiro tem o seu lugar como pai dos filhos. Os filhos ficam à frente, livres de escolher.',
+    people: [xp('x', 'ex_par', 'Paulo', 'o', 1.8, -1.6, 225), xp('np', 'par', 'Miguel', 'o', -1, .3, 45), xp('f1', 'filha', 'Inês', 'o', 1.5, 1.2, 315, { age: 'child' }), xp('f2', 'filho', 'Rui', 'o', 2.2, .7, 300, { age: 'child' })] },
+  { t: 'Adoção: as duas mães', q: 'Que lugar dou à minha mãe biológica?', me: { x: 0, z: 1, dir: 0 },
+    learn: 'A mãe biológica deu a vida; a mãe adotiva deu o cuidado. As duas têm lugar, atrás de quem foi adotado.',
+    people: [xp('ma', 'mae', 'Teresa', 'm', .9, -.5, 200), xp('mb', 'mae_bio', '', 'm', -2.5, -2.4, 135)] },
+  { t: 'O excluído de quem ninguém fala', q: 'Porque é que na família ninguém fala do tio Alberto?', me: { x: 0, z: 1.2, dir: 0 },
+    learn: 'Ninguém olha para o tio-avô, longe de todos. Quando volta a pertencer, o que se repetia na família pode descansar.',
+    people: [xp('m', 'mae', 'Maria', 'm', -.7, -.2, 180), xp('p', 'pai', 'João', 'p', .7, -.2, 180), xp('t', 'outro', 'Tio-avô Alberto', 'p', 3.9, -2.2, 60, { of: 'avos_p' })] },
+  { t: 'Raiva entre gerações', q: 'Como paro a raiva que passa de pai para filho?', me: { x: 0, z: 1.3, dir: 0 },
+    learn: 'A raiva fica junto do avô e desce pela linha. Cada um devolve o que não é seu, de pai para filho.',
+    people: [xp('b1', 'bisavo_m', 'Manuel', 'p', -.2, -3.4, 180), xp('a', 'avo_pm', 'Joaquim', 'p', -.1, -2.4, 180), xp('p', 'pai', 'João', 'p', 0, -1.2, 180), xp('m', 'mae', 'Maria', 'm', -1.3, -.9, 90),
+      xp('i', 'irma', 'Ana', 'o', -1.1, 1.4, 0), xp('i2', 'irmao', 'Luís', 'o', 1.1, 1.4, 0), xp('f', 'filho', 'Tiago', 'o', 0, 2.6, 0, { age: 'child' }), xp('ab', 'avo_pf', 'Lurdes', 'p', 1.4, -2.4, 270)],
+    emos: [xe('1', 'Raiva', .1, -1.8), xe('2', 'Culpa', -.9, .3)] }
+];
+function examplesBlock() {
+  return `<details class="cf-examples"${S().exampleBak ? ' open' : ''}><summary>${esc(T('Exemplos para aprender'))} (${EXAMPLES.length})</summary>
+    <p class="anc-how">${esc(T('Abrem já colocados, para ver como o campo mostra cada caso. A sua constelação fica guardada e volta com um toque.'))}</p>
+    <ol class="cf-ex-list">${EXAMPLES.map((x, i) => `<li><button type="button" data-ex="${i}">${esc(T(x.t))}</button></li>`).join('')}</ol></details>`;
+}
+function loadExample(i) {
+  const x = EXAMPLES[i], s = S(); if (!x) return;
+  if (!s.exampleBak) s.exampleBak = JSON.parse(JSON.stringify({ people: s.people, meF: s.meF, mePose: s.mePose, meNote: s.meNote, emos: s.emos || [], guide: s.guide || null }));
+  const copy = JSON.parse(JSON.stringify(x));
+  s.people = copy.people; s.meF = copy.me; delete s.mePose; s.meNote = ''; s.emos = copy.emos || [];
+  s.example = i;
+  s.guide = { active: true, step: 4, max: 6, q: T(x.q), who: s.people.map(p => p.id), log: [], feel: '' };
+  A.save(); peek = null; sel = null; mode = 'guide';
+  renderField(); toast(T('Exemplo aberto. A sua constelação ficou guardada.'));
+}
+function backToMine() {
+  const s = S(), b = s.exampleBak; if (!b) return;
+  Object.assign(s, { people: b.people, meF: b.meF, meNote: b.meNote || '', emos: b.emos || [] });
+  if (b.guide) s.guide = b.guide; else delete s.guide;
+  if (b.mePose) s.mePose = b.mePose; else delete s.mePose;
+  delete s.exampleBak; delete s.example;
+  A.save(); peek = null; sel = null; mode = s.guide && s.guide.active ? 'guide' : 'free';
+  renderField(); toast(T('Voltou à sua constelação.'));
 }
 
 /* ——— Diário e imagem ——— */
@@ -1085,6 +1278,6 @@ function savePNG() {
   document.body.appendChild(a); a.click(); a.remove();
 }
 
-A.view('field', 'Campo 3D', () => { sel = null; peek = null; if (mode === 'guide' && !(G() && G().active)) mode = 'free'; renderField(); }, true);
-window.CampoField = { get K() { return K; }, choose, setMode, hints, orderOfLove, looksWord, journalText, get sel() { return sel; } };
+A.view('field', 'Campo 3D', () => { scrolledOnce = false; sel = null; peek = null; if (mode === 'guide' && !(G() && G().active)) mode = 'free'; renderField(); }, true);
+window.CampoField = { get K() { return K; }, choose, setMode, hints, loadExample, backToMine, EXAMPLES, fitAll, orderOfLove, looksWord, journalText, get sel() { return sel; } };
 })();

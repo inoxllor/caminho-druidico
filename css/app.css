@@ -2820,3 +2820,13 @@ html.theme-lantern .cf-stage { filter: sepia(.6) hue-rotate(-30deg) saturate(1.6
 .cf-swatches { gap: .5rem; }
 .cf-swatch { width: 32px; height: 32px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; box-shadow: inset 0 -3px 5px rgba(0,0,0,.25); }
 .cf-swatch[aria-pressed="true"] { border-color: var(--text-title); outline: 2px solid #f2c14e; outline-offset: 2px; }
+/* Campo 3D: pistas com frase de solução, tom calmo para «olha para a vida», devolver emoção */
+.cf { scroll-margin-top: 5rem; }
+.cf-say-hint { display: block; margin-top: .25rem; font-style: italic; color: var(--text-muted); }
+.cf-hints .is-calm { border-color: rgba(159,211,181,.6); }
+.cf-give { align-items: flex-end; gap: .5rem; }
+.cf-examples { margin: .75rem 0; }
+.cf-examples summary { cursor: pointer; font-weight: 600; font-size: 1rem; }
+.cf-ex-list { margin: .35rem 0 0; padding-left: 1.4rem; display: grid; gap: .15rem; }
+.cf-ex-list button { background: none; border: 0; padding: .3rem 0; color: var(--text-title); font: inherit; font-size: .875rem; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: rgba(242,193,78,.5); text-underline-offset: 3px; }
+.cf-learn b { font-weight: 600; }

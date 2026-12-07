@@ -820,6 +820,56 @@ test('campo 3D das constelações: frente e costas, arrastar, rodar e constelaç
   await ctx.close();
 });
 
+test('campo 3D: exemplos, pistas novas, gerações e emoções devolvidas', async () => {
+  const { ctx, page, errors } = await open(base);
+  await page.evaluate(() => localStorage.setItem('druid_ancestors', JSON.stringify({ v: 1, ack: true, people: [{ id: 'mine', rel: 'mae', name: 'Minha', side: 'm', dead: false, note: '', x: 30, y: 40 }] })));
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => typeof window.ancView === 'function');
+  await page.evaluate(() => switchTab('ancestors'));
+  await page.waitForSelector('#cf-stage.is-ready canvas', { timeout: 20000 });
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('druid_ancestors')));
+  const kinds = () => page.evaluate(() => CampoField.hints().map(h => h.kind));
+  // 12 exemplos; abrir um guarda a constelação da pessoa
+  await page.click('.cf-examples summary');
+  assert.equal(await page.$$eval('.cf-ex-list [data-ex]', l => l.length), 12);
+  await page.click('.cf-ex-list [data-ex="4"]'); // a criança entre os pais
+  await page.waitForSelector('#cf-hud-tl [data-hud="mine"]');
+  assert.ok((await kinds()).includes('triangle'));
+  assert.match(await page.textContent('#cf-panel'), /Neste exemplo/);
+  assert.equal((await saved()).exampleBak.people[0].id, 'mine');
+  for (const [i, k] of [[5, 'parentified'], [7, 'fate'], [10, 'excluded'], [6, 'emo'], [0, 'parents']]) {
+    await page.evaluate(i => CampoField.loadExample(i), i);
+    assert.ok((await kinds()).includes(k), `exemplo ${i + 1}: falta a pista ${k}`);
+  }
+  // a ex do pai é da geração dos pais: na ordem do amor fica atrás de mim, ao lado do pai
+  await page.evaluate(() => CampoField.loadExample(2));
+  await page.evaluate(() => CampoField.orderOfLove());
+  const s3 = await saved(), ex = s3.people.find(p => p.rel === 'ex_par'), pai = s3.people.find(p => p.rel === 'pai');
+  assert.ok(ex.f.z < s3.meF.z && ex.f.x > 0 && Math.abs(ex.f.z - pai.f.z) < 1, JSON.stringify(ex.f));
+  assert.ok(!(await kinds()).includes('out'), 'a imagem de solução não deve dar «olha para fora»');
+  // a emoção devolve-se a quem pertence
+  await page.evaluate(() => CampoField.loadExample(6));
+  await page.click('#cf-labels .cf-lab.is-emo');
+  await page.selectOption('#cf-e-to', 'xa');
+  await page.click('#cf-panel [data-act="give"]');
+  const s7 = await saved(), avo = s7.people.find(p => p.id === 'xa');
+  assert.ok(Math.hypot(s7.emos[0].f.x - avo.f.x, s7.emos[0].f.z - avo.f.z) < .7);
+  assert.match(s7.guide.log.join('\n'), /Joaquim: «O que é teu deixo contigo, com respeito\.» \(Medo\)/);
+  // «De quem é» muda a geração e o nome do papel
+  await page.click('#cf-labels .cf-lab:has-text("João")');
+  await page.click('#cf-hud-tl [data-hud="mine"]');
+  assert.equal((await saved()).people[0].id, 'mine');
+  assert.ok(!(await saved()).exampleBak);
+  await page.click('.cf-modes [data-mode="free"]');
+  await page.click('#cf-panel [data-quick="bebe"]');
+  await page.selectOption('#cf-f-of', 'mae');
+  assert.match(await page.textContent('#cf-panel .anc-panel-title'), /Um bebé da mãe/);
+  assert.equal((await saved()).people.find(p => p.rel === 'bebe').of, 'mae');
+  await page.click('#cf-stage [data-cam="fit"]');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('constelações e antepassados em inglês', async () => {
   const ctx = await browser.newContext({ locale: 'en-GB', timezoneId: 'Europe/London' });
   const { page, errors } = await open(base + '?lang=en', { context: ctx });
