@@ -3040,7 +3040,7 @@ window.I18N_EN = {
 "à minha direita":"on my right",
 "à minha esquerda":"on my left",
 "O campo":"The field",
-"Coloque cada pessoa a partir do que sente, sem pensar muito. Para onde olha conta tanto como o lugar: a frente tem rosto e a runa dourada, as costas têm o manto.":"Place each person from what you feel, without thinking too much. Where they look matters as much as where they stand: the front has a face and the golden rune, the back has the cloak.",
+"Coloque cada pessoa a partir do que sente, sem pensar muito. Para onde olha conta tanto como o lugar: a frente tem rosto e o sinal dourado, as costas têm o manto.":"Place each person from what you feel, without thinking too much. Where they look matters as much as where they stand: the front has a face and the golden sign, the back has the cloak.",
 "Começar uma constelação guiada":"Start a guided constellation",
 "Guardar imagem":"Save image",
 "As pessoas são as mesmas do círculo. Fica só neste aparelho.":"The people are the same as in the circle. Everything stays on this device.",

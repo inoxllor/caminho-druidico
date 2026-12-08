@@ -4,7 +4,8 @@
    - Um campo em 3D (uma clareira com 12 pedras e um tabuleiro em anéis com o centro livre)
      onde se colocam as pessoas do círculo como bonecos.
    - Cada boneco tem frente e costas bem diferentes: à frente, rosto,
-     mãos e a runa ᛟ dourada; atrás, manto e capuz castanhos. Uma cunha
+     mãos e um sinal dourado neutro (círculo com ponto, pedido do RG
+     a 2026-12-08, sem runas); atrás, manto e capuz castanhos. Uma cunha
      dourada no chão mostra para onde olha. Quem já partiu fica deitado
      de costas (Hellinger, «O Amor do Espírito»).
    - Modo livre: arrastar, rodar pelo anel dourado, postura e notas.
@@ -139,12 +140,14 @@ function groundTex(THREE) {
   g.strokeStyle = 'rgba(120,80,20,.6)'; g.lineWidth = 3; g.beginPath(); g.arc(m, m, .5 * k, 0, 7); g.stroke();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
-function runeTex(THREE, hex) {
+function chestTex(THREE, hex) {
   const s = 128, c = document.createElement('canvas'); c.width = c.height = s; const g = c.getContext('2d');
   g.fillStyle = hex; g.fillRect(0, 0, s, s);
-  g.strokeStyle = '#f2c14e'; g.lineWidth = 8; g.lineCap = 'round'; g.lineJoin = 'round';
-  const cx = s / 2, cy = s * .42; // ᛟ Othala, a runa da herança
-  g.beginPath(); g.moveTo(cx, cy - 22); g.lineTo(cx + 17, cy); g.lineTo(cx - 15, cy + 31); g.moveTo(cx, cy - 22); g.lineTo(cx - 17, cy); g.lineTo(cx + 15, cy + 31); g.stroke();
+  const cx = s / 2, cy = s * .42; // sinal neutro: círculo dourado com ponto (o RG não quis runas nos bonecos)
+  const n = parseInt(hex.slice(1), 16), lum = (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255;
+  const ink = lum > .6 ? '#6b4a12' : '#f2c14e'; // numa túnica clara (o «Eu» dourado) o sinal fica castanho para se ver
+  g.strokeStyle = ink; g.lineWidth = 8; g.beginPath(); g.arc(cx, cy, 22, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = ink; g.beginPath(); g.arc(cx, cy, 7, 0, Math.PI * 2); g.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
@@ -342,7 +345,7 @@ function matFor(kind, hex, dead) {
   let m;
   if (kind === 'base') m = new THREE.MeshStandardMaterial({ color: c, roughness: .5, metalness: .1, emissive: c, emissiveIntensity: .12 });
   else if (kind === 'tunic') { const t = c.clone().lerp(new THREE.Color(0xffffff), .15); if (dead) t.lerp(new THREE.Color(0x9aa39e), .45); m = new THREE.MeshStandardMaterial({ color: t, roughness: .7 }); }
-  else if (kind === 'chest') { const t = c.clone().lerp(new THREE.Color(0xffffff), .15); if (dead) t.lerp(new THREE.Color(0x9aa39e), .45); m = new THREE.MeshStandardMaterial({ map: runeTex(THREE, '#' + t.getHexString()), roughness: .7 }); }
+  else if (kind === 'chest') { const t = c.clone().lerp(new THREE.Color(0xffffff), .15); if (dead) t.lerp(new THREE.Color(0x9aa39e), .45); m = new THREE.MeshStandardMaterial({ map: chestTex(THREE, '#' + t.getHexString()), roughness: .7 }); }
   else if (kind === 'mark') m = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .8, side: THREE.DoubleSide });
   return (mat.cache[key] = m);
 }
@@ -946,7 +949,7 @@ function renderList(host) {
   const s = S(), n = s.people.length;
   host.innerHTML = `
     <h3 class="font-cinzel anc-panel-title">${esc(T('O campo'))}</h3>
-    <p class="anc-how">${esc(T('Coloque cada pessoa a partir do que sente, sem pensar muito. Para onde olha conta tanto como o lugar: a frente tem rosto e a runa dourada, as costas têm o manto.'))}</p>
+    <p class="anc-how">${esc(T('Coloque cada pessoa a partir do que sente, sem pensar muito. Para onde olha conta tanto como o lugar: a frente tem rosto e o sinal dourado, as costas têm o manto.'))}</p>
     <ul class="cf-cardinals" aria-label="${esc(T('Pontos cardeais'))}">${CARDINALS.map((c, i) => { const m = markOf(i); return `<li><button type="button" data-mark="${i}" title="${esc(T('Abrir a ficha'))}"><span class="cf-rune" aria-hidden="true">${m.glyph}</span><span><b>${esc(T(c.name))}</b> · <span translate="no">${m.name}</span> · ${esc(T(c.el))}</span></button></li>`; }).join('')}</ul>
     <label class="cf-lookat">${esc(T('Marcas dos pontos cardeais'))}<select id="cf-set">${Object.entries(CARD_SETS).map(([k, v]) => `<option value="${k}"${cardSet() === v ? ' selected' : ''}>${esc(T(v.label))}</option>`).join('')}</select></label>
     ${n || emos().length ? `<ol class="anc-roll">${[meP(), ...s.people].map(q => `<li><button type="button" data-pick="${esc(q.id)}"><i class="dot-${q.id === ME ? 'me' : q.side || 'o'}" aria-hidden="true"></i><span class="anc-roll-rel">${esc(q.id === ME ? T('Eu') : A.roleName(q))}</span>${q.name ? `<span class="anc-roll-name" translate="no">${esc(q.name)}</span>` : ''}<span class="cf-roll-look">${esc(looksWord(q))}</span></button></li>`).join('')}${emos().map(e => `<li><button type="button" data-pick="${esc(e.id)}"><i class="cf-emo-dot" style="background:${esc(e.col)}" aria-hidden="true"></i><span class="anc-roll-rel">${esc(emoName(e))}</span><span class="cf-roll-look">${esc(T('Emoção'))} ${esc(quarterWord(e.f))}</span></button></li>`).join('')}</ol>` : ''}
