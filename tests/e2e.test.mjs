@@ -870,6 +870,70 @@ test('campo 3D: exemplos, pistas novas, gerações e emoções devolvidas', asyn
   await ctx.close();
 });
 
+test('campo 3D: cabeça, gestos, linha do olhar, desfazer, constelações guardadas e folha no telemóvel', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'pt-PT', timezoneId: 'Europe/Lisbon' });
+  const { page, errors } = await open(base, { context: ctx });
+  await page.evaluate(() => localStorage.setItem('druid_ancestors', JSON.stringify({ v: 1, ack: true, meF: { x: -1, z: 2, dir: 0 }, people: [
+    { id: 'pm', rel: 'mae', name: 'Maria', side: 'm', dead: false, note: '', x: 30, y: 40, f: { x: -1.5, z: -1, dir: 90 } },
+    { id: 'pp', rel: 'pai', name: 'João', side: 'p', dead: false, note: '', x: 70, y: 40, f: { x: 1.5, z: -1, dir: 270 } }] })));
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => typeof window.ancView === 'function');
+  await page.evaluate(() => { window.__cfNoLite = true; switchTab('ancestors'); });
+  await page.waitForSelector('#cf-stage.is-ready canvas', { timeout: 20000 });
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('druid_ancestors')));
+  // a mãe olha para o pai; a cabeça rodada 90° para a direita faz-la olhar para mim
+  await page.evaluate(() => CampoField.choose('pm'));
+  assert.ok(await page.evaluate(() => document.getElementById('cf-panel').classList.contains('is-sheet')), 'no telemóvel a ficha é uma folha');
+  assert.match(await page.textContent('#cf-looks'), /Olha para João/);
+  for (let i = 0; i < 3; i++) await page.click('#cf-panel [data-head="30"]');
+  assert.equal((await saved()).people[0].head, 90);
+  assert.match(await page.textContent('#cf-panel .cf-head-now'), /90° à direita/);
+  assert.match(await page.textContent('#cf-looks'), /Olha para mim/);
+  await page.click('#cf-panel [data-gest="heart"]');
+  await page.click('#cf-panel [data-pose="kneel"]');
+  let st = await saved();
+  assert.equal(st.people[0].gest, 'heart'); assert.equal(st.people[0].pose, 'kneel');
+  // desfazer volta a pôr de pé; refazer volta a ajoelhar
+  await page.evaluate(() => CampoField.histGo(-1));
+  assert.notEqual((await saved()).people[0].pose, 'kneel');
+  await page.evaluate(() => CampoField.histGo(1));
+  assert.equal((await saved()).people[0].pose, 'kneel');
+  await page.evaluate(() => CampoField.choose(null));
+  assert.ok(!(await page.evaluate(() => document.getElementById('cf-panel').classList.contains('is-sheet'))));
+  // linha dourada do olhar: liga e desliga
+  assert.ok(await page.evaluate(() => CampoField.K.gaze.visible && CampoField.K.gaze.children.length >= 4));
+  await page.click('#cf-stage [data-cam="gaze"]');
+  assert.equal((await saved()).gazeLines, false);
+  assert.equal(await page.evaluate(() => CampoField.K.gaze.visible), false);
+  // guardar com nome, mudar, abrir outra vez e comparar
+  await page.click('.cf-saved summary');
+  await page.fill('#cf-save-name', 'Teste de dezembro');
+  await page.click('#cf-panel [data-act="save-as"]');
+  st = await saved();
+  assert.equal(st.saved[0].name, 'Teste de dezembro');
+  assert.match(st.saved[0].img, /^data:image\/jpeg/);
+  await page.evaluate(() => CampoField.choose('pp'));
+  await page.click('#cf-panel [data-act="remove"]');
+  assert.equal((await saved()).people.length, 1);
+  await page.click('.cf-saved summary');
+  await page.click(`#cf-panel [data-cmp="${st.saved[0].id}"]`);
+  assert.match(await page.textContent('.cf-cmp'), /Teste de dezembro[\s\S]*Agora/);
+  await page.click('#cf-panel [data-act="close"] >> nth=0');
+  await page.click('.cf-saved summary');
+  await page.click(`#cf-panel [data-open="${st.saved[0].id}"]`);
+  st = await saved();
+  assert.equal(st.people.length, 2, 'a constelação guardada volta com as duas pessoas');
+  assert.ok(st.saved.some(v => /Antes de abrir/.test(v.name)), 'o que estava no campo ficou guardado antes de abrir');
+  // os nomes não ficam por baixo dos botões do campo
+  const clash = await page.evaluate(() => {
+    const hud = [...document.querySelectorAll('#cf-stage .cf-hud-tr > *')].map(e => e.getBoundingClientRect());
+    return [...document.querySelectorAll('#cf-labels .cf-lab')].some(l => { const r = l.getBoundingClientRect(); return hud.some(h => r.left < h.right && h.left < r.right && r.top < h.bottom && h.top < r.bottom); });
+  });
+  assert.equal(clash, false);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('constelações e antepassados em inglês', async () => {
   const ctx = await browser.newContext({ locale: 'en-GB', timezoneId: 'Europe/London' });
   const { page, errors } = await open(base + '?lang=en', { context: ctx });
