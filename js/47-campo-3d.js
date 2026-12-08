@@ -61,8 +61,12 @@ function fOf(p) {
   }
   return p.f;
 }
-const meP = () => ({ id: ME, rel: 'eu', name: '', side: 'me', pose: S().mePose, note: S().meNote || '' });
+const meP = () => ({ id: ME, rel: 'eu', name: '', side: 'me', pose: S().mePose, head: S().meHead || 0, gest: S().meGest || '', note: S().meNote || '' });
 const poseOf = p => p.pose || (p.dead ? 'lie' : 'stand');
+// para onde olha: o corpo (dir) mais a cabeça, que pode rodar à parte
+const gazeOf = p => { const f = posOf(p); return ((Math.round(f.dir + (p.head || 0)) % 360) + 360) % 360; };
+const FEM = ['mae', 'avo_mf', 'avo_pf', 'bisavo_f', 'tia', 'irma', 'filha', 'mae_bio'];
+const MASC = ['pai', 'avo_mm', 'avo_pm', 'bisavo_m', 'tio', 'irmao', 'filho', 'pai_bio'];
 // tamanho: adulto, criança ou bebé (p.small vem da versão anterior)
 const ageOf = p => p.age || (p.small === true ? 'child' : p.small === false ? 'adult' : p.rel === 'bebe' ? 'baby' : ['filha', 'filho', 'crianca'].includes(p.rel) ? 'child' : 'adult');
 const scaleOf = p => p.id === ME ? 1 : ({ adult: 1, child: .72, baby: .5 })[ageOf(p)] || 1;
@@ -276,16 +280,23 @@ function initScene(THREE) {
     head: new THREE.SphereGeometry(.16, 32, 20), eye: new THREE.SphereGeometry(.022, 12, 8), nose: new THREE.ConeGeometry(.03, .09, 10),
     hand: new THREE.SphereGeometry(.05, 12, 8), chest: new THREE.PlaneGeometry(.24, .24), clasp: new THREE.TorusGeometry(.045, .012, 8, 20),
     wedge: new THREE.CircleGeometry(1.05, 24, Math.PI / 2 - .34, .68), tip: new THREE.CircleGeometry(.14, 3),
-    lieMark: new THREE.RingGeometry(.7, .76, 48), hit: new THREE.CylinderGeometry(.42, .42, 1.4, 12)
+    lieMark: new THREE.RingGeometry(.7, .76, 48), hit: new THREE.CylinderGeometry(.42, .42, 1.4, 12),
+    skirt: new THREE.CylinderGeometry(.27, .38, .32, 40, 1, true), braid: new THREE.CapsuleGeometry(.055, .42, 6, 12),
+    shoulders: new THREE.CapsuleGeometry(.07, .3, 6, 12), beard: new THREE.SphereGeometry(.11, 20, 12, 0, Math.PI * 2, Math.PI * .5, Math.PI * .5),
+    gazeDot: new THREE.SphereGeometry(.028, 8, 6), staff: new THREE.CylinderGeometry(.018, .022, 1.35, 8), arm: new THREE.CapsuleGeometry(.045, .3, 6, 10)
   };
   const mat = {
     cloak: new THREE.MeshStandardMaterial({ color: 0x5a3f2a, roughness: .9, side: THREE.DoubleSide }),
+    cloakOld: new THREE.MeshStandardMaterial({ color: 0x8d877e, roughness: .9, side: THREE.DoubleSide }),
+    hair: new THREE.MeshStandardMaterial({ color: 0x4a2e1c, roughness: .8 }), beard: new THREE.MeshStandardMaterial({ color: 0x5a3a24, roughness: .9 }),
+    hairOld: new THREE.MeshStandardMaterial({ color: 0xdedad2, roughness: .8 }), staff: new THREE.MeshStandardMaterial({ color: 0x6b4a2b, roughness: .8 }),
     skin: new THREE.MeshStandardMaterial({ color: 0xe9cfae, roughness: .6 }),
     eye: new THREE.MeshStandardMaterial({ color: 0x1c140c, roughness: .4 }),
     clasp: new THREE.MeshStandardMaterial({ color: 0xc9a54a, metalness: .6, roughness: .35 }),
     wedge: new THREE.MeshBasicMaterial({ color: 0xf2c14e, transparent: true, opacity: .3, depthWrite: false }),
     tip: new THREE.MeshBasicMaterial({ color: 0xf2c14e, transparent: true, opacity: .85, depthWrite: false }),
     hit: new THREE.MeshBasicMaterial({ visible: false }),
+    gaze: new THREE.MeshBasicMaterial({ color: 0xffd76a, transparent: true, opacity: .9 }),
     fate: new THREE.MeshStandardMaterial({ color: 0xfff1c2, emissive: 0xf2c14e, emissiveIntensity: .35, transparent: true, opacity: .8 }),
     cache: {}
   };
@@ -346,15 +357,35 @@ function makeFigure(p) {
   const tunic = fate ? mat.fate : matFor('tunic', col, dead);
   add(geo.torso, tunic, [0, .55, 0]);
   add(geo.head, fate ? mat.fate : mat.skin, [0, 1.18, 0]);
+  // a cabeça roda à parte do corpo (p.head, em graus)
+  const headG = new THREE.Group(); body.add(headG);
+  const addH = (g, m, pos, shadow = true) => { const x = add(g, m, pos, shadow); body.remove(x); headG.add(x); return x; };
+  const old = !fate && p.id !== ME && A.genOf(p) >= 2, fem = FEM.includes(p.rel), masc = MASC.includes(p.rel);
   if (!fate) {
+    const cloak = old ? mat.cloakOld : mat.cloak;
     const ch = add(geo.chest, matFor('chest', col, dead), [0, .72, -.205], false); ch.rotation.set(-.09, Math.PI, 0);
-    add(geo.cloak, mat.cloak, [0, .54, 0]);
-    add(geo.hood, mat.cloak, [0, 1.2, 0]);
+    add(geo.cloak, cloak, [0, .54, 0]);
+    addH(geo.hood, cloak, [0, 1.2, 0]);
     add(geo.clasp, mat.clasp, [0, .98, .2], false);
-    for (const sx of [-.055, .055]) add(geo.eye, mat.eye, [sx, 1.2, -.148], false);
-    const n = add(geo.nose, mat.skin, [0, 1.16, -.18], false); n.rotation.x = -Math.PI / 2;
-    for (const sx of [-.1, .1]) add(geo.hand, mat.skin, [sx, .55, -.2], false);
+    for (const sx of [-.055, .055]) addH(geo.eye, mat.eye, [sx, 1.2, -.148], false);
+    const n = addH(geo.nose, mat.skin, [0, 1.16, -.18], false); n.rotation.x = -Math.PI / 2;
+    // mulher: saia mais aberta e trança; homem: ombros largos e barba curta
+    if (fem) {
+      add(geo.skirt, matFor('tunic', col, dead), [0, .2, 0]);
+      const hair = addH(geo.braid, old ? mat.hairOld : mat.hair, [0, .93, .2]); hair.rotation.x = .12;
+    } else if (masc) {
+      const sh = add(geo.shoulders, matFor('tunic', col, dead), [0, .97, 0]); sh.rotation.z = Math.PI / 2;
+      addH(geo.beard, old ? mat.hairOld : mat.beard, [0, 1.12, -.08]);
+    }
+    // os mais velhos: bordão e o corpo um pouco curvado
+    if (old) { const st = add(geo.staff, mat.staff, [.3, .68, -.1]); st.rotation.z = -.05; }
+    // gestos: mãos ao lado, no coração, estendidas para a frente ou no rosto
+    const gest = p.gest || '';
+    const hands = gest === 'heart' ? [[-.1, .55, -.2], [-.04, .84, -.22]] : gest === 'face' ? [[-.075, 1.13, -.2], [.075, 1.13, -.2]] : gest === 'reach' ? [[-.1, .55, -.2], [.13, .9, -.62]] : [[-.1, .55, -.2], [.1, .55, -.2]];
+    for (const h of hands) (gest === 'face' ? addH : add)(geo.hand, mat.skin, h, false);
+    if (gest === 'reach') { const arm = add(geo.arm, matFor('tunic', col, dead), [.12, .9, -.36]); arm.rotation.x = Math.PI / 2; }
   }
+  headG.rotation.y = -(p.head || 0) * Math.PI / 180;
   const hit = new THREE.Mesh(geo.hit, mat.hit); hit.position.y = .7; body.add(hit);
   const wedge = new THREE.Mesh(geo.wedge, mat.wedge); wedge.rotation.x = -Math.PI / 2; wedge.position.y = .012; fig.add(wedge);
   const tip = new THREE.Mesh(geo.tip, mat.tip); tip.rotation.set(-Math.PI / 2, 0, Math.PI / 2); tip.position.set(0, .014, -.52 * scaleOf(p) - .1); fig.add(tip);
@@ -362,16 +393,23 @@ function makeFigure(p) {
     body.rotation.x = Math.PI / 2; body.position.set(0, .24, -.6); base.visible = false; wedge.visible = tip.visible = false;
     const mk = new THREE.Mesh(geo.lieMark, matFor('mark', col)); mk.rotation.x = -Math.PI / 2; mk.position.set(0, .015, -.6); mk.scale.set(.75, 1.25, 1); fig.add(mk);
     hit.rotation.x = 0;
+  } else if (pose === 'kneel') {
+    // de joelhos: o corpo desce e a base fica no chão
+    body.remove(base); fig.add(base); base.scale.setScalar(scaleOf(p));
+    body.position.y = -.3 * scaleOf(p);
   } else if (pose === 'bow') {
     // a vénia inclina o corpo para a frente; a base fica no chão
     body.remove(base); fig.add(base); base.scale.setScalar(scaleOf(p));
     body.rotation.x = -.5; body.position.set(0, .06, .12);
   }
+  if (old && pose === 'stand') body.rotation.x = -.08;
+  // quem partiu e está de pé fica meio transparente, como uma presença suave
+  if (dead && pose !== 'lie') body.traverse(o => { if (o.isMesh && o.material !== mat.hit) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = .5; o.castShadow = false; } });
   fig.traverse(o => { o.userData.fid = p.id; });
   K.scene.add(fig);
   return fig;
 }
-const sig = p => isEmo(p) ? `emo|${p.col}` : [colorOf(p), poseOf(p), !!p.dead, scaleOf(p), p.rel === 'destino'].join('|');
+const sig = p => isEmo(p) ? `emo|${p.col}` : [colorOf(p), poseOf(p), !!p.dead, scaleOf(p), p.rel === 'destino', p.rel, p.of || '', p.head || 0, p.gest || ''].join('|');
 /* Uma emoção: esfera pequena, na sua cor, a pairar um pouco acima do chão */
 function makeOrb(p) {
   const { THREE, geo } = K;
@@ -386,21 +424,40 @@ function makeOrb(p) {
   K.scene.add(fig);
   return fig;
 }
-function syncFigures() {
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function syncFigures(animate = false) {
   if (!K) return;
   const list = [...shownNow(), ...emosNow()];
-  const keep = new Set();
+  const keep = new Set(), moves = [];
+  if (K.tween) { cancelAnimationFrame(K.tween.raf); K.tween = null; }
   for (const p of list) {
     const s = sig(p);
     let e = K.figs.get(p.id);
-    if (e && e.sig !== s) { K.scene.remove(e.obj); e = null; }
+    if (e && e.sig !== s) { const o = e.obj; K.scene.remove(o); e = { obj: isEmo(p) ? makeOrb(p) : makeFigure(p), sig: s }; e.obj.position.copy(o.position); e.obj.rotation.y = o.rotation.y; K.figs.set(p.id, e); }
+    const isNew = !e;
     if (!e) { e = { obj: isEmo(p) ? makeOrb(p) : makeFigure(p), sig: s }; K.figs.set(p.id, e); }
-    const f = posOf(p);
-    e.obj.position.set(f.x, 0, f.z);
-    e.obj.rotation.y = isEmo(p) ? 0 : -f.dir * Math.PI / 180;
+    const f = posOf(p), r = isEmo(p) ? 0 : -f.dir * Math.PI / 180;
+    // movimento suave: desliza do lugar antigo para o novo (menos de 1 s)
+    if (animate && !isNew && !reduceMotion() && (Math.hypot(e.obj.position.x - f.x, e.obj.position.z - f.z) > .02 || Math.abs(e.obj.rotation.y - r) > .01)) {
+      let dr = r - e.obj.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr));
+      moves.push({ o: e.obj, fx: e.obj.position.x, fz: e.obj.position.z, fr: e.obj.rotation.y, tx: f.x, tz: f.z, dr });
+    } else { e.obj.position.set(f.x, 0, f.z); e.obj.rotation.y = r; }
     keep.add(p.id);
   }
   for (const [id, e] of K.figs) if (!keep.has(id)) { K.scene.remove(e.obj); K.figs.delete(id); }
+  if (moves.length) {
+    const t0 = performance.now(), dur = 850, ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    K.sr.visible = false; if (K.gaze) K.gaze.visible = false;
+    const step = now => {
+      const k = ease(Math.min(1, (now - t0) / dur));
+      for (const m of moves) { m.o.position.set(m.fx + (m.tx - m.fx) * k, 0, m.fz + (m.tz - m.fz) * k); m.o.rotation.y = m.fr + m.dr * k; }
+      draw();
+      if (k < 1) K.tween.raf = requestAnimationFrame(step); else { K.tween = null; syncFigures(); }
+    };
+    K.tween = { raf: requestAnimationFrame(step) };
+    return;
+  }
+  drawGaze(list);
   const sp = sel && list.find(p => p.id === sel);
   K.sr.visible = !!sp && !peek;
   if (sp) { const f = posOf(sp); K.sr.position.set(f.x, 0, f.z); K.sr.rotation.y = -f.dir * Math.PI / 180; K.knob.visible = !isEmo(sp) && poseOf(sp) !== 'lie'; K.sr.scale.setScalar(isEmo(sp) ? .6 : 1); }
@@ -409,6 +466,23 @@ function syncFigures() {
   // no plano do chão, o ângulo θ vai para (cos θ, -sin θ): o Norte (-z) é θ = 90°
   if (q) K.qGlow.rotation.z = Math.atan2(-q.z, q.x) - Math.PI / 4;
   requestRender();
+}
+/* Linha dourada do olhar: do rosto de cada um até quem ele olha */
+const headY = p => poseOf(p) === 'lie' ? .3 : poseOf(p) === 'kneel' ? .9 * scaleOf(p) : .1 + 1.1 * scaleOf(p);
+function drawGaze(list) {
+  if (K.gaze) K.scene.remove(K.gaze);
+  K.gaze = new K.THREE.Group(); K.scene.add(K.gaze);
+  K.gaze.visible = S().gazeLines !== false;
+  if (!K.gaze.visible) return;
+  const people = list.filter(p => !isEmo(p));
+  for (const p of people) {
+    const b = looksAt(p, people); if (!b) continue;
+    const a = posOf(p), c = posOf(b.q);
+    // contas douradas ao longo do olhar (uma linha de WebGL tem sempre 1 px e quase não se vê)
+    const A0 = new K.THREE.Vector3(a.x, headY(p), a.z), B0 = new K.THREE.Vector3(c.x, isEmo(b.q) ? .36 : headY(b.q), c.z);
+    const n = Math.max(2, Math.round(A0.distanceTo(B0) / .2));
+    for (let i = 1; i < n; i++) { const d = new K.THREE.Mesh(K.geo.gazeDot, K.mat.gaze); d.position.lerpVectors(A0, B0, i / n); K.gaze.add(d); }
+  }
 }
 /* Com «Antes/Depois» mostra-se uma imagem guardada, sem mexer nos lugares atuais */
 function posOf(p) {
@@ -443,8 +517,28 @@ function draw() {
   K.camera.fov = w / h < .9 ? 46 : 38;
   K.camera.updateProjectionMatrix();
   placeCamera();
+  const t0 = performance.now();
   K.renderer.render(K.scene, K.camera);
+  watchSpeed(performance.now() - t0);
   drawLabels(w, h);
+}
+/* Modo leve: se o desenho for lento (telemóveis mais fracos), tiram-se as sombras e baixa-se a resolução */
+function watchSpeed(ms) {
+  if (K.lite || window.__cfNoLite) return;
+  K.frames = (K.frames || 0) + 1;
+  if (K.frames < 4) return; // os primeiros desenhos compilam os sombreadores
+  K.slow = (K.slow || []).concat(ms).slice(-6);
+  if (K.slow.length === 6 && K.slow.reduce((a, b) => a + b, 0) / 6 > 60) setLite(true);
+}
+function setLite(on) {
+  if (!K || !!K.lite === on) return;
+  K.lite = on;
+  K.renderer.shadowMap.enabled = !on;
+  K.renderer.setPixelRatio(on ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+  K.scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); });
+  const st = K.canvas.parentElement; if (st) st.classList.toggle('is-lite', on);
+  if (on) toast(T('Modo leve: o campo deixou de desenhar sombras para andar mais depressa neste aparelho.'));
+  requestRender();
 }
 function drawLabels(w, h) {
   const host = $('cf-labels');
@@ -452,13 +546,13 @@ function drawLabels(w, h) {
   const { THREE, camera } = K;
   const html = [];
   for (const p of shownNow()) {
-    const f = posOf(p), lie = poseOf(p) === 'lie';
-    const v = new THREE.Vector3(f.x + (lie ? Math.sin(f.dir * Math.PI / 180) * .6 : 0), lie ? .55 : .1 + 1.38 * scaleOf(p), f.z - (lie ? Math.cos(f.dir * Math.PI / 180) * .6 : 0)).project(camera);
+    const fo = K.figs.get(p.id), f = fo ? { x: fo.obj.position.x, z: fo.obj.position.z, dir: -fo.obj.rotation.y * 180 / Math.PI } : posOf(p), lie = poseOf(p) === 'lie';
+    const v = new THREE.Vector3(f.x + (lie ? Math.sin(f.dir * Math.PI / 180) * .6 : 0), lie ? .55 : poseOf(p) === 'kneel' ? 1.08 * scaleOf(p) : .1 + 1.38 * scaleOf(p), f.z - (lie ? Math.cos(f.dir * Math.PI / 180) * .6 : 0)).project(camera);
     if (v.z > 1) continue;
     html.push(`<button type="button" class="cf-lab${p.id === sel ? ' is-sel' : ''}${p.id === ME ? ' is-me' : ''}" data-fid="${esc(p.id)}" style="left:${((v.x * .5 + .5) * w).toFixed(1)}px;top:${((-v.y * .5 + .5) * h).toFixed(1)}px" aria-pressed="${p.id === sel}"><span translate="no">${esc(nameOf(p))}</span></button>`);
   }
   for (const p of emosNow()) {
-    const ef = posOf(p), v = new THREE.Vector3(ef.x, .78, ef.z).project(camera);
+    const eo = K.figs.get(p.id), ef = eo ? eo.obj.position : posOf(p), v = new THREE.Vector3(ef.x, .78, ef.z).project(camera);
     if (v.z > 1) continue;
     html.push(`<button type="button" class="cf-lab is-emo${p.id === sel ? ' is-sel' : ''}" data-fid="${esc(p.id)}" style="left:${((v.x * .5 + .5) * w).toFixed(1)}px;top:${((-v.y * .5 + .5) * h).toFixed(1)}px" aria-pressed="${p.id === sel}"><i style="background:${esc(p.col)}" aria-hidden="true"></i><span>${esc(emoName(p))}</span></button>`);
   }
@@ -470,8 +564,17 @@ function spreadLabels(host, W, H) {
   const ls = [...host.children].map(el => ({ el, x: parseFloat(el.style.left), y: parseFloat(el.style.top), w: el.offsetWidth, h: el.offsetHeight }));
   ls.sort((a, b) => b.y - a.y); // os mais perto da câmara (mais abaixo) ficam no sítio
   const placed = [];
+  // os botões do campo são obstáculos: os nomes não ficam por baixo deles
+  const st = host.parentElement.getBoundingClientRect();
+  const obst = [...host.parentElement.querySelectorAll('.cf-hud-tr > *, .cf-hud-tl > *, .cf-hint')].map(e => { const r = e.getBoundingClientRect(); return { l: r.left - st.left, t: r.top - st.top, r: r.right - st.left, b: r.bottom - st.top }; }).filter(o => o.r > o.l);
   for (const l of ls) {
     l.x = Math.max(l.w / 2 + 4, Math.min(W - l.w / 2 - 4, l.x));
+    for (const o of obst) {
+      if (l.x + l.w / 2 < o.l - 2 || l.x - l.w / 2 > o.r + 2 || l.y < o.t - 2 || l.y - l.h > o.b + 2) continue;
+      if (o.l > W * .6) l.x = o.l - l.w / 2 - 6; // coluna de botões à direita
+      else if (o.t < H * .3) l.y = o.b + l.h + 4; // botões em cima
+      else l.y = o.t - 4; // dica em baixo
+    }
     for (let k = 0; k < 8; k++) {
       const hit = placed.find(o => Math.abs(o.x - l.x) < (o.w + l.w) / 2 + 2 && l.y > o.y - o.h - 2 && l.y - l.h < o.y + 2);
       if (!hit) break;
@@ -605,6 +708,7 @@ async function setNorth(on) {
    Interface
    ============================================================ */
 function choose(id) {
+  histRecord();
   sel = id;
   syncFigures();
   renderSide();
@@ -631,6 +735,9 @@ function renderField() {
           <div class="cf-hud cf-hud-tr" role="group" aria-label="${esc(T('Vista'))}">
             <button type="button" class="cf-ib" data-cam="reset" aria-label="${esc(T('Repor a vista'))}" title="${esc(T('Repor a vista'))}">⟲</button>
             <button type="button" class="cf-ib cf-ib-n" data-cam="north" aria-pressed="false" aria-label="${esc(T('Alinhar com o Norte verdadeiro'))}" title="${esc(T('Alinhar com o Norte verdadeiro'))}">N</button>
+            <button type="button" class="cf-ib" data-cam="gaze" aria-pressed="${S().gazeLines !== false}" aria-label="${esc(T('Mostrar para onde cada um olha'))}" title="${esc(T('Mostrar para onde cada um olha'))}">⤳</button>
+            <button type="button" class="cf-ib" data-cam="undo" aria-label="${esc(T('Desfazer'))}" title="${esc(T('Desfazer'))} (Ctrl+Z)">↶</button>
+            <button type="button" class="cf-ib" data-cam="redo" aria-label="${esc(T('Refazer'))}" title="${esc(T('Refazer'))} (Ctrl+Shift+Z)">↷</button>
             <button type="button" class="cf-ib" data-cam="fit" aria-label="${esc(T('Enquadrar todos'))}" title="${esc(T('Enquadrar todos'))}">⤢</button>
             <button type="button" class="cf-ib" data-cam="top" aria-label="${esc(T('Ver de cima'))}" title="${esc(T('Ver de cima'))}">▣</button>
             <button type="button" class="cf-ib" data-cam="in" aria-label="${esc(T('Aproximar'))}" title="${esc(T('Aproximar'))}">＋</button>
@@ -646,6 +753,8 @@ function renderField() {
     const b = e.target.closest('[data-cam]'); if (!b || !K) return;
     const c = K.cam;
     if (b.dataset.cam === 'north') { setNorth(!north.on); return; }
+    if (b.dataset.cam === 'gaze') { S().gazeLines = S().gazeLines === false; A.save(); b.setAttribute('aria-pressed', String(S().gazeLines)); syncFigures(); return; }
+    if (b.dataset.cam === 'undo' || b.dataset.cam === 'redo') { histGo(b.dataset.cam === 'undo' ? -1 : 1); return; }
     if (north.on) setNorth(false);
     ({ reset: () => Object.assign(c, { az: .32, el: .78, dist: 12.5, tx: 0, tz: .2 }), top: () => Object.assign(c, { el: 1.5, az: 0, dist: Math.max(c.dist, 15), tx: 0, tz: 0 }),
       fit: () => fitAll(),
@@ -660,7 +769,7 @@ function renderField() {
     $('cf-stage').prepend(K.canvas);
     $('cf-hint').textContent = matchMedia('(pointer: coarse)').matches ? T('Arraste para mover · rode pelo anel · dois dedos para aproximar') : T('Arraste para mover · rode pelo anel dourado · arraste o chão para girar o campo');
     $('cf-stage').classList.add('is-ready');
-    syncFigures();
+    histReset(); syncFigures();
     bringIntoView();
   }).catch(() => {
     const h = $('cf-hint'); if (!h) return;
@@ -688,12 +797,54 @@ function bringIntoView() {
   setTimeout(() => { if (c.isConnected && scrollY < 40 && c.getBoundingClientRect().top > innerHeight * .4) c.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, 300);
 }
 
+/* ——— Desfazer e refazer: cada mudança no campo guarda um retrato ——— */
+const histState = () => { const s = S(); return JSON.stringify({ people: s.people, meF: s.meF, mePose: s.mePose, meHead: s.meHead, meGest: s.meGest, emos: s.emos || [] }); };
+let hist = [], hi = -1, histT = 0;
+function histReset() { hist = [histState()]; hi = 0; histBtns(); }
+function histRecord() {
+  const now = histState();
+  if (!hist.length) { hist = [now]; hi = 0; return; }
+  if (now === hist[hi]) return;
+  hist = hist.slice(0, hi + 1);
+  // escrever um nome ou uma nota não enche o histórico: junta-se ao passo anterior
+  if (Date.now() - histT < 900 && hi > 0) hist[hi] = now; else { hist.push(now); hi++; }
+  histT = Date.now();
+  if (hist.length > 80) { hist.shift(); hi--; }
+  histBtns();
+}
+function histGo(d) {
+  const n = hi + d; if (n < 0 || n >= hist.length) return;
+  hi = n; histT = 0;
+  const st = JSON.parse(hist[hi]), s = S();
+  Object.assign(s, { people: st.people, meF: st.meF, emos: st.emos });
+  for (const k of ['mePose', 'meHead', 'meGest']) { if (st[k] === undefined) delete s[k]; else s[k] = st[k]; }
+  if (G() && G().who) G().who = G().who.filter(id => s.people.some(p => p.id === id));
+  if (sel && !findF(sel)) sel = null;
+  saveRaw(); syncFigures(true); renderSide(); histBtns();
+  toast(T(d < 0 ? 'Desfeito.' : 'Refeito.'));
+}
+function histBtns() {
+  const u = document.querySelector('#cf-stage [data-cam="undo"]'), r = document.querySelector('#cf-stage [data-cam="redo"]');
+  if (u) u.disabled = hi <= 0; if (r) r.disabled = hi >= hist.length - 1;
+}
+// todas as gravações do campo passam pelo histórico
+const saveRaw = A.save.bind(A);
+A.save = () => { saveRaw(); histRecord(); };
+document.addEventListener('keydown', e => {
+  if (!$('cf-stage') || !(e.ctrlKey || e.metaKey) || e.altKey) return;
+  if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z' || k === 'y') { e.preventDefault(); histGo(k === 'y' || e.shiftKey ? 1 : -1); }
+});
+
 /* ——— Painel lateral ——— */
 function renderSide() {
   const host = $('cf-panel');
   if (!host) return;
   hud();
   const p = sel && findF(sel);
+  // no telemóvel, a ficha de quem está escolhido sobe por cima do campo, como uma folha
+  host.classList.toggle('is-sheet', !!p && (isEmo(p) || !guided()));
   if (guided()) return isEmo(p) ? renderEmo(host, p) : renderGuide(host);
   if (!p) return renderList(host);
   if (isEmo(p)) return renderEmo(host, p);
@@ -717,13 +868,22 @@ function hud() {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.hud === 'mine') { backToMine(); return; }
     if (b.dataset.hud === 'add') { const q = A.add(nextRel()); fOf(q); choose(q.id); return; }
-    if ('peek' in b.dataset) { peek = b.dataset.peek || null; sel = null; syncFigures(); renderSide(); return; }
+    if ('peek' in b.dataset) { peek = b.dataset.peek || null; sel = null; syncFigures(true); renderSide(); return; }
     if (b.dataset.q) turn(+b.dataset.q);
     if (b.dataset.pose) setPose(b.dataset.pose);
   };
 }
 function nextRel() { const has = r => S().people.some(p => p.rel === r); return !has('mae') ? 'mae' : !has('pai') ? 'pai' : 'outro'; }
 function turn(d) { const p = sel && findF(sel); if (!p) return; const f = fOf(p); f.dir = norm(f.dir + d); A.save(); syncFigures(); updateCompass(); }
+function headWord(p) {
+  const h = p.head || 0;
+  return h === 0 ? T('em frente') : `${Math.abs(h)}° ${T(h < 0 ? 'à esquerda' : 'à direita')}`;
+}
+function setHead(p, d) {
+  const h = d === 0 ? 0 : Math.max(-90, Math.min(90, (p.head || 0) + d));
+  if (p.id === ME) S().meHead = h; else p.head = h;
+  A.save(); syncFigures(); renderSide();
+}
 function setPose(pose) {
   const p = sel && findF(sel); if (!p) return;
   if (p.id === ME) S().mePose = pose; else p.pose = pose;
@@ -749,7 +909,7 @@ function looksAt(p, list = shown()) {
   for (const q of [...list, ...emosNow()]) {
     if (q.id === p.id) continue;
     const g = posOf(q), d = Math.hypot(g.x - f.x, g.z - f.z);
-    let diff = Math.abs(dirTo(f, g) - f.dir); diff = Math.min(diff, 360 - diff);
+    let diff = Math.abs(dirTo(f, g) - gazeOf(p)); diff = Math.min(diff, 360 - diff);
     if (diff <= 25 && d < 9 && (!best || d < best.d)) best = { q, d, diff };
   }
   return best;
@@ -792,6 +952,7 @@ function renderList(host) {
     ${n || emos().length ? `<ol class="anc-roll">${[meP(), ...s.people].map(q => `<li><button type="button" data-pick="${esc(q.id)}"><i class="dot-${q.id === ME ? 'me' : q.side || 'o'}" aria-hidden="true"></i><span class="anc-roll-rel">${esc(q.id === ME ? T('Eu') : A.roleName(q))}</span>${q.name ? `<span class="anc-roll-name" translate="no">${esc(q.name)}</span>` : ''}<span class="cf-roll-look">${esc(looksWord(q))}</span></button></li>`).join('')}${emos().map(e => `<li><button type="button" data-pick="${esc(e.id)}"><i class="cf-emo-dot" style="background:${esc(e.col)}" aria-hidden="true"></i><span class="anc-roll-rel">${esc(emoName(e))}</span><span class="cf-roll-look">${esc(T('Emoção'))} ${esc(quarterWord(e.f))}</span></button></li>`).join('')}</ol>` : ''}
     ${addChips('quick', ['mae', 'pai', 'avo_mf', 'avo_pm', 'par', 'destino'])}
     ${emoChips()}
+    ${savedBlock()}
     ${examplesBlock()}
     <div class="anc-panel-actions">
       <button type="button" class="anc-btn anc-btn-primary" data-act="guide">${esc(T('Começar uma constelação guiada'))}</button>
@@ -806,6 +967,14 @@ function renderList(host) {
     const q = e.target.closest('[data-quick]'); if (q) { const p = A.add(q.dataset.quick); placeNew(p); choose(p.id); return; }
     const em = e.target.closest('[data-emo]'); if (em) { addEmo(em.dataset.emo); return; }
     const ex = e.target.closest('[data-ex]'); if (ex) { loadExample(+ex.dataset.ex); return; }
+    const sv = e.target.closest('[data-open], [data-cmp], [data-del], [data-act="save-as"]');
+    if (sv) {
+      if (sv.dataset.open) openSaved(sv.dataset.open);
+      else if (sv.dataset.cmp) compareSaved(sv.dataset.cmp);
+      else if (sv.dataset.del) { S().saved = saves().filter(v => v.id !== sv.dataset.del); A.save(); renderSide(); toast(T('Apagada.')); }
+      else saveAs(($('cf-save-name').value || '').trim());
+      return;
+    }
     const a = e.target.closest('[data-act]'); if (!a) return;
     if (a.dataset.act === 'guide') setMode('guide');
     if (a.dataset.act === 'png') savePNG();
@@ -838,6 +1007,8 @@ function renderPerson(host, p) {
       <div class="cf-dir-tools">
         <p class="cf-sub">${esc(T('Para onde olha'))}</p>
         <div class="cf-row"><button type="button" class="anc-chip" data-turn="-45">↺ 45°</button><button type="button" class="anc-chip" data-turn="-15">↺ 15°</button><button type="button" class="anc-chip" data-turn="15">↻ 15°</button><button type="button" class="anc-chip" data-turn="45">↻ 45°</button></div>
+        <p class="cf-sub">${esc(T('Cabeça'))} <span class="cf-head-now">${esc(headWord(p))}</span></p>
+        <div class="cf-row" role="group" aria-label="${esc(T('Cabeça'))}"><button type="button" class="anc-chip" data-head="-30" aria-label="${esc(T('Rodar a cabeça para a esquerda'))}">↺ ${esc(T('cabeça'))}</button><button type="button" class="anc-chip" data-head="0"${(p.head || 0) === 0 ? ' aria-pressed="true"' : ''}>${esc(T('Em frente'))}</button><button type="button" class="anc-chip" data-head="30" aria-label="${esc(T('Rodar a cabeça para a direita'))}">${esc(T('cabeça'))} ↻</button></div>
         <label class="cf-lookat">${esc(T('Olhar para…'))}<select id="cf-lookat"><option value="">—</option>${[...others, ...emos()].map(q => `<option value="${esc(q.id)}">${esc(nameOf(q))}</option>`).join('')}<option value="out">${esc(T('Para fora do campo'))}</option></select></label>
         <p class="cf-looks" id="cf-looks">${esc(looksWord(p))}</p>
         <p class="cf-quarter" id="cf-quarter">${esc(T('Está'))} ${esc(quarterWord(f))}.</p>
@@ -850,7 +1021,9 @@ function renderPerson(host, p) {
       <label>${esc(T('Linha'))}<select id="cf-f-side">${Object.entries(A.SIDES).map(([k, n]) => `<option value="${k}"${k === p.side ? ' selected' : ''}>${esc(T(n))}</option>`).join('')}</select></label>
       <label class="anc-check"><input id="cf-f-dead" type="checkbox"${p.dead ? ' checked' : ''}> ${esc(T('Já partiu'))}</label>`}
       <div class="anc-wide"><p class="cf-sub">${esc(T('Postura'))}</p>
-        <div class="cf-row" role="group">${[['stand', 'De pé'], ['bow', 'Vénia'], ['lie', 'Deitado/a']].map(([k, n]) => `<button type="button" class="anc-chip" data-pose="${k}" aria-pressed="${poseOf(p) === k}">${esc(T(n))}</button>`).join('')}
+        <div class="cf-row" role="group">${[['stand', 'De pé'], ['bow', 'Vénia'], ['kneel', 'De joelhos'], ['lie', 'Deitado/a']].map(([k, n]) => `<button type="button" class="anc-chip" data-pose="${k}" aria-pressed="${poseOf(p) === k}">${esc(T(n))}</button>`).join('')}</div></div>
+      <div class="anc-wide"><p class="cf-sub">${esc(T('Gesto'))}</p>
+        <div class="cf-row" role="group">${[['', 'Mãos ao lado'], ['heart', 'Mão no coração'], ['reach', 'Braço estendido'], ['face', 'Mãos no rosto']].map(([k, n]) => `<button type="button" class="anc-chip" data-gest="${k}" aria-pressed="${(p.gest || '') === k}">${esc(T(n))}</button>`).join('')}
 </div></div>
       ${isMe ? '' : `<div class="anc-wide"><p class="cf-sub">${esc(T('Tamanho'))}</p>
         <div class="cf-row" role="group">${[['adult', 'Adulto/a'], ['child', 'Criança'], ['baby', 'Bebé']].map(([k, n]) => `<button type="button" class="anc-chip" data-age="${k}" aria-pressed="${ageOf(p) === k}">${esc(T(n))}</button>`).join('')}</div></div>`}
@@ -879,13 +1052,15 @@ function renderPerson(host, p) {
   $('cf-lookat').addEventListener('change', e => {
     const v = e.target.value; if (!v) return;
     if (v === 'out') f.dir = norm(Math.atan2(f.x, -f.z) * 180 / Math.PI);
-    else f.dir = dirTo(f, posOf(findF(v)));
+    else f.dir = norm(dirTo(f, posOf(findF(v))) - (p.head || 0));
     A.save(); syncFigures(); updateCompass();
   });
   host.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.turn) turn(+b.dataset.turn);
     else if (b.dataset.pose) { if (!isMe) p.poseSet = true; setPose(b.dataset.pose); }
+    else if (b.dataset.head !== undefined) setHead(p, +b.dataset.head);
+    else if (b.dataset.gest !== undefined) { if (isMe) S().meGest = b.dataset.gest; else p.gest = b.dataset.gest; A.save(); syncFigures(); renderSide(); }
     else if (b.dataset.age) { p.age = b.dataset.age; delete p.small; A.save(); syncFigures(); renderSide(); }
     else if (b.dataset.phrase) { const ta = $('cf-f-note'); ta.value = (ta.value.trim() ? ta.value.replace(/\s*$/, '\n') : '') + T(b.dataset.phrase); upd(); ta.focus(); }
     else if (b.dataset.act === 'close') choose(null);
@@ -970,7 +1145,7 @@ const segInfo = (a, b, c) => { // c em relação ao segmento a–b: t (0..1 ao l
   return { t, d: Math.hypot(a.x + t * dx - c.x, a.z + t * dz - c.z) };
 };
 const between = (a, b, c) => { const i = segInfo(posOf(a), posOf(b), posOf(c)); return i.t > .15 && i.t < .85 && i.d < .75; };
-const sameWay = (p, q) => { let d = Math.abs(posOf(p).dir - posOf(q).dir); d = Math.min(d, 360 - d); return d <= 30; };
+const sameWay = (p, q) => { let d = Math.abs(gazeOf(p) - gazeOf(q)); d = Math.min(d, 360 - d); return d <= 30; };
 const who = p => p.id === ME ? T('Você') : nameOf(p); // nas pistas, «eu» é «você»
 const lookedBy = (t, list) => list.filter(q => q.id !== t.id && looksAt(q, list)?.q.id === t.id);
 const isKid = p => ['filha', 'filho', 'crianca', 'bebe'].includes(p.rel) && (p.of || 'eu') === 'eu';
@@ -1025,7 +1200,7 @@ function hints() {
   // de costas para o destino
   const fate = list.find(q => q.rel === 'destino');
   if (me && fate) {
-    let a = dirTo(posOf(me), posOf(fate)) - posOf(me).dir; a = Math.abs(((a % 360) + 540) % 360 - 180);
+    let a = dirTo(posOf(me), posOf(fate)) - gazeOf(me); a = Math.abs(((a % 360) + 540) % 360 - 180);
     if (a > 120) out.push({ id: ME, kind: 'fate', text: T('Você está de costas para o seu destino. O que fica atrás pode ser o que ainda não se pode olhar.'), say: 'Eu olho para o que me espera.' });
   }
   // emoções: quem olha para elas, e as que ninguém vê
@@ -1174,7 +1349,7 @@ function orderOfLove() {
     p.f = { x: +cx.toFixed(2), z: +cz.toFixed(2), dir: 180 };
   });
   for (const [e, h] of holders) if (h) { const f = fOf(h); const [cx, cz] = clampR(f.x + .45, f.z + .35); e.f = { x: +cx.toFixed(2), z: +cz.toFixed(2), dir: 0 }; }
-  A.save(); syncFigures();
+  A.save(); syncFigures(true);
 }
 
 /* ——— Exemplos para aprender: os 12 casos da simulação de 2026-12-07 ———
@@ -1221,6 +1396,55 @@ const EXAMPLES = [
       xp('i', 'irma', 'Ana', 'o', -1.1, 1.4, 0), xp('i2', 'irmao', 'Luís', 'o', 1.1, 1.4, 0), xp('f', 'filho', 'Tiago', 'o', 0, 2.6, 0, { age: 'child' }), xp('ab', 'avo_pf', 'Lurdes', 'p', 1.4, -2.4, 270)],
     emos: [xe('1', 'Raiva', .1, -1.8), xe('2', 'Culpa', -.9, .3)] }
 ];
+/* ——— As minhas constelações: guardar com nome e data, abrir e comparar ——— */
+const saves = () => S().saved || (S().saved = []);
+const workCopy = () => { const s = S(); return JSON.parse(JSON.stringify({ people: s.people, meF: s.meF, mePose: s.mePose, meHead: s.meHead, meGest: s.meGest, meNote: s.meNote, emos: s.emos || [], guide: s.guide || null })); };
+function thumb() {
+  if (!K) return '';
+  draw();
+  const src = K.canvas, c = document.createElement('canvas'), w = 360, h = Math.round(w * src.height / src.width);
+  c.width = w; c.height = h; c.getContext('2d').drawImage(src, 0, 0, w, h);
+  try { return c.toDataURL('image/jpeg', .72); } catch { return ''; }
+}
+const fmtDate = t => new Date(t).toLocaleDateString(document.documentElement.lang || 'pt-PT', { day: 'numeric', month: 'short', year: 'numeric' });
+function savedBlock() {
+  const list = saves();
+  return `<details class="cf-saved"${list.length ? '' : ''}><summary>${esc(T('As minhas constelações'))}${list.length ? ` (${list.length})` : ''}</summary>
+    <div class="cf-row cf-save-row"><input id="cf-save-name" type="text" maxlength="60" autocomplete="off" placeholder="${esc(T('Nome, por exemplo «A minha mãe, dezembro»'))}" aria-label="${esc(T('Nome da constelação'))}" translate="no">
+      <button type="button" class="anc-btn" data-act="save-as">${esc(T('Guardar esta'))}</button></div>
+    ${list.length ? `<ol class="cf-saved-list">${list.map(x => `<li><span><b translate="no">${esc(x.name)}</b> <small>${esc(fmtDate(x.at))} · ${x.data.people.length + 1} ${esc(T('pessoas'))}</small></span>
+      <span class="cf-row"><button type="button" class="anc-chip" data-open="${esc(x.id)}">${esc(T('Abrir'))}</button><button type="button" class="anc-chip" data-cmp="${esc(x.id)}">${esc(T('Comparar'))}</button><button type="button" class="anc-chip" data-del="${esc(x.id)}" aria-label="${esc(T('Apagar'))} ${esc(x.name)}">✕</button></span></li>`).join('')}</ol>` : `<p class="cf-muted">${esc(T('Guarde a constelação de hoje para a abrir mais tarde ou comparar com outra.'))}</p>`}
+  </details>`;
+}
+function saveAs(name) {
+  const list = saves();
+  if (list.length >= 20) { toast(T('Já tem 20 constelações guardadas. Apague uma para guardar outra.')); return; }
+  list.unshift({ id: 's' + Date.now().toString(36), name: name || `${T('Constelação')} ${fmtDate(Date.now())}`, at: Date.now(), img: thumb(), data: workCopy() });
+  A.save(); renderSide(); toast(T('Constelação guardada.'));
+}
+function openSaved(id) {
+  const x = saves().find(v => v.id === id); if (!x) return;
+  // o que está no campo não se perde: se não estiver guardado, guarda-se antes de abrir
+  const now = JSON.stringify(workCopy().people);
+  if (S().people.length && !saves().some(v => JSON.stringify(v.data.people) === now)) saveAs(`${T('Antes de abrir')} «${x.name}»`);
+  const d = JSON.parse(JSON.stringify(x.data)), s = S();
+  Object.assign(s, { people: d.people, meF: d.meF, meNote: d.meNote || '', emos: d.emos || [] });
+  for (const k of ['mePose', 'meHead', 'meGest']) { if (d[k] === undefined) delete s[k]; else s[k] = d[k]; }
+  if (d.guide) s.guide = d.guide; else delete s.guide;
+  delete s.exampleBak; delete s.example;
+  A.save(); peek = null; sel = null; mode = s.guide && s.guide.active ? 'guide' : 'free';
+  renderField(); histReset(); toast(`${T('Aberta')}: ${x.name}`);
+}
+function compareSaved(id) {
+  const x = saves().find(v => v.id === id), host = $('cf-panel'); if (!x || !host) return;
+  const lines = d => [`${T('Eu')}: ${quarterWord(d.meF || { x: 0, z: 0 })}`, ...d.people.map(p => `${A.lineName(p)}: ${quarterWord(p.f || { x: 0, z: 0 })}`), ...(d.emos || []).map(e => `${emoName(e)}: ${quarterWord(e.f)}`)];
+  const now = workCopy(), img = thumb();
+  const col = (title, src, d) => `<figure class="cf-cmp-col"><figcaption><b>${esc(title)}</b></figcaption>${src ? `<img src="${src}" alt="${esc(title)}">` : ''}<ul>${lines(d).map(l => `<li>${esc(l)}</li>`).join('')}</ul></figure>`;
+  host.innerHTML = `<div class="anc-panel-top"><h3 class="anc-panel-title">${esc(T('Comparar'))}</h3><button type="button" class="sd-close" aria-label="${esc(T('Fechar'))}" data-act="close"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button></div>
+    <div class="cf-cmp">${col(`${x.name} · ${fmtDate(x.at)}`, x.img, x.data)}${col(T('Agora'), img, now)}</div>
+    <div class="anc-panel-actions"><button type="button" class="anc-btn" data-act="close">${esc(T('Feito'))}</button></div>`;
+  host.onclick = e => { if (e.target.closest('[data-act="close"]')) renderSide(); };
+}
 function examplesBlock() {
   return `<details class="cf-examples"${S().exampleBak ? ' open' : ''}><summary>${esc(T('Exemplos para aprender'))} (${EXAMPLES.length})</summary>
     <p class="anc-how">${esc(T('Abrem já colocados, para ver como o campo mostra cada caso. A sua constelação fica guardada e volta com um toque.'))}</p>
@@ -1234,7 +1458,7 @@ function loadExample(i) {
   s.example = i;
   s.guide = { active: true, step: 4, max: 6, q: T(x.q), who: s.people.map(p => p.id), log: [], feel: '' };
   A.save(); peek = null; sel = null; mode = 'guide';
-  renderField(); toast(T('Exemplo aberto. A sua constelação ficou guardada.'));
+  renderField(); histReset(); toast(T('Exemplo aberto. A sua constelação ficou guardada.'));
 }
 function backToMine() {
   const s = S(), b = s.exampleBak; if (!b) return;
@@ -1243,7 +1467,7 @@ function backToMine() {
   if (b.mePose) s.mePose = b.mePose; else delete s.mePose;
   delete s.exampleBak; delete s.example;
   A.save(); peek = null; sel = null; mode = s.guide && s.guide.active ? 'guide' : 'free';
-  renderField(); toast(T('Voltou à sua constelação.'));
+  renderField(); histReset(); toast(T('Voltou à sua constelação.'));
 }
 
 /* ——— Diário e imagem ——— */
@@ -1279,5 +1503,5 @@ function savePNG() {
 }
 
 A.view('field', 'Campo 3D', () => { scrolledOnce = false; sel = null; peek = null; if (mode === 'guide' && !(G() && G().active)) mode = 'free'; renderField(); }, true);
-window.CampoField = { get K() { return K; }, choose, setMode, hints, loadExample, backToMine, EXAMPLES, fitAll, orderOfLove, looksWord, journalText, get sel() { return sel; } };
+window.CampoField = { get K() { return K; }, choose, setMode, hints, loadExample, backToMine, EXAMPLES, fitAll, setLite, histGo, saveAs, openSaved, compareSaved, gazeOf, orderOfLove, looksWord, journalText, get sel() { return sel; } };
 })();
