@@ -2918,4 +2918,3 @@ html.theme-lantern .cf-stage { filter: sepia(.6) hue-rotate(-30deg) saturate(1.6
   background: linear-gradient(color-mix(in srgb, var(--fc-a, var(--elem-earth)) 70%, var(--bg-inner)), color-mix(in srgb, var(--fc-b, var(--elem-earth)) 70%, var(--bg-inner))); }
 .tw-legend .tw-key-q { margin-left: .2rem; }
 .tw-legend .tw-key-q:first-of-type { margin-left: .4rem; }
-.tw-c-ring { fill: none; stroke: var(--glyph-highlight); stroke-width: 2; opacity: .85; }

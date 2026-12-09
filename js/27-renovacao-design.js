@@ -243,7 +243,6 @@ function renderTreeWheel() {
         <line class="tw-needle" x1="${f1(px0)}" y1="${f1(py0)}" x2="${f1(px1)}" y2="${f1(py1)}"/>
         <circle class="tw-needle-dot" cx="${f1(px1)}" cy="${f1(py1)}" r="5"/>
         ${centre}
-        <circle class="tw-c-ring" cx="${C}" cy="${C - 22}" r="40"/>
         <text class="tw-c-phase" x="${C}" y="${C + 40}" text-anchor="middle">${escH(L ? L.name : '')}</text>
         <text class="tw-c-date" x="${C}" y="${C + 60}" text-anchor="middle">Hoje · ${escH(fmtDay(now))}</text>
         ${L ? `<text class="tw-c-date" x="${C}" y="${C + 79}" text-anchor="middle">${L.illumPct} % iluminada</text>` : ''}
