@@ -930,6 +930,13 @@ test('campo 3D: cabeça, gestos, linha do olhar, desfazer, constelações guarda
     return [...document.querySelectorAll('#cf-labels .cf-lab')].some(l => { const r = l.getBoundingClientRect(); return hud.some(h => r.left < h.right && h.left < r.right && r.top < h.bottom && h.top < r.bottom); });
   });
   assert.equal(clash, false);
+  // «＋ Juntar emoção» no campo abre as emoções e junta uma esfera
+  await page.evaluate(() => CampoField.choose(null));
+  const e0 = await page.evaluate(() => AncAPI.S.emos.length);
+  await page.click('#cf-hud-tl [data-hud="emo"]');
+  await page.click('#cf-hud-tl .cf-emo-pop [data-emo="Medo"]');
+  assert.equal(await page.evaluate(() => AncAPI.S.emos.length), e0 + 1);
+  assert.equal(await page.isVisible('#cf-hud-tl .cf-emo-pop'), false, 'a lista fecha depois de escolher');
   assert.deepEqual(errors, []);
   await ctx.close();
 });

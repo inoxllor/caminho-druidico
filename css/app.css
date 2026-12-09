@@ -2856,3 +2856,6 @@ html.theme-lantern .cf-stage { filter: sepia(.6) hue-rotate(-30deg) saturate(1.6
 /* Prática com 5 separadores (Constelações à parte, 2026-12-09): no telemóvel cabem sem deslizar */
 @media (max-width: 420px) { .subnav { gap: 0; padding: .2rem; } .subnav button { flex: 1 1 auto; padding: 0 .25rem; } }
 @media (max-width: 380px) { .subnav button { font-size: .75rem; } }
+/* «＋ Juntar emoção» no campo (pedido do RG, 2026-12-09): as emoções abrem por baixo dos botões */
+.cf-emo-pop { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .3rem; padding: .4rem; border-radius: .9rem; background: rgba(10,16,12,.85); border: 1px solid rgba(242,193,78,.45); }
+.cf-chip[data-hud="emo"][aria-expanded="true"] { border-color: rgba(242,193,78,.7); color: #ffe9a8; }
