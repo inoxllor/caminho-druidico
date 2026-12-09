@@ -2909,3 +2909,18 @@ html.theme-lantern .cf-stage { filter: sepia(.6) hue-rotate(-30deg) saturate(1.6
   .tw-wheel.is-phone .tw-legend { margin-left: 1rem; margin-right: 1rem; }
   .tw-seg .tw-name { font-size: 14px; }
 }
+
+/* Roda: 5 retoques escolhidos pelo RG (2026-12-09) */
+.tw-chip { min-height: 72px; min-width: 8rem; justify-content: center; }
+.tw-chip b { display: inline-flex; align-items: center; gap: .35rem; }
+.tw-fic { width: 16px; height: 16px; color: var(--glyph-highlight); flex: none; }
+.tw-chip-fire { color: var(--text-muted); }
+.tw-fest-card { position: relative; padding-left: 1.4rem; overflow: hidden; }
+.tw-fest-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 8px;
+  background: linear-gradient(color-mix(in srgb, var(--fc-a, var(--elem-earth)) 70%, var(--bg-inner)), color-mix(in srgb, var(--fc-b, var(--elem-earth)) 70%, var(--bg-inner))); }
+.tw-legend .tw-key-q { margin-left: .2rem; }
+.tw-legend .tw-key-q:first-of-type { margin-left: .4rem; }
+.tw-full-disc { fill: #fbf6e6; stroke: color-mix(in srgb, #000 55%, var(--bg-card)); stroke-width: 1.5; }
+.tw-full.is-past { opacity: .5; }
+.tw-key-full { width: 13px; height: 13px; border-radius: 50%; background: #fbf6e6; border: 1.5px solid var(--border-hover); }
+.tw-c-ring { fill: none; stroke: var(--glyph-highlight); stroke-width: 2; opacity: .85; }

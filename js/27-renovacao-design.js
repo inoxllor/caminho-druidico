@@ -146,6 +146,13 @@ function festNext(name, now = new Date()) {
   return { date: d, days: Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - t0) / 864e5) };
 }
 let twFest = null;
+/** Sol nos solstícios e equinócios (Alban), chama nas festas do fogo. */
+function festIcon(name) {
+  if (TW_SEASON[name]) return `<svg class="tw-fic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round">${[0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = i * Math.PI / 4; return `<line x1="${(10 + Math.sin(a) * 6.5).toFixed(1)}" y1="${(10 - Math.cos(a) * 6.5).toFixed(1)}" x2="${(10 + Math.sin(a) * 9).toFixed(1)}" y2="${(10 - Math.cos(a) * 9).toFixed(1)}"/>`; }).join('')}</g></svg>`;
+  return '<svg class="tw-fic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1C15 7 15.5 12 13.5 15.5C12.5 17.5 11 18.5 10 18.5C9 18.5 7.5 17.5 6.5 15.5C4.5 12 5 7 10 1Z" fill="currentColor"/></svg>';
+}
+/** Elemento(s) da estação de cada festa: as do fogo ficam entre duas estações. */
+const FEST_ELEMS = { Yule: ['earth'], Imbolc: ['earth', 'air'], Ostara: ['air'], Beltane: ['air', 'fire'], Litha: ['fire'], Lughnasadh: ['fire', 'water'], Mabon: ['water'], Samhain: ['water', 'earth'] };
 const twPhone = () => matchMedia('(max-width: 639px)').matches;
 function renderTreeWheel() {
   const host = $('tree-wheel');
@@ -224,7 +231,7 @@ function renderTreeWheel() {
       if (phone && fests.some(fe => fe.name !== nf && ((am - ang(fe.date)) + 2 * Math.PI) % (2 * Math.PI) < .3)) return;
       const [x, y] = polar(rm, am);
       const past = e.t < now.getTime();
-      moons += `<g class="tw-full${past ? ' is-past' : ''}"><title>Lua Cheia · ${escH(e.date.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' }))}</title>${moonSVG(0.5, 12).replace('<svg ', `<svg x="${f1(x - 6)}" y="${f1(y - 6)}" `)}</g>`;
+      moons += `<g class="tw-full${past ? ' is-past' : ''}"><title>Lua Cheia · ${escH(e.date.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' }))}</title><circle class="tw-full-disc" cx="${f1(x)}" cy="${f1(y)}" r="6.5"/></g>`;
     });
   }
   // Ponteiro de hoje e Lua de hoje ao centro
@@ -250,17 +257,19 @@ function renderTreeWheel() {
         <line class="tw-needle" x1="${f1(px0)}" y1="${f1(py0)}" x2="${f1(px1)}" y2="${f1(py1)}"/>
         <circle class="tw-needle-dot" cx="${f1(px1)}" cy="${f1(py1)}" r="5"/>
         ${centre}
-        <text class="tw-c-phase" x="${C}" y="${C + 36}" text-anchor="middle">${escH(L ? L.name : '')}</text>
-        <text class="tw-c-date" x="${C}" y="${C + 56}" text-anchor="middle">Hoje · ${escH(fmtDay(now))}</text>
+        <circle class="tw-c-ring" cx="${C}" cy="${C - 22}" r="40"/>
+        <text class="tw-c-phase" x="${C}" y="${C + 40}" text-anchor="middle">${escH(L ? L.name : '')}</text>
+        <text class="tw-c-date" x="${C}" y="${C + 60}" text-anchor="middle">Hoje · ${escH(fmtDay(now))}</text>
+        ${L ? `<text class="tw-c-date" x="${C}" y="${C + 79}" text-anchor="middle">${L.illumPct} % iluminada</text>` : ''}
       </svg>
       <div class="tw-fest-chips" role="group" aria-label="Próximas festas">${FEST_ORDER.map(n => ({ n, nx: festNext(n, now) })).sort((x, y) => x.nx.date - y.nx.date).map(({ n, nx }) =>
-        `<button type="button" class="tw-chip${n === (twFest || nf) ? ' is-selected' : ''}" data-fest="${n}" aria-pressed="${n === (twFest || nf)}"><b>${escH(n)}</b>${(window.FEST_ALBAN || {})[n] ? `<span class="tw-chip-al">${escH(FEST_ALBAN[n][0])}</span>` : ''}<span>${escH(fmtDay(nx.date))}</span></button>`).join('')}</div>
+        `<button type="button" class="tw-chip${n === (twFest || nf) ? ' is-selected' : ''}" data-fest="${n}" aria-pressed="${n === (twFest || nf)}"><b>${festIcon(n)}${escH(n)}</b>${(window.FEST_ALBAN || {})[n] ? `<span class="tw-chip-al">${escH(FEST_ALBAN[n][0])}</span>` : '<span class="tw-chip-fire">Festa do fogo</span>'}<span>${escH(fmtDay(nx.date))}</span></button>`).join('')}</div>
       <div id="tw-fest" class="tw-fest-card" aria-live="polite"></div>
       <ul class="tw-legend">
         <li><span class="tw-key tw-key-cur"></span>Mês atual</li>
         <li><span class="tw-key tw-key-needle"></span>Hoje</li>
-        <li>${window.moonSVG ? moonSVG(0.5, 14) : ''}Luas Cheias</li>
-        ${Object.values(TW_SEASON).map(s => `<li><span class="tw-key tw-key-q el-${s[1]}"></span>${escH(s[2])}</li>`).join('')}
+        <li><span class="tw-key tw-key-full"></span>Luas Cheias</li>
+        <li title="${escH(Object.values(TW_SEASON).map(s => `${s[2]} (${s[0].toLowerCase()})`).join(', '))}">Estações${Object.values(TW_SEASON).map(s => `<span class="tw-key tw-key-q el-${s[1]}" role="img" aria-label="${escH(s[2])}"></span>`).join('')}</li>
       </ul>
     </div>
     <div id="tw-detail" class="tw-detail" aria-live="polite"></div>`;
@@ -274,6 +283,9 @@ function renderFestCard(name) {
   const nx = festNext(name), s = TW_SEASON[name];
   const nf = window.__druid ? window.__druid.nextFestival().name : null;
   const when = nx.days === 0 ? 'é hoje' : nx.days === 1 ? 'amanhã' : `faltam ${nx.days} dias`;
+  const els = FEST_ELEMS[name] || ['earth'];
+  box.style.setProperty('--fc-a', `var(--elem-${els[0]})`);
+  box.style.setProperty('--fc-b', `var(--elem-${els[els.length - 1]})`);
   box.innerHTML = `
     <p class="tw-fc-eyebrow">${name === nf ? 'Próxima festa' : 'Festa da Roda do Ano'}</p>
     <p class="tw-fc-title"><b>${escH(name)}</b>${window.festAlbanHTML ? festAlbanHTML(name) : ''}</p>
