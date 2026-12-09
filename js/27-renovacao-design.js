@@ -235,6 +235,8 @@ function renderTreeWheel() {
         <text class="tw-c-phase" x="${C}" y="${C + 36}" text-anchor="middle">${escH(L ? L.name : '')}</text>
         <text class="tw-c-date" x="${C}" y="${C + 56}" text-anchor="middle">Hoje · ${escH(fmtDay(now))}</text>
       </svg>
+      <div class="tw-fest-chips" role="group" aria-label="Próximas festas">${FEST_ORDER.map(n => ({ n, nx: festNext(n, now) })).sort((x, y) => x.nx.date - y.nx.date).map(({ n, nx }) =>
+        `<button type="button" class="tw-chip${n === (twFest || nf) ? ' is-selected' : ''}" data-fest="${n}" aria-pressed="${n === (twFest || nf)}"><b>${escH(n)}</b><span>${escH(fmtDay(nx.date))}</span></button>`).join('')}</div>
       <div id="tw-fest" class="tw-fest-card" aria-live="polite"></div>
       <ul class="tw-legend">
         <li><span class="tw-key tw-key-cur"></span>Mês atual</li>
@@ -263,6 +265,7 @@ function renderFestCard(name) {
 function selectFest(name) {
   twFest = name;
   document.querySelectorAll('.tw-fest').forEach(g => g.classList.toggle('is-selected', g.dataset.fest === name));
+  document.querySelectorAll('.tw-chip').forEach(b => { const on = b.dataset.fest === name; b.classList.toggle('is-selected', on); b.setAttribute('aria-pressed', on); });
   renderFestCard(name);
 }
 function renderTreeDetail(name) {
@@ -300,7 +303,7 @@ function selectTreeMonth(name) {
   renderTreeDetail(name);
 }
 document.addEventListener('click', e => {
-  const fe = e.target.closest && e.target.closest('.tw-fest');
+  const fe = e.target.closest && e.target.closest('.tw-fest, .tw-chip');
   if (fe) { selectFest(fe.dataset.fest); return; }
   const g = e.target.closest && e.target.closest('.tw-seg');
   if (!g) return;

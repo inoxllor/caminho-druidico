@@ -539,6 +539,14 @@ test('renovação: Hoje com cartão principal, roda das árvores, pesquisa, Mais
   const other = nf === 'Mabon' ? 'Ostara' : 'Mabon';
   await page.click(`#tree-wheel .tw-fest[data-fest="${other}"] .tw-fhit`, { force: true });
   assert.match(await page.textContent('#tw-fest'), /Alban/);
+  // Telemóvel: fila com as 8 festas por ordem, a começar na próxima
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForFunction(() => document.querySelector('.tw-wheel.is-phone'));
+  assert.equal(await page.$$eval('#tree-wheel .tw-chip', els => els.length), 8);
+  assert.equal(await page.$eval('#tree-wheel .tw-chip', el => el.dataset.fest), nf);
+  await page.click('#tree-wheel .tw-chip[data-fest="Beltane"]');
+  assert.match(await page.textContent('#tw-fest'), /Beltane/);
+  await page.setViewportSize({ width: 1280, height: 720 });
   // Ficha como imagem
   const size = await page.evaluate(async () => { const c = await __treeCardImage('Duir'); return [c.width, c.height]; });
   assert.deepEqual(size, [1080, 1350]);

@@ -2886,8 +2886,16 @@ html.theme-lantern .cf-stage { filter: sepia(.6) hue-rotate(-30deg) saturate(1.6
 .tw-fc-sub { margin-top: .2rem; font-size: 14px; color: var(--text-muted); }
 .tw-fest-card .btn-link { margin-top: .4rem; font-size: 14px; }
 .tw-key-q { border-radius: 3px; }
+.tw-fest-chips { display: flex; gap: .5rem; overflow-x: auto; padding: .75rem 0 .25rem; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+.tw-chip { flex: 0 0 auto; scroll-snap-align: start; display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; min-height: 44px; padding: .45rem .8rem; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-inner); color: var(--text-muted); font-size: 12px; line-height: 1.2; cursor: pointer; }
+.tw-chip b { font-size: 14px; color: var(--text-title); }
+.tw-chip.is-selected { border-color: var(--text-accent); background: color-mix(in srgb, var(--text-accent) 16%, var(--bg-inner)); }
+.tw-chip.is-selected b { color: var(--text-accent); }
+@media (min-width: 640px) { .tw-fest-chips { display: none; } }
 @media (max-width: 639px) {
   .tw-wheel.is-phone { max-width: none; width: calc(100% + 2rem); margin: 0 -1rem; }
   .tw-wheel.is-phone .tw-fest-card, .tw-wheel.is-phone .tw-legend { margin-left: 1rem; margin-right: 1rem; }
+  .tw-wheel.is-phone .tw-fest-chips { padding-left: 1rem; padding-right: 1rem; }
+  .tw-wheel.is-phone .tw-legend { margin-left: 1rem; margin-right: 1rem; }
   .tw-seg .tw-name { font-size: 14px; }
 }
