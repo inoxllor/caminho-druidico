@@ -109,7 +109,9 @@ function renderTodayFeature() {
    Roda das árvores
    ============================================================ */
 let twSelected = null;
-const C = 240, R_OUT = 172, R_IN = 108, R_BAND0 = 178, R_BAND1 = 196, R_LABEL = 210;
+const C = 240;
+// Raios da roda; no telemóvel a faixa das estações é mais larga para levar o nome e a data de cada festa.
+let R_OUT = 172, R_IN = 108, R_BAND0 = 178, R_BAND1 = 196, R_LABEL = 210;
 const polar = (r, a) => [C + r * Math.sin(a), C - r * Math.cos(a)];
 function arcPath(a0, a1, r0, r1) {
   const [x0, y0] = polar(r1, a0), [x1, y1] = polar(r1, a1), [x2, y2] = polar(r0, a1), [x3, y3] = polar(r0, a0);
@@ -151,6 +153,7 @@ function renderTreeWheel() {
   const host = $('tree-wheel');
   if (!host || !DATA().length) return;
   const now = new Date();
+  [R_IN, R_OUT, R_BAND0, R_BAND1, R_LABEL] = twPhone() ? [104, 158, 162, 204, 216] : [108, 172, 178, 196, 210];
   const months = cycleMonths(now), cur = currentMonth(now);
   const c0 = months[0].start, total = months[12].end - c0;
   const ang = t => ((t - c0) / total) * 2 * Math.PI;
@@ -192,22 +195,17 @@ function renderTreeWheel() {
     const isNext = fe.name === nf, isSel = fe.name === (twFest || nf);
     const al = (window.FEST_ALBAN || {})[fe.name];
     const showLabel = !phone || isNext;
-    // No telemóvel, a data de cada festa vai escrita na faixa das estações, a seguir ao traço, em letra pequena.
+    // No telemóvel, cada festa tem na faixa o nome (Alban nos solstícios e equinócios) e, por baixo, a data.
     let bandDate = '';
     if (phone && !isNext) {
-      const span = .34, d0 = a + .05, d1 = d0 + span, mid = (d0 + d1) / 2, bottom = Math.cos(mid) < 0;
-      const r = bottom ? R_BAND1 - 4.5 : R_BAND0 + 4.5, [sx0, sy0] = polar(r, bottom ? d1 : d0), [sx1, sy1] = polar(r, bottom ? d0 : d1);
-      const id = `tw-dp-${fe.name}`;
-      bandDate = `<path id="${id}" class="tw-dpath" d="M${f1(sx0)} ${f1(sy0)}A${r} ${r} 0 0 ${bottom ? 0 : 1} ${f1(sx1)} ${f1(sy1)}"/>
-      <text class="tw-band-date"><textPath href="#${id}" startOffset="${bottom ? '100%' : '0'}" text-anchor="${bottom ? 'end' : 'start'}">${escH(fmtDay(fe.date))}</textPath></text>`;
-    }
-    // O nome druídico (Alban) vai na faixa antes do traço, do lado oposto à data.
-    if (phone && !isNext && al) {
-      const e1 = a - .05, e0 = e1 - .5, mid = (e0 + e1) / 2, bottom = Math.cos(mid) < 0;
-      const r = bottom ? R_BAND1 - 4.5 : R_BAND0 + 4.5, [sx0, sy0] = polar(r, bottom ? e1 : e0), [sx1, sy1] = polar(r, bottom ? e0 : e1);
-      const id = `tw-ap-${fe.name}`;
-      bandDate += `<path id="${id}" class="tw-dpath" d="M${f1(sx0)} ${f1(sy0)}A${r} ${r} 0 0 ${bottom ? 0 : 1} ${f1(sx1)} ${f1(sy1)}"/>
-      <text class="tw-band-alban"><textPath href="#${id}" startOffset="${bottom ? '0' : '100%'}" text-anchor="${bottom ? 'start' : 'end'}">${escH(al[0])}</textPath></text>`;
+      const d0 = a + .05, d1 = a + .66, bottom = Math.cos((d0 + d1) / 2) < 0;
+      const line = (r, cls, txt, k) => {
+        const [sx0, sy0] = polar(r, bottom ? d1 : d0), [sx1, sy1] = polar(r, bottom ? d0 : d1), id = `tw-${k}-${fe.name}`;
+        return `<path id="${id}" class="tw-dpath" d="M${f1(sx0)} ${f1(sy0)}A${r} ${r} 0 0 ${bottom ? 0 : 1} ${f1(sx1)} ${f1(sy1)}"/>
+      <text class="${cls}"><textPath href="#${id}" startOffset="${bottom ? '100%' : '0'}" text-anchor="${bottom ? 'end' : 'start'}">${escH(txt)}</textPath></text>`;
+      };
+      bandDate = line(bottom ? 180 : 187, al ? 'tw-band-alban' : 'tw-band-name', al ? al[0] : fe.name, 'n')
+        + line(bottom ? 198 : 169, 'tw-band-date', fmtDay(fe.date), 'd');
     }
     return `<g class="tw-fest${isNext ? ' is-next' : ''}${isSel ? ' is-selected' : ''}" data-fest="${fe.name}" role="button" tabindex="0"
         aria-label="${escH(`${fe.name}${al ? ` (${al[0]})` : ''}, ${fmtDay(fe.date)}${isNext ? ' (próxima festa)' : ''}`)}">
@@ -226,7 +224,7 @@ function renderTreeWheel() {
     LunarCalc.events(c0.getTime(), months[12].end.getTime()).filter(e => e.type === 2).forEach(e => {
       const am = ang(e.t);
       // No telemóvel, uma Lua Cheia que caia em cima da data escrita na faixa fica de fora (vê-se na Lua de hoje e no mapa lunar).
-      if (phone && fests.some(fe => fe.name !== nf && ((am - ang(fe.date)) + 2 * Math.PI) % (2 * Math.PI) < .3 || (TW_SEASON[fe.name] && ((ang(fe.date) - am) + 2 * Math.PI) % (2 * Math.PI) < .58))) return;
+      if (phone && fests.some(fe => fe.name !== nf && ((am - ang(fe.date)) + 2 * Math.PI) % (2 * Math.PI) < .7)) return;
       const [x, y] = polar(rm, am);
       const past = e.t < now.getTime();
       moons += `<g class="tw-full${past ? ' is-past' : ''}"><title>Lua Cheia · ${escH(e.date.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' }))}</title>${moonSVG(0.5, 12).replace('<svg ', `<svg x="${f1(x - 6)}" y="${f1(y - 6)}" `)}</g>`;
@@ -241,8 +239,8 @@ function renderTreeWheel() {
   let vb = [-75, -12, 2 * C + 150, 2 * C + 24];
   if (phone) {
     const n = byName(nf), cy = n ? Math.cos(ang(n.date)) : 0, sx = n ? Math.abs(Math.sin(ang(n.date))) : 1;
-    const top = sx < .3 && cy > 0 ? 272 : 204, bot = sx < .3 && cy < 0 ? 262 : 204;
-    vb = [C - 206, C - top, 412, top + bot];
+    const top = sx < .3 && cy > 0 ? 278 : 212, bot = sx < .3 && cy < 0 ? 268 : 212;
+    vb = [C - 212, C - top, 424, top + bot];
   }
   host.innerHTML = `
     <div class="tw-wheel${phone ? ' is-phone' : ''}">
