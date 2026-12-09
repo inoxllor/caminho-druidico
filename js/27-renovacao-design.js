@@ -192,6 +192,15 @@ function renderTreeWheel() {
     const isNext = fe.name === nf, isSel = fe.name === (twFest || nf);
     const al = (window.FEST_ALBAN || {})[fe.name];
     const showLabel = !phone || isNext;
+    // No telemóvel, a data de cada festa vai escrita na faixa das estações, a seguir ao traço, em letra pequena.
+    let bandDate = '';
+    if (phone && !isNext) {
+      const span = .34, d0 = a + .05, d1 = d0 + span, mid = (d0 + d1) / 2, bottom = Math.cos(mid) < 0;
+      const r = bottom ? R_BAND1 - 4.5 : R_BAND0 + 4.5, [sx0, sy0] = polar(r, bottom ? d1 : d0), [sx1, sy1] = polar(r, bottom ? d0 : d1);
+      const id = `tw-dp-${fe.name}`;
+      bandDate = `<path id="${id}" class="tw-dpath" d="M${f1(sx0)} ${f1(sy0)}A${r} ${r} 0 0 ${bottom ? 0 : 1} ${f1(sx1)} ${f1(sy1)}"/>
+      <text class="tw-band-date"><textPath href="#${id}" startOffset="${bottom ? '100%' : '0'}" text-anchor="${bottom ? 'end' : 'start'}">${escH(fmtDay(fe.date))}</textPath></text>`;
+    }
     return `<g class="tw-fest${isNext ? ' is-next' : ''}${isSel ? ' is-selected' : ''}" data-fest="${fe.name}" role="button" tabindex="0"
         aria-label="${escH(`${fe.name}${al ? ` (${al[0]})` : ''}, ${fmtDay(fe.date)}${isNext ? ' (próxima festa)' : ''}`)}">
       <line class="tw-fray" x1="${f1(polar(R_IN - 8, a)[0])}" y1="${f1(polar(R_IN - 8, a)[1])}" x2="${f1(hx)}" y2="${f1(hy)}"/>
@@ -199,6 +208,7 @@ function renderTreeWheel() {
       <circle class="tw-fhit" cx="${f1(hx)}" cy="${f1(hy)}" r="18"/>
       <circle class="tw-fmark" cx="${f1(hx)}" cy="${f1(hy)}" r="11"/>
       ${showLabel ? label(fe) : ''}
+      ${bandDate}
     </g>`;
   }).join('');
   // Luas Cheias do ciclo, sobre a faixa das estações
@@ -206,7 +216,10 @@ function renderTreeWheel() {
   if (window.LunarCalc && window.moonSVG) {
     const rm = (R_BAND0 + R_BAND1) / 2;
     LunarCalc.events(c0.getTime(), months[12].end.getTime()).filter(e => e.type === 2).forEach(e => {
-      const [x, y] = polar(rm, ang(e.t));
+      const am = ang(e.t);
+      // No telemóvel, uma Lua Cheia que caia em cima da data escrita na faixa fica de fora (vê-se na Lua de hoje e no mapa lunar).
+      if (phone && fests.some(fe => fe.name !== nf && ((am - ang(fe.date)) + 2 * Math.PI) % (2 * Math.PI) < .3)) return;
+      const [x, y] = polar(rm, am);
       const past = e.t < now.getTime();
       moons += `<g class="tw-full${past ? ' is-past' : ''}"><title>Lua Cheia · ${escH(e.date.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' }))}</title>${moonSVG(0.5, 12).replace('<svg ', `<svg x="${f1(x - 6)}" y="${f1(y - 6)}" `)}</g>`;
     });
