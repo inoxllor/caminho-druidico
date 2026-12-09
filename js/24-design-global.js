@@ -24,7 +24,7 @@ const PORTALS = {
     items: [
       ['astro', 'astro', 'Astronomia', 'Fase da Lua, nascer e pôr do Sol, mapa lunar do mês, solstícios e equinócios.'],
       ['wheel', 'wheel', 'Roda do Ano', 'As oito festas celtas, a próxima celebração e o que preparar.'],
-      ['treewheel', 'treewheel', 'Roda das árvores', 'As 13 luas do calendário arbóreo celta, com o mês atual e as Luas Cheias do ano.'],
+      ['treewheel', 'treewheel', 'Roda das árvores', 'As 13 luas do calendário arbóreo celta, com o mês atual e as 8 festas da Roda do Ano.'],
       ['compass', 'compass', 'Bússola', 'Os quatro quadrantes e os seus elementos, para orientar o círculo.']
     ]
   },
