@@ -2859,3 +2859,68 @@ html.theme-lantern .cf-stage { filter: sepia(.6) hue-rotate(-30deg) saturate(1.6
 /* «＋ Juntar emoção» no campo (pedido do RG, 2026-12-09): as emoções abrem por baixo dos botões */
 .cf-emo-pop { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .3rem; padding: .4rem; border-radius: .9rem; background: rgba(10,16,12,.85); border: 1px solid rgba(242,193,78,.45); }
 .cf-chip[data-hud="emo"][aria-expanded="true"] { border-color: rgba(242,193,78,.7); color: #ffe9a8; }
+
+/* Roda das árvores + Roda do Ano (dois anéis, 2026-12-09) */
+.tw-wheel { max-width: 38rem; }
+.tw-q { stroke: var(--bg-card); stroke-width: 2; }
+.tw-q.el-earth, .tw-key-q.el-earth { fill: color-mix(in srgb, var(--elem-earth) 45%, var(--bg-inner)); background: color-mix(in srgb, var(--elem-earth) 45%, var(--bg-inner)); }
+.tw-q.el-air, .tw-key-q.el-air { fill: color-mix(in srgb, var(--elem-air) 45%, var(--bg-inner)); background: color-mix(in srgb, var(--elem-air) 45%, var(--bg-inner)); }
+.tw-q.el-fire, .tw-key-q.el-fire { fill: color-mix(in srgb, var(--elem-fire) 45%, var(--bg-inner)); background: color-mix(in srgb, var(--elem-fire) 45%, var(--bg-inner)); }
+.tw-q.el-water, .tw-key-q.el-water { fill: color-mix(in srgb, var(--elem-water) 45%, var(--bg-inner)); background: color-mix(in srgb, var(--elem-water) 45%, var(--bg-inner)); }
+.tw-fest { cursor: pointer; outline: none; }
+.tw-fhit { fill: transparent; }
+.tw-fest:focus-visible .tw-fhit { fill: none; stroke: var(--text-accent); stroke-width: 2; stroke-dasharray: 3 3; }
+/* Festa escolhida (escolha do RG, «Arco até à festa»): arco dourado por fora da faixa, de hoje até à festa */
+.tw-farc, .tw-fmark { display: none; pointer-events: none; }
+.tw-fest.is-selected .tw-farc { display: inline; fill: none; stroke: var(--text-accent); stroke-width: 4; stroke-linecap: round; }
+.tw-fest.is-selected .tw-fmark { display: inline; fill: var(--text-accent); stroke: var(--bg-card); stroke-width: 2; }
+.tw-fest.is-selected .tw-ftick { stroke: var(--text-accent); stroke-width: 4; }
+.tw-fest.is-selected .tw-fname, .tw-fest.is-selected .tw-fdate { fill: var(--text-accent); }
+.tw-ftick { stroke: var(--text-title); stroke-width: 2; }
+.tw-fest.is-next .tw-ftick { stroke: var(--text-accent); stroke-width: 3.5; }
+.tw-flabel { font-family: 'Inter', sans-serif; pointer-events: none; }
+.tw-flabel .tw-fname { font-size: 16px; font-weight: 700; fill: var(--text-title); }
+.tw-flabel .tw-falban { font-family: 'Cinzel', serif; font-size: 15px; font-weight: 700; fill: var(--text-accent); }
+.tw-flabel .tw-fdate { font-size: 15px; fill: var(--text-muted); }
+.tw-fest.is-next .tw-fname { fill: var(--text-accent); }
+.tw-seg .tw-name { font-size: 15px; }
+.tw-c-phase { font-size: 18px; }
+.tw-c-date { font-size: 15px; }
+.tw-fest-card { margin-top: .75rem; padding: .75rem 1rem; border: 1px solid var(--border-color); border-radius: var(--r-lg, 12px); background: var(--bg-inner); }
+.tw-fc-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-accent); }
+.tw-fc-title { margin-top: .2rem; font-size: 18px; color: var(--text-title); display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.tw-fc-sub { margin-top: .2rem; font-size: 14px; color: var(--text-muted); }
+.tw-fest-card .btn-link { margin-top: .4rem; font-size: 14px; }
+.tw-key-q { border-radius: 3px; }
+.tw-dpath { fill: none; stroke: none; }
+.tw-band-date { font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; fill: var(--text-title); pointer-events: none; }
+.tw-fest.is-selected .tw-band-date { fill: var(--text-accent); }
+.tw-chip .tw-chip-al { font-family: 'Cinzel', serif; font-weight: 700; color: var(--text-accent); }
+.tw-fest-chips { display: flex; gap: .5rem; overflow-x: auto; padding: .75rem 0 .25rem; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+.tw-chip { flex: 0 0 auto; scroll-snap-align: start; display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; min-height: 44px; padding: .45rem .8rem; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-inner); color: var(--text-muted); font-size: 12px; line-height: 1.2; cursor: pointer; }
+.tw-chip b { font-size: 14px; color: var(--text-title); }
+.tw-chip.is-selected { border-color: var(--text-accent); background: color-mix(in srgb, var(--text-accent) 16%, var(--bg-inner)); }
+.tw-chip.is-selected b { color: var(--text-accent); }
+@media (min-width: 640px) { .tw-fest-chips { display: none; } }
+@media (max-width: 639px) {
+  .tw-wheel.is-phone { max-width: none; width: calc(100% + 2rem); margin: 0 -1rem; }
+  .tw-wheel.is-phone .tw-fest-card, .tw-wheel.is-phone .tw-legend { margin-left: 1rem; margin-right: 1rem; }
+  .tw-wheel.is-phone .tw-fest-chips { padding-left: 1rem; padding-right: 1rem; }
+  .tw-wheel.is-phone .tw-legend { margin-left: 1rem; margin-right: 1rem; }
+  .tw-seg .tw-name { font-size: 14px; }
+}
+
+/* Roda: 5 retoques escolhidos pelo RG (2026-12-09) */
+.tw-chip { min-height: 72px; min-width: 8rem; justify-content: center; }
+.tw-chip b { display: inline-flex; align-items: center; gap: .35rem; }
+.tw-fic { width: 16px; height: 16px; color: var(--glyph-highlight); flex: none; }
+.tw-chip-fire { color: var(--text-muted); }
+.tw-fest-card { position: relative; padding-left: 1.4rem; overflow: hidden; }
+.tw-fest-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 8px;
+  background: linear-gradient(color-mix(in srgb, var(--fc-a, var(--elem-earth)) 70%, var(--bg-inner)), color-mix(in srgb, var(--fc-b, var(--elem-earth)) 70%, var(--bg-inner))); }
+.tw-legend .tw-key-q { margin-left: .2rem; }
+.tw-legend .tw-key-q:first-of-type { margin-left: .4rem; }
+.tw-full-disc { fill: #fbf6e6; stroke: color-mix(in srgb, #000 55%, var(--bg-card)); stroke-width: 1.5; }
+.tw-full.is-past { opacity: .5; }
+.tw-key-full { width: 13px; height: 13px; border-radius: 50%; background: #fbf6e6; border: 1.5px solid var(--border-hover); }
+.tw-c-ring { fill: none; stroke: var(--glyph-highlight); stroke-width: 2; opacity: .85; }

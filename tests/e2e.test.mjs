@@ -530,6 +530,23 @@ test('renovação: Hoje com cartão principal, roda das árvores, pesquisa, Mais
   assert.ok(await page.$$eval('#tree-wheel .tw-full', els => els.length) >= 12);
   await page.click('#tree-wheel .tw-seg[data-tree="Duir"]');
   assert.match(await page.textContent('#tw-detail .tw-title'), /Duir/);
+  // Roda do Ano por fora: 8 festas, 4 estações, a próxima festa no cartão e tocar numa festa troca o cartão
+  assert.equal(await page.$$eval('#tree-wheel .tw-fest', els => els.length), 8);
+  assert.equal(await page.$$eval('#tree-wheel .tw-q', els => els.length), 4);
+  const nf = await page.evaluate(() => __druid.nextFestival().name);
+  assert.equal(await page.$eval('#tree-wheel .tw-fest.is-next', el => el.dataset.fest), nf);
+  assert.match(await page.textContent('#tw-fest'), new RegExp(nf));
+  const other = nf === 'Mabon' ? 'Ostara' : 'Mabon';
+  await page.click(`#tree-wheel .tw-fest[data-fest="${other}"] .tw-fhit`, { force: true });
+  assert.match(await page.textContent('#tw-fest'), /Alban/);
+  // Telemóvel: fila com as 8 festas por ordem, a começar na próxima
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForFunction(() => document.querySelector('.tw-wheel.is-phone'));
+  assert.equal(await page.$$eval('#tree-wheel .tw-chip', els => els.length), 8);
+  assert.equal(await page.$eval('#tree-wheel .tw-chip', el => el.dataset.fest), nf);
+  await page.click('#tree-wheel .tw-chip[data-fest="Beltane"]');
+  assert.match(await page.textContent('#tw-fest'), /Beltane/);
+  await page.setViewportSize({ width: 1280, height: 720 });
   // Ficha como imagem
   const size = await page.evaluate(async () => { const c = await __treeCardImage('Duir'); return [c.width, c.height]; });
   assert.deepEqual(size, [1080, 1350]);
