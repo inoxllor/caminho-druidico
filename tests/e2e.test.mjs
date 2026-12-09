@@ -937,6 +937,26 @@ test('campo 3D: cabeça, gestos, linha do olhar, desfazer, constelações guarda
   await page.click('#cf-hud-tl .cf-emo-pop [data-emo="Medo"]');
   assert.equal(await page.evaluate(() => AncAPI.S.emos.length), e0 + 1);
   assert.equal(await page.isVisible('#cf-hud-tl .cf-emo-pop'), false, 'a lista fecha depois de escolher');
+  // Teclas: Insert junta pessoa, Shift+Insert abre as emoções, Delete tira o escolhido
+  await page.evaluate(() => CampoField.choose(null));
+  const n0 = await page.evaluate(() => AncAPI.S.people.length);
+  await page.keyboard.press('Insert');
+  assert.equal(await page.evaluate(() => AncAPI.S.people.length), n0 + 1, 'Insert junta uma pessoa');
+  await page.keyboard.press('Delete');
+  assert.equal(await page.evaluate(() => AncAPI.S.people.length), n0, 'Delete tira a pessoa escolhida');
+  await page.keyboard.press('Shift+Insert');
+  assert.ok(await page.isVisible('#cf-hud-tl .cf-emo-pop'), 'Shift+Insert abre as emoções');
+  await page.keyboard.press('Enter');
+  const em1 = await page.evaluate(() => AncAPI.S.emos.length);
+  await page.keyboard.press('Delete');
+  assert.equal(await page.evaluate(() => AncAPI.S.emos.length), em1 - 1, 'Delete tira a emoção escolhida');
+  // Limpar o campo todo, com confirmação, e desfazer
+  await page.evaluate(() => CampoField.choose(null));
+  await page.click('#cf-panel [data-act="clear"]');
+  await page.click('.night-choice button[data-v="ok"]'); await page.waitForTimeout(100);
+  assert.deepEqual(await page.evaluate(() => [AncAPI.S.people.length, AncAPI.S.emos.length]), [0, 0], 'o campo fica vazio');
+  await page.evaluate(() => CampoField.histGo(-1)); await page.waitForTimeout(100);
+  assert.equal(await page.evaluate(() => AncAPI.S.people.length), n0, 'desfazer traz as pessoas de volta');
   assert.deepEqual(errors, []);
   await ctx.close();
 });

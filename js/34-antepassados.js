@@ -35,7 +35,7 @@ Plus.features.ancestors = { name: 'Constelações & Antepassados', free: true };
 const R = window.DruidRealms;
 if (R && R.PORTALS && R.PORTALS.pratica && !R.PORTALS.pratica.items.some(i => i[0] === 'ancestors')) {
   R.PORTALS.pratica.items.push(['ancestors', 'ancestors', 'Constelações & antepassados',
-    'O círculo da família, a Tiragem dos Antepassados e o ritual de Samhain para os honrar.']);
+    'O campo 3D da família, a Tiragem dos Antepassados e o ritual de Samhain para os honrar.']);
   R.REALM_OF.ancestors = 'pratica';
 }
 
@@ -79,7 +79,7 @@ const ofOf = p => OF_RELS.includes(p.rel) && OF[p.of] ? p.of : 'eu';
 const genOf = p => p.rel === 'eu' ? 0 : (RELS[p.rel] || RELS.outro)[1] + OF[ofOf(p)][1];
 const roleName = p => { const o = ofOf(p); return o === 'eu' ? T(relName(p.rel)) : `${T(relName(p.rel))} ${T(OF[o][0])}`; };
 const initials = n => String(n || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
-let sel = null, view = 'circle';
+let sel = null, view = 'field'; // o círculo 2D saiu dos separadores (pedido do RG, 2026-12-09); fica só como recurso sem 3D
 
 /* ——— Moldura da secção ——— */
 function shell() {
@@ -140,7 +140,7 @@ window.ancAck = function () {
 };
 
 /* ——— Corpo: separadores ——— */
-const VIEWS = [['circle', 'O círculo'], ['spread', 'Tiragem'], ['ritual', 'Ritual de Samhain']];
+const VIEWS = [['spread', 'Tiragem'], ['ritual', 'Ritual de Samhain']];
 const VIEW_RENDER = {};
 function renderBody() {
   const host = $('anc-body');

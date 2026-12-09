@@ -839,6 +839,34 @@ document.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k === 'z' || k === 'y') { e.preventDefault(); histGo(k === 'y' || e.shiftKey ? 1 : -1); }
 });
+/* Insert junta uma pessoa (Shift+Insert abre as emoções); Delete tira quem está escolhido (pedido do RG, 2026-12-09) */
+function removeSel() {
+  const p = sel && findF(sel); if (!p || p.id === ME || peek) return false;
+  if (isEmo(p)) { S().emos = emos().filter(x => x.id !== p.id); A.save(); choose(null); toast(T('Tirado do campo.')); return true; }
+  A.remove(p.id); if (G() && G().who) G().who = G().who.filter(x => x !== p.id); choose(null); toast(T('Tirado da constelação.')); return true;
+}
+/* Limpar o campo todo (pedido do RG, 2026-12-09): tira todas as pessoas e emoções; o «Eu» fica. Desfaz-se com ↶. */
+async function clearField() {
+  if (!S().people.length && !emos().length) { toast(T('O campo já está vazio.')); return; }
+  const msg = { title: T('Limpar o campo todo?'), text: T('Saem todas as pessoas e emoções; fica só o «Eu». Pode desfazer com ↶.'), options: [{ value: 'ok', label: T('Limpar'), danger: true }, { value: '', label: T('Cancelar') }] };
+  const ok = typeof window.themedChoice === 'function' ? (await window.themedChoice(msg)) === 'ok' : true;
+  if (!ok) return;
+  S().people = []; S().emos = []; if (G() && G().who) G().who = [];
+  sel = null; emoPop = false; A.save(); syncFigures(); choose(null); toast(T('Campo limpo.'));
+}
+document.addEventListener('keydown', e => {
+  const st = $('cf-stage');
+  if (!st || !st.offsetParent || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+  if (e.key === 'Insert') {
+    if (guided() || S().exampleBak) return;
+    e.preventDefault();
+    if (e.shiftKey) { emoPop = true; hud(); const b = document.querySelector('#cf-hud-tl .cf-emo-pop button'); if (b) b.focus(); }
+    else { const q = A.add(nextRel()); fOf(q); choose(q.id); }
+  } else if (e.key === 'Delete' || e.key === 'Del') {
+    if (removeSel()) e.preventDefault();
+  }
+});
 
 /* ——— Painel lateral ——— */
 function renderSide() {
@@ -857,7 +885,7 @@ function hud() {
   const h = $('cf-hud-tl'); if (!h) return;
   const g = guided() && G();
   let x = '';
-  if (!g) x = `<button type="button" class="cf-chip" data-hud="add">＋ ${esc(T('Juntar pessoa'))}</button><button type="button" class="cf-chip" data-hud="emo" aria-expanded="${emoPop}">＋ ${esc(T('Juntar emoção'))}</button>`
+  if (!g) x = `<button type="button" class="cf-chip" data-hud="add" title="${esc(T('Juntar pessoa'))} (Insert)">＋ ${esc(T('Juntar pessoa'))}</button><button type="button" class="cf-chip" data-hud="emo" title="${esc(T('Juntar emoção'))} (Shift+Insert)" aria-expanded="${emoPop}">＋ ${esc(T('Juntar emoção'))}</button>`
     + (emoPop ? `<div class="cf-emo-pop" role="group" aria-label="${esc(T('Emoções'))}">${EMOS.map(([nm, c]) => `<button type="button" class="cf-chip" data-emo="${esc(nm)}"><i class="cf-emo-dot" style="background:${c}" aria-hidden="true"></i>${esc(T(nm))}</button>`).join('')}<button type="button" class="cf-chip" data-emo="">＋ ${esc(T('Outra'))}</button></div>` : '');
   if (S().exampleBak) x = `<span class="cf-chip is-gold">${esc(T('Exemplo'))}: ${esc(T((EXAMPLES[S().example] || {}).t || ''))}</span><button type="button" class="cf-chip" data-hud="mine">↩ ${esc(T('Voltar à minha constelação'))}</button>`;
   else if (g.init) x = `<span class="cf-chip is-gold">${esc(T('Imagem inicial guardada'))}</span>`;
@@ -962,10 +990,11 @@ function renderList(host) {
     ${examplesBlock()}
     <div class="anc-panel-actions">
       <button type="button" class="anc-btn anc-btn-primary" data-act="guide">${esc(T('Começar uma constelação guiada'))}</button>
+      ${n || emos().length ? `<button type="button" class="anc-btn anc-btn-danger" data-act="clear">${esc(T('Limpar o campo'))}</button>` : ''}
       ${n ? `<button type="button" class="anc-btn" data-act="png">${esc(T('Guardar imagem'))}</button>
       <button type="button" class="anc-btn" data-act="journal"><svg class="ic" aria-hidden="true"><use href="#i-journal"></use></svg>${esc(T('Guardar no Diário'))}</button>` : ''}
     </div>
-    <p class="anc-privacy">${esc(T('As pessoas são as mesmas do círculo. Fica só neste aparelho.'))}</p>`;
+    <p class="anc-privacy">${esc(T('Fica só neste aparelho.'))}</p>`;
   $('cf-set').addEventListener('change', e => { S().cardSet = e.target.value; A.save(); if (K) buildCardinals(); renderSide(); });
   host.onclick = e => {
     const mk = e.target.closest('[data-mark]'); if (mk) { openMark(+mk.dataset.mark); return; }
@@ -983,6 +1012,7 @@ function renderList(host) {
     }
     const a = e.target.closest('[data-act]'); if (!a) return;
     if (a.dataset.act === 'guide') setMode('guide');
+    if (a.dataset.act === 'clear') clearField();
     if (a.dataset.act === 'png') savePNG();
     if (a.dataset.act === 'journal') A.toJournal(journalText(false));
   };
@@ -1070,7 +1100,7 @@ function renderPerson(host, p) {
     else if (b.dataset.age) { p.age = b.dataset.age; delete p.small; A.save(); syncFigures(); renderSide(); }
     else if (b.dataset.phrase) { const ta = $('cf-f-note'); ta.value = (ta.value.trim() ? ta.value.replace(/\s*$/, '\n') : '') + T(b.dataset.phrase); upd(); ta.focus(); }
     else if (b.dataset.act === 'close') choose(null);
-    else if (b.dataset.act === 'remove') { A.remove(p.id); if (G() && G().who) G().who = G().who.filter(x => x !== p.id); choose(null); toast(T('Tirado da constelação.')); }
+    else if (b.dataset.act === 'remove') removeSel();
   };
 }
 
@@ -1509,5 +1539,5 @@ function savePNG() {
 }
 
 A.view('field', 'Campo 3D', () => { scrolledOnce = false; sel = null; peek = null; if (mode === 'guide' && !(G() && G().active)) mode = 'free'; renderField(); }, true);
-window.CampoField = { get K() { return K; }, choose, setMode, hints, loadExample, backToMine, EXAMPLES, fitAll, setLite, histGo, saveAs, openSaved, compareSaved, gazeOf, orderOfLove, looksWord, journalText, get sel() { return sel; } };
+window.CampoField = { get K() { return K; }, choose, clearField, removeSel, setMode, hints, loadExample, backToMine, EXAMPLES, fitAll, setLite, histGo, saveAs, openSaved, compareSaved, gazeOf, orderOfLove, looksWord, journalText, get sel() { return sel; } };
 })();
