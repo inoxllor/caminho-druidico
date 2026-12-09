@@ -2869,7 +2869,13 @@ html.theme-lantern .cf-stage { filter: sepia(.6) hue-rotate(-30deg) saturate(1.6
 .tw-q.el-water, .tw-key-q.el-water { fill: color-mix(in srgb, var(--elem-water) 45%, var(--bg-inner)); background: color-mix(in srgb, var(--elem-water) 45%, var(--bg-inner)); }
 .tw-fest { cursor: pointer; outline: none; }
 .tw-fhit { fill: transparent; }
-.tw-fest:focus-visible .tw-fhit, .tw-fest.is-selected .tw-fhit { fill: none; stroke: var(--text-accent); stroke-width: 2; stroke-dasharray: 3 3; }
+.tw-fest:focus-visible .tw-fhit { fill: none; stroke: var(--text-accent); stroke-width: 2; stroke-dasharray: 3 3; }
+/* Festa escolhida (na roda, na fila de botões ou no cartão): raio desde a Lua e marcador na faixa, na cor de destaque */
+.tw-fray, .tw-fmark { display: none; pointer-events: none; }
+.tw-fest.is-selected .tw-fray { display: inline; stroke: var(--text-accent); stroke-width: 2.5; stroke-dasharray: 5 4; stroke-linecap: round; }
+.tw-fest.is-selected .tw-fmark { display: inline; fill: var(--text-accent); stroke: var(--bg-card); stroke-width: 3; }
+.tw-fest.is-selected .tw-ftick { stroke: var(--text-accent); stroke-width: 4; }
+.tw-fest.is-selected .tw-fname, .tw-fest.is-selected .tw-fdate { fill: var(--text-accent); }
 .tw-ftick { stroke: var(--text-title); stroke-width: 2; }
 .tw-fest.is-next .tw-ftick { stroke: var(--text-accent); stroke-width: 3.5; }
 .tw-flabel { font-family: 'Inter', sans-serif; pointer-events: none; }

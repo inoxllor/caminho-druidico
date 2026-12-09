@@ -189,13 +189,15 @@ function renderTreeWheel() {
   };
   const festNodes = fests.map(fe => {
     const a = ang(fe.date), [x0, y0] = polar(R_OUT, a), [x1, y1] = polar(R_BAND1 + 6, a), [hx, hy] = polar((R_BAND0 + R_BAND1) / 2, a);
-    const isNext = fe.name === nf, isSel = fe.name === twFest;
+    const isNext = fe.name === nf, isSel = fe.name === (twFest || nf);
     const al = (window.FEST_ALBAN || {})[fe.name];
     const showLabel = !phone || isNext;
     return `<g class="tw-fest${isNext ? ' is-next' : ''}${isSel ? ' is-selected' : ''}" data-fest="${fe.name}" role="button" tabindex="0"
         aria-label="${escH(`${fe.name}${al ? ` (${al[0]})` : ''}, ${fmtDay(fe.date)}${isNext ? ' (próxima festa)' : ''}`)}">
+      <line class="tw-fray" x1="${f1(polar(R_IN - 8, a)[0])}" y1="${f1(polar(R_IN - 8, a)[1])}" x2="${f1(hx)}" y2="${f1(hy)}"/>
       <line class="tw-ftick" x1="${f1(x0)}" y1="${f1(y0)}" x2="${f1(x1)}" y2="${f1(y1)}"/>
       <circle class="tw-fhit" cx="${f1(hx)}" cy="${f1(hy)}" r="18"/>
+      <circle class="tw-fmark" cx="${f1(hx)}" cy="${f1(hy)}" r="11"/>
       ${showLabel ? label(fe) : ''}
     </g>`;
   }).join('');
