@@ -523,11 +523,11 @@ test('renovação: Hoje com cartão principal, roda das árvores, pesquisa, Mais
   const tree = await page.evaluate(() => getCelticTree(new Date()).name);
   assert.match(await page.textContent('#today-feature .tf-title'), new RegExp(tree));
   assert.equal(await page.$$eval('#today-feature .tf-stat', els => els.length), 2);
-  // Roda das árvores: 13 meses, o atual em destaque, Luas Cheias, abrir uma árvore
+  // Roda das árvores: 13 meses, o atual em destaque, abrir uma árvore
   await page.evaluate(() => switchTab('treewheel'));
   assert.equal(await page.$$eval('#tree-wheel .tw-seg', els => els.length), 13);
   assert.equal(await page.$eval('#tree-wheel .tw-seg.is-current', el => el.dataset.tree), tree);
-  assert.ok(await page.$$eval('#tree-wheel .tw-full', els => els.length) >= 12);
+  assert.equal(await page.$$eval('#tree-wheel .tw-full', els => els.length), 0); // o RG pediu para tirar as Luas Cheias da roda
   await page.click('#tree-wheel .tw-seg[data-tree="Duir"]');
   assert.match(await page.textContent('#tw-detail .tw-title'), /Duir/);
   // Roda do Ano por fora: 8 festas, 4 estações, a próxima festa no cartão e tocar numa festa troca o cartão

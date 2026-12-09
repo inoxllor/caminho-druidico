@@ -3,7 +3,7 @@
    • «Hoje» com cartão principal: gravura da árvore do mês, fase
      da Lua e próxima festa da Roda do Ano.
    • Roda das árvores: calendário circular das 13 luas arbóreas,
-     com o mês atual, o dia de hoje e as Luas Cheias do ano.
+     com o mês atual, o dia de hoje e as 8 festas da Roda do Ano.
    • Pesquisa global (letras, runas, ervas, festas, tríades,
      cartas e secções), com «/» ou Ctrl+K.
    • Virar carta nos oráculos (respeita prefers-reduced-motion).
@@ -221,19 +221,6 @@ function renderTreeWheel() {
       ${bandDate}
     </g>`;
   }).join('');
-  // Luas Cheias do ciclo, sobre a faixa das estações
-  let moons = '';
-  if (window.LunarCalc && window.moonSVG) {
-    const rm = (R_BAND0 + R_BAND1) / 2;
-    LunarCalc.events(c0.getTime(), months[12].end.getTime()).filter(e => e.type === 2).forEach(e => {
-      const am = ang(e.t);
-      // No telemóvel, uma Lua Cheia que caia em cima da data escrita na faixa fica de fora (vê-se na Lua de hoje e no mapa lunar).
-      if (phone && fests.some(fe => fe.name !== nf && ((am - ang(fe.date)) + 2 * Math.PI) % (2 * Math.PI) < .3)) return;
-      const [x, y] = polar(rm, am);
-      const past = e.t < now.getTime();
-      moons += `<g class="tw-full${past ? ' is-past' : ''}"><title>Lua Cheia · ${escH(e.date.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' }))}</title><circle class="tw-full-disc" cx="${f1(x)}" cy="${f1(y)}" r="6.5"/></g>`;
-    });
-  }
   // Ponteiro de hoje e Lua de hoje ao centro
   const a = ang(now);
   const [px0, py0] = polar(R_IN - 8, a), [px1, py1] = polar(R_BAND1 + 4, a);
@@ -252,7 +239,6 @@ function renderTreeWheel() {
         ${quarters}
         ${segs}
         <circle cx="${C}" cy="${C}" r="${R_IN - 8}" class="tw-hub"/>
-        ${moons}
         ${festNodes}
         <line class="tw-needle" x1="${f1(px0)}" y1="${f1(py0)}" x2="${f1(px1)}" y2="${f1(py1)}"/>
         <circle class="tw-needle-dot" cx="${f1(px1)}" cy="${f1(py1)}" r="5"/>
@@ -268,7 +254,6 @@ function renderTreeWheel() {
       <ul class="tw-legend">
         <li><span class="tw-key tw-key-cur"></span>Mês atual</li>
         <li><span class="tw-key tw-key-needle"></span>Hoje</li>
-        <li><span class="tw-key tw-key-full"></span>Luas Cheias</li>
         <li title="${escH(Object.values(TW_SEASON).map(s => `${s[2]} (${s[0].toLowerCase()})`).join(', '))}">Estações${Object.values(TW_SEASON).map(s => `<span class="tw-key tw-key-q el-${s[1]}" role="img" aria-label="${escH(s[2])}"></span>`).join('')}</li>
       </ul>
     </div>
