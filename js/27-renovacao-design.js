@@ -211,10 +211,13 @@ function renderTreeWheel() {
     }
     return `<g class="tw-fest${isNext ? ' is-next' : ''}${isSel ? ' is-selected' : ''}" data-fest="${fe.name}" role="button" tabindex="0"
         aria-label="${escH(`${fe.name}${al ? ` (${al[0]})` : ''}, ${fmtDay(fe.date)}${isNext ? ' (próxima festa)' : ''}`)}">
-      <line class="tw-fray" x1="${f1(polar(R_IN - 8, a)[0])}" y1="${f1(polar(R_IN - 8, a)[1])}" x2="${f1(hx)}" y2="${f1(hy)}"/>
+      <path class="tw-farc" d="${(() => { // arco de hoje até à festa (se já passou neste ciclo, dá a volta até à do ano seguinte)
+        const r = R_BAND1 + 5, t0 = ang(now); let t1 = a; if (t1 < t0) t1 += 2 * Math.PI;
+        const [ax, ay] = polar(r, t0), [bx, by] = polar(r, t1);
+        return `M${f1(ax)} ${f1(ay)}A${r} ${r} 0 ${t1 - t0 > Math.PI ? 1 : 0} 1 ${f1(bx)} ${f1(by)}`; })()}"/>
       <line class="tw-ftick" x1="${f1(x0)}" y1="${f1(y0)}" x2="${f1(x1)}" y2="${f1(y1)}"/>
       <circle class="tw-fhit" cx="${f1(hx)}" cy="${f1(hy)}" r="18"/>
-      <circle class="tw-fmark" cx="${f1(hx)}" cy="${f1(hy)}" r="11"/>
+      <circle class="tw-fmark" cx="${f1(polar(R_BAND1 + 5, a)[0])}" cy="${f1(polar(R_BAND1 + 5, a)[1])}" r="6"/>
       ${showLabel ? label(fe) : ''}
       ${bandDate}
     </g>`;
@@ -241,8 +244,8 @@ function renderTreeWheel() {
   let vb = [-75, -12, 2 * C + 150, 2 * C + 24];
   if (phone) {
     const n = byName(nf), cy = n ? Math.cos(ang(n.date)) : 0, sx = n ? Math.abs(Math.sin(ang(n.date))) : 1;
-    const top = sx < .3 && cy > 0 ? 272 : 204, bot = sx < .3 && cy < 0 ? 262 : 204;
-    vb = [C - 206, C - top, 412, top + bot];
+    const top = sx < .3 && cy > 0 ? 272 : 208, bot = sx < .3 && cy < 0 ? 262 : 208;
+    vb = [C - 210, C - top, 420, top + bot];
   }
   host.innerHTML = `
     <div class="tw-wheel${phone ? ' is-phone' : ''}">
