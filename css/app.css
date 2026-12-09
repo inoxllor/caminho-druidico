@@ -2853,3 +2853,6 @@ html.theme-lantern .cf-stage { filter: sepia(.6) hue-rotate(-30deg) saturate(1.6
 .cf-cmp-col { margin: 0; font-size: .75rem; }
 .cf-cmp-col img { width: 100%; border-radius: .6rem; margin: .35rem 0; }
 .cf-cmp-col ul { margin: 0; padding-left: 1rem; }
+/* Prática com 5 separadores (Constelações à parte, 2026-12-09): no telemóvel cabem sem deslizar */
+@media (max-width: 420px) { .subnav { gap: 0; padding: .2rem; } .subnav button { flex: 1 1 auto; padding: 0 .25rem; } }
+@media (max-width: 380px) { .subnav button { font-size: .75rem; } }

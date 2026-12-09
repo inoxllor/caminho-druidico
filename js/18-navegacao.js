@@ -13,14 +13,14 @@
     { key: 'hoje', label: 'Hoje', icon: 'today', tabs: [['today', 'Hoje']] },
     { key: 'oraculos', label: 'Oráculos', icon: 'oracles', tabs: [['oracle', 'Ogham'], ['runes', 'Runas'], ['tarot', 'Tarot']] },
     { key: 'ciclos', label: 'Ciclos', icon: 'astro', tabs: [['astro', 'Lua & Sol'], ['wheel', 'Roda do Ano'], ['treewheel', 'Árvores']] },
-    { key: 'pratica', label: 'Prática', icon: 'journal', tabs: [['journal', 'Diário'], ['ritual', 'Rituais'], ['grounding', 'Meditação'], ['bosque', 'Bosque']] },
+    { key: 'pratica', label: 'Prática', icon: 'journal', tabs: [['journal', 'Diário'], ['ritual', 'Rituais'], ['ancestors', 'Constelações'], ['grounding', 'Meditação'], ['bosque', 'Bosque']] },
     { key: 'saber', label: 'Saber', icon: 'library', tabs: [['herbal', 'Plantas'], ['elements', 'Elementos'], ['triads', 'Tríades'], ['library', 'Biblioteca']] }
   ];
   // Segunda linha: secções que pertencem a outra (a primeira é a própria)
   const CHILDREN = {
     oracle: [['oracle', 'Tirar'], ['oghamlore', 'Aprender']],
     runes: [['runes', 'Tirar'], ['runelore', 'Aprender']],
-    ritual: [['ritual', 'Liturgia'], ['altar', 'Altar'], ['compass', 'Bússola'], ['ancestors', 'Antepassados']],
+    ritual: [['ritual', 'Liturgia'], ['altar', 'Altar'], ['compass', 'Bússola']],
     library: [['library', 'Biblioteca'], ['@glossary', 'Glossário'], ['obod', 'Graus'], ['orgs', 'Ordens'], ['grove', 'Grove local']]
   };
   // Nome completo de cada secção (título da página, pesquisa, «Continuar onde parei»)

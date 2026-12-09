@@ -269,7 +269,7 @@ test('design global: portais, reinos, Hoje e mapa lunar compacto', async () => {
   assert.deepEqual(await page.$$eval('.bottom-nav .bot-nav-item', els => els.map(e => e.dataset.realm)), dests);
   assert.equal(await page.$('#bot-nav-more'), null);
   // Os nomes antigos (portal-*) abrem a primeira secção do destino
-  for (const [r, first, n] of [['oraculos', 'oracle', 3], ['ciclos', 'astro', 3], ['pratica', 'journal', 4], ['saber', 'herbal', 4]]) {
+  for (const [r, first, n] of [['oraculos', 'oracle', 3], ['ciclos', 'astro', 3], ['pratica', 'journal', 5], ['saber', 'herbal', 4]]) {
     await page.evaluate(id => switchTab(id), 'portal-' + r);
     assert.equal(await page.evaluate(() => document.body.dataset.tab), first);
     assert.equal(await page.evaluate(() => document.body.dataset.realm), r);
@@ -612,9 +612,9 @@ test('sugestões: diário cifrado, texto maior, ano na Roda, colheita e graus', 
 
 test('constelações e antepassados: aviso, círculo, tiragem e ritual no diário cifrado', async () => {
   const { ctx, page, errors } = await open(base);
-  // Entra por Prática › Rituais › Antepassados
-  await page.evaluate(() => switchTab('ritual'));
-  await page.click('#tab-ritual .subnav-2 [data-sub="ancestors"]');
+  // Entra por Prática › Constelações (separador próprio desde 2026-12-09, pedido do RG)
+  await page.evaluate(() => switchTab('journal'));
+  await page.click('#tab-journal .subnav [data-sub="ancestors"]');
   assert.ok(await page.isVisible('#tab-ancestors'));
   assert.equal(await page.title(), 'Constelações & antepassados · Caminho Druídico');
   // Aviso de cuidado com contactos de ajuda, antes das ferramentas

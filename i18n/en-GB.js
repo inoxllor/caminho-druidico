@@ -2986,6 +2986,7 @@ window.I18N_EN = {
 "Liturgia":"Liturgy",
 "Aprender":"Learn",
 "Antepassados":"Ancestors",
+"Constelações":"Constellations",
 "Graus":"Grades",
 "Ordens":"Orders",
 "Meditação":"Meditation",
