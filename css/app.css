@@ -2895,6 +2895,8 @@ html.theme-lantern .cf-stage { filter: sepia(.6) hue-rotate(-30deg) saturate(1.6
 .tw-dpath { fill: none; stroke: none; }
 .tw-band-date { font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; fill: var(--text-title); pointer-events: none; }
 .tw-fest.is-selected .tw-band-date { fill: var(--text-accent); }
+.tw-band-alban { font-family: 'Cinzel', serif; font-size: 14px; font-weight: 700; fill: var(--text-title); pointer-events: none; }
+.tw-chip .tw-chip-al { font-family: 'Cinzel', serif; font-weight: 700; color: var(--text-accent); }
 .tw-fest-chips { display: flex; gap: .5rem; overflow-x: auto; padding: .75rem 0 .25rem; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
 .tw-chip { flex: 0 0 auto; scroll-snap-align: start; display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; min-height: 44px; padding: .45rem .8rem; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-inner); color: var(--text-muted); font-size: 12px; line-height: 1.2; cursor: pointer; }
 .tw-chip b { font-size: 14px; color: var(--text-title); }

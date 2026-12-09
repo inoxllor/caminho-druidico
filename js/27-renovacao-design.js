@@ -201,6 +201,14 @@ function renderTreeWheel() {
       bandDate = `<path id="${id}" class="tw-dpath" d="M${f1(sx0)} ${f1(sy0)}A${r} ${r} 0 0 ${bottom ? 0 : 1} ${f1(sx1)} ${f1(sy1)}"/>
       <text class="tw-band-date"><textPath href="#${id}" startOffset="${bottom ? '100%' : '0'}" text-anchor="${bottom ? 'end' : 'start'}">${escH(fmtDay(fe.date))}</textPath></text>`;
     }
+    // O nome druídico (Alban) vai na faixa antes do traço, do lado oposto à data.
+    if (phone && !isNext && al) {
+      const e1 = a - .05, e0 = e1 - .5, mid = (e0 + e1) / 2, bottom = Math.cos(mid) < 0;
+      const r = bottom ? R_BAND1 - 4.5 : R_BAND0 + 4.5, [sx0, sy0] = polar(r, bottom ? e1 : e0), [sx1, sy1] = polar(r, bottom ? e0 : e1);
+      const id = `tw-ap-${fe.name}`;
+      bandDate += `<path id="${id}" class="tw-dpath" d="M${f1(sx0)} ${f1(sy0)}A${r} ${r} 0 0 ${bottom ? 0 : 1} ${f1(sx1)} ${f1(sy1)}"/>
+      <text class="tw-band-alban"><textPath href="#${id}" startOffset="${bottom ? '0' : '100%'}" text-anchor="${bottom ? 'start' : 'end'}">${escH(al[0])}</textPath></text>`;
+    }
     return `<g class="tw-fest${isNext ? ' is-next' : ''}${isSel ? ' is-selected' : ''}" data-fest="${fe.name}" role="button" tabindex="0"
         aria-label="${escH(`${fe.name}${al ? ` (${al[0]})` : ''}, ${fmtDay(fe.date)}${isNext ? ' (próxima festa)' : ''}`)}">
       <line class="tw-fray" x1="${f1(polar(R_IN - 8, a)[0])}" y1="${f1(polar(R_IN - 8, a)[1])}" x2="${f1(hx)}" y2="${f1(hy)}"/>
@@ -218,7 +226,7 @@ function renderTreeWheel() {
     LunarCalc.events(c0.getTime(), months[12].end.getTime()).filter(e => e.type === 2).forEach(e => {
       const am = ang(e.t);
       // No telemóvel, uma Lua Cheia que caia em cima da data escrita na faixa fica de fora (vê-se na Lua de hoje e no mapa lunar).
-      if (phone && fests.some(fe => fe.name !== nf && ((am - ang(fe.date)) + 2 * Math.PI) % (2 * Math.PI) < .3)) return;
+      if (phone && fests.some(fe => fe.name !== nf && ((am - ang(fe.date)) + 2 * Math.PI) % (2 * Math.PI) < .3 || (TW_SEASON[fe.name] && ((ang(fe.date) - am) + 2 * Math.PI) % (2 * Math.PI) < .58))) return;
       const [x, y] = polar(rm, am);
       const past = e.t < now.getTime();
       moons += `<g class="tw-full${past ? ' is-past' : ''}"><title>Lua Cheia · ${escH(e.date.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' }))}</title>${moonSVG(0.5, 12).replace('<svg ', `<svg x="${f1(x - 6)}" y="${f1(y - 6)}" `)}</g>`;
@@ -251,7 +259,7 @@ function renderTreeWheel() {
         <text class="tw-c-date" x="${C}" y="${C + 56}" text-anchor="middle">Hoje · ${escH(fmtDay(now))}</text>
       </svg>
       <div class="tw-fest-chips" role="group" aria-label="Próximas festas">${FEST_ORDER.map(n => ({ n, nx: festNext(n, now) })).sort((x, y) => x.nx.date - y.nx.date).map(({ n, nx }) =>
-        `<button type="button" class="tw-chip${n === (twFest || nf) ? ' is-selected' : ''}" data-fest="${n}" aria-pressed="${n === (twFest || nf)}"><b>${escH(n)}</b><span>${escH(fmtDay(nx.date))}</span></button>`).join('')}</div>
+        `<button type="button" class="tw-chip${n === (twFest || nf) ? ' is-selected' : ''}" data-fest="${n}" aria-pressed="${n === (twFest || nf)}"><b>${escH(n)}</b>${(window.FEST_ALBAN || {})[n] ? `<span class="tw-chip-al">${escH(FEST_ALBAN[n][0])}</span>` : ''}<span>${escH(fmtDay(nx.date))}</span></button>`).join('')}</div>
       <div id="tw-fest" class="tw-fest-card" aria-live="polite"></div>
       <ul class="tw-legend">
         <li><span class="tw-key tw-key-cur"></span>Mês atual</li>
