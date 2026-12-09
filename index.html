@@ -2876,6 +2876,71 @@ html.theme-lantern .cf-stage { filter: sepia(.6) hue-rotate(-30deg) saturate(1.6
 /* «＋ Juntar emoção» no campo (pedido do RG, 2026-12-09): as emoções abrem por baixo dos botões */
 .cf-emo-pop { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .3rem; padding: .4rem; border-radius: .9rem; background: rgba(10,16,12,.85); border: 1px solid rgba(242,193,78,.45); }
 .cf-chip[data-hud="emo"][aria-expanded="true"] { border-color: rgba(242,193,78,.7); color: #ffe9a8; }
+
+/* Roda das árvores + Roda do Ano (dois anéis, 2026-12-09) */
+.tw-wheel { max-width: 38rem; }
+.tw-q { stroke: var(--bg-card); stroke-width: 2; }
+.tw-q.el-earth, .tw-key-q.el-earth { fill: color-mix(in srgb, var(--elem-earth) 45%, var(--bg-inner)); background: color-mix(in srgb, var(--elem-earth) 45%, var(--bg-inner)); }
+.tw-q.el-air, .tw-key-q.el-air { fill: color-mix(in srgb, var(--elem-air) 45%, var(--bg-inner)); background: color-mix(in srgb, var(--elem-air) 45%, var(--bg-inner)); }
+.tw-q.el-fire, .tw-key-q.el-fire { fill: color-mix(in srgb, var(--elem-fire) 45%, var(--bg-inner)); background: color-mix(in srgb, var(--elem-fire) 45%, var(--bg-inner)); }
+.tw-q.el-water, .tw-key-q.el-water { fill: color-mix(in srgb, var(--elem-water) 45%, var(--bg-inner)); background: color-mix(in srgb, var(--elem-water) 45%, var(--bg-inner)); }
+.tw-fest { cursor: pointer; outline: none; }
+.tw-fhit { fill: transparent; }
+.tw-fest:focus-visible .tw-fhit { fill: none; stroke: var(--text-accent); stroke-width: 2; stroke-dasharray: 3 3; }
+/* Festa escolhida (escolha do RG, «Arco até à festa»): arco dourado por fora da faixa, de hoje até à festa */
+.tw-farc, .tw-fmark { display: none; pointer-events: none; }
+.tw-fest.is-selected .tw-farc { display: inline; fill: none; stroke: var(--text-accent); stroke-width: 4; stroke-linecap: round; }
+.tw-fest.is-selected .tw-fmark { display: inline; fill: var(--text-accent); stroke: var(--bg-card); stroke-width: 2; }
+.tw-fest.is-selected .tw-ftick { stroke: var(--text-accent); stroke-width: 4; }
+.tw-fest.is-selected .tw-fname, .tw-fest.is-selected .tw-fdate { fill: var(--text-accent); }
+.tw-ftick { stroke: var(--text-title); stroke-width: 2; }
+.tw-fest.is-next .tw-ftick { stroke: var(--text-accent); stroke-width: 3.5; }
+.tw-flabel { font-family: 'Inter', sans-serif; pointer-events: none; }
+.tw-flabel .tw-fname { font-size: 16px; font-weight: 700; fill: var(--text-title); }
+.tw-flabel .tw-falban { font-family: 'Cinzel', serif; font-size: 15px; font-weight: 700; fill: var(--text-accent); }
+.tw-flabel .tw-fdate { font-size: 15px; fill: var(--text-muted); }
+.tw-fest.is-next .tw-fname { fill: var(--text-accent); }
+.tw-seg .tw-name { font-size: 15px; }
+.tw-c-phase { font-size: 18px; }
+.tw-c-date { font-size: 15px; }
+.tw-fest-card { margin-top: .75rem; padding: .75rem 1rem; border: 1px solid var(--border-color); border-radius: var(--r-lg, 12px); background: var(--bg-inner); }
+.tw-fc-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-accent); }
+.tw-fc-title { margin-top: .2rem; font-size: 18px; color: var(--text-title); display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.tw-fc-sub { margin-top: .2rem; font-size: 14px; color: var(--text-muted); }
+.tw-fest-card .btn-link { margin-top: .4rem; font-size: 14px; }
+.tw-key-q { border-radius: 3px; }
+.tw-dpath { fill: none; stroke: none; }
+.tw-band-date { font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; fill: var(--text-title); pointer-events: none; }
+.tw-fest.is-selected .tw-band-date { fill: var(--text-accent); }
+.tw-chip .tw-chip-al { font-family: 'Cinzel', serif; font-weight: 700; color: var(--text-accent); }
+.tw-fest-chips { display: flex; gap: .5rem; overflow-x: auto; padding: .75rem 0 .25rem; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+.tw-chip { flex: 0 0 auto; scroll-snap-align: start; display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; min-height: 44px; padding: .45rem .8rem; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-inner); color: var(--text-muted); font-size: 12px; line-height: 1.2; cursor: pointer; }
+.tw-chip b { font-size: 14px; color: var(--text-title); }
+.tw-chip.is-selected { border-color: var(--text-accent); background: color-mix(in srgb, var(--text-accent) 16%, var(--bg-inner)); }
+.tw-chip.is-selected b { color: var(--text-accent); }
+@media (min-width: 640px) { .tw-fest-chips { display: none; } }
+@media (max-width: 639px) {
+  .tw-wheel.is-phone { max-width: none; width: calc(100% + 2rem); margin: 0 -1rem; }
+  .tw-wheel.is-phone .tw-fest-card, .tw-wheel.is-phone .tw-legend { margin-left: 1rem; margin-right: 1rem; }
+  .tw-wheel.is-phone .tw-fest-chips { padding-left: 1rem; padding-right: 1rem; }
+  .tw-wheel.is-phone .tw-legend { margin-left: 1rem; margin-right: 1rem; }
+  .tw-seg .tw-name { font-size: 14px; }
+}
+
+/* Roda: 5 retoques escolhidos pelo RG (2026-12-09) */
+.tw-chip { min-height: 72px; min-width: 8rem; justify-content: center; }
+.tw-chip b { display: inline-flex; align-items: center; gap: .35rem; }
+.tw-fic { width: 16px; height: 16px; color: var(--glyph-highlight); flex: none; }
+.tw-chip-fire { color: var(--text-muted); }
+.tw-fest-card { position: relative; padding-left: 1.4rem; overflow: hidden; }
+.tw-fest-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 8px;
+  background: linear-gradient(color-mix(in srgb, var(--fc-a, var(--elem-earth)) 70%, var(--bg-inner)), color-mix(in srgb, var(--fc-b, var(--elem-earth)) 70%, var(--bg-inner))); }
+.tw-legend .tw-key-q { margin-left: .2rem; }
+.tw-legend .tw-key-q:first-of-type { margin-left: .4rem; }
+.tw-full-disc { fill: #fbf6e6; stroke: color-mix(in srgb, #000 55%, var(--bg-card)); stroke-width: 1.5; }
+.tw-full.is-past { opacity: .5; }
+.tw-key-full { width: 13px; height: 13px; border-radius: 50%; background: #fbf6e6; border: 1.5px solid var(--border-hover); }
+.tw-c-ring { fill: none; stroke: var(--glyph-highlight); stroke-width: 2; opacity: .85; }
 </style>
 </head>
 <body id="app-body" data-design-version="10" class="min-h-screen flex flex-col lg:flex-row pb-20 lg:pb-0">
@@ -11697,7 +11762,7 @@ function renderTodayFeature() {
    Roda das árvores
    ============================================================ */
 let twSelected = null;
-const C = 200, R_OUT = 176, R_IN = 108, R_MOON = 190;
+const C = 240, R_OUT = 172, R_IN = 108, R_BAND0 = 178, R_BAND1 = 196, R_LABEL = 210;
 const polar = (r, a) => [C + r * Math.sin(a), C - r * Math.cos(a)];
 function arcPath(a0, a1, r0, r1) {
   const [x0, y0] = polar(r1, a0), [x1, y1] = polar(r1, a1), [x2, y2] = polar(r0, a1), [x3, y3] = polar(r0, a0);
@@ -11705,6 +11770,43 @@ function arcPath(a0, a1, r0, r1) {
   const f = n => n.toFixed(2);
   return `M${f(x0)} ${f(y0)}A${r1} ${r1} 0 ${big} 1 ${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}A${r0} ${r0} 0 ${big} 0 ${f(x3)} ${f(y3)}Z`;
 }
+/* Roda do Ano por fora da roda das árvores (escolha do RG, 2026-12-09: «A · Dois anéis»).
+   Os quartos das estações vão de uma festa do fogo à seguinte, na cor do elemento. */
+const TW_SEASON = {
+  Yule: ['Solstício de inverno', 'earth', 'Terra', 'Norte'],
+  Ostara: ['Equinócio da primavera', 'air', 'Ar', 'Este'],
+  Litha: ['Solstício de verão', 'fire', 'Fogo', 'Sul'],
+  Mabon: ['Equinócio de outono', 'water', 'Água', 'Oeste']
+};
+const FEST_ORDER = ['Imbolc', 'Ostara', 'Beltane', 'Litha', 'Lughnasadh', 'Mabon', 'Samhain', 'Yule'];
+function festDate(name, y) {
+  const se = window.__druid && window.__druid.solarEvent;
+  const fixed = { Imbolc: [1, 1], Beltane: [4, 1], Lughnasadh: [7, 1], Samhain: [9, 31] }[name];
+  if (fixed) return new Date(y, fixed[0], fixed[1]);
+  const k = { Ostara: 0, Litha: 1, Mabon: 2, Yule: 3 }[name];
+  return se ? se(y, k) : new Date(y, [2, 5, 8, 11][k], 21);
+}
+/** As 8 festas do ciclo das árvores (de 24 Dez a 23 Dez). */
+function cycleFestivals(months) {
+  const y1 = months[0].start.getFullYear() + 1;
+  return FEST_ORDER.map(n => ({ name: n, date: festDate(n, y1), season: TW_SEASON[n] || null }));
+}
+/** Próxima vez que a festa acontece, a contar de hoje. */
+function festNext(name, now = new Date()) {
+  const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let d = festDate(name, now.getFullYear());
+  if (new Date(d.getFullYear(), d.getMonth(), d.getDate()) < t0) d = festDate(name, now.getFullYear() + 1);
+  return { date: d, days: Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - t0) / 864e5) };
+}
+let twFest = null;
+/** Sol nos solstícios e equinócios (Alban), chama nas festas do fogo. */
+function festIcon(name) {
+  if (TW_SEASON[name]) return `<svg class="tw-fic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round">${[0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = i * Math.PI / 4; return `<line x1="${(10 + Math.sin(a) * 6.5).toFixed(1)}" y1="${(10 - Math.cos(a) * 6.5).toFixed(1)}" x2="${(10 + Math.sin(a) * 9).toFixed(1)}" y2="${(10 - Math.cos(a) * 9).toFixed(1)}"/>`; }).join('')}</g></svg>`;
+  return '<svg class="tw-fic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1C15 7 15.5 12 13.5 15.5C12.5 17.5 11 18.5 10 18.5C9 18.5 7.5 17.5 6.5 15.5C4.5 12 5 7 10 1Z" fill="currentColor"/></svg>';
+}
+/** Elemento(s) da estação de cada festa: as do fogo ficam entre duas estações. */
+const FEST_ELEMS = { Yule: ['earth'], Imbolc: ['earth', 'air'], Ostara: ['air'], Beltane: ['air', 'fire'], Litha: ['fire'], Lughnasadh: ['fire', 'water'], Mabon: ['water'], Samhain: ['water', 'earth'] };
+const twPhone = () => matchMedia('(max-width: 639px)').matches;
 function renderTreeWheel() {
   const host = $('tree-wheel');
   if (!host || !DATA().length) return;
@@ -11712,54 +11814,142 @@ function renderTreeWheel() {
   const months = cycleMonths(now), cur = currentMonth(now);
   const c0 = months[0].start, total = months[12].end - c0;
   const ang = t => ((t - c0) / total) * 2 * Math.PI;
+  const f1 = n => n.toFixed(1);
   if (!twSelected) twSelected = cur.name;
   const segs = months.map((m, i) => {
     const a0 = ang(m.start), a1 = ang(m.end), mid = (a0 + a1) / 2;
-    const [gx, gy] = polar((R_OUT + R_IN) / 2 + 18, mid), [nx, ny] = polar((R_OUT + R_IN) / 2 - 14, mid);
+    const [gx, gy] = polar((R_OUT + R_IN) / 2 + 13, mid), [nx, ny] = polar((R_OUT + R_IN) / 2 - 14, mid);
     const isCur = m.name === cur.name, isSel = m.name === twSelected;
     const o = m.data || {};
     return `<g class="tw-seg${isCur ? ' is-current' : ''}${isSel ? ' is-selected' : ''}" data-tree="${m.name}" role="button" tabindex="0"
         aria-pressed="${isSel}" aria-label="${escH(`${m.name}, ${treeName(o)}, ${monthRange(m)}${isCur ? ' (mês atual)' : ''}`)}">
       <path d="${arcPath(a0 + .006, a1 - .006, R_IN, R_OUT)}"/>
-      <text class="tw-glyph" x="${gx.toFixed(1)}" y="${gy.toFixed(1)}" text-anchor="middle" dominant-baseline="central">${escH(o.symbol || '')}</text>
-      <text class="tw-name" x="${nx.toFixed(1)}" y="${ny.toFixed(1)}" text-anchor="middle" dominant-baseline="central">${escH(m.name)}</text>
+      <text class="tw-glyph" x="${f1(gx)}" y="${f1(gy)}" text-anchor="middle" dominant-baseline="central">${escH(o.symbol || '')}</text>
+      <text class="tw-name" x="${f1(nx)}" y="${f1(ny)}" text-anchor="middle" dominant-baseline="central">${escH(m.name)}</text>
     </g>`;
   }).join('');
-  // Luas Cheias do ciclo
+  // Roda do Ano: quartos das estações, traços e nomes das festas
+  const fests = cycleFestivals(months);
+  const nf = window.__druid ? window.__druid.nextFestival(now).name : null;
+  const byName = n => fests.find(x => x.name === n);
+  const quarters = fests.filter(x => x.season).map(fe => {
+    const i = FEST_ORDER.indexOf(fe.name), prev = fests[(i + 7) % 8], next = fests[(i + 1) % 8];
+    let a0 = ang(prev.date), a1 = ang(next.date);
+    if (a1 < a0) a0 -= 2 * Math.PI; // Yule: de Samhain a Imbolc, por cima
+    return `<path class="tw-q el-${fe.season[1]}" d="${arcPath(a0, a1, R_BAND0, R_BAND1)}"><title>${escH(`${fe.season[2]} · ${fe.season[3]}`)}</title></path>`;
+  }).join('');
+  const phone = twPhone();
+  const label = fe => {
+    const a = ang(fe.date), [x, y] = polar(R_LABEL, a), sx = Math.sin(a), cy = Math.cos(a);
+    const anchor = Math.abs(sx) < .3 ? 'middle' : sx > 0 ? 'start' : 'end';
+    const al = (window.FEST_ALBAN || {})[fe.name];
+    const lines = [[fe.name, 'tw-fname'], ...(al ? [[al[0], 'tw-falban']] : []), [fmtDay(fe.date), 'tw-fdate']];
+    const y0 = y + (cy > .5 ? -(lines.length - 1) * 16 - 4 : cy < -.5 ? 14 : 5 - (lines.length - 1) * 8);
+    return `<text class="tw-flabel" x="${f1(x)}" y="${f1(y0)}" text-anchor="${anchor}">${lines.map(([t, c], i) => `<tspan x="${f1(x)}" dy="${i ? 16 : 0}" class="${c}">${escH(t)}</tspan>`).join('')}</text>`;
+  };
+  const festNodes = fests.map(fe => {
+    const a = ang(fe.date), [x0, y0] = polar(R_OUT, a), [x1, y1] = polar(R_BAND1 + 6, a), [hx, hy] = polar((R_BAND0 + R_BAND1) / 2, a);
+    const isNext = fe.name === nf, isSel = fe.name === (twFest || nf);
+    const al = (window.FEST_ALBAN || {})[fe.name];
+    const showLabel = !phone || isNext;
+    // No telemóvel, a data de cada festa vai escrita na faixa das estações, a seguir ao traço, em letra pequena.
+    let bandDate = '';
+    if (phone && !isNext) {
+      const span = .34, d0 = a + .05, d1 = d0 + span, mid = (d0 + d1) / 2, bottom = Math.cos(mid) < 0;
+      const r = bottom ? R_BAND1 - 4.5 : R_BAND0 + 4.5, [sx0, sy0] = polar(r, bottom ? d1 : d0), [sx1, sy1] = polar(r, bottom ? d0 : d1);
+      const id = `tw-dp-${fe.name}`;
+      bandDate = `<path id="${id}" class="tw-dpath" d="M${f1(sx0)} ${f1(sy0)}A${r} ${r} 0 0 ${bottom ? 0 : 1} ${f1(sx1)} ${f1(sy1)}"/>
+      <text class="tw-band-date"><textPath href="#${id}" startOffset="${bottom ? '100%' : '0'}" text-anchor="${bottom ? 'end' : 'start'}">${escH(fmtDay(fe.date))}</textPath></text>`;
+    }
+    return `<g class="tw-fest${isNext ? ' is-next' : ''}${isSel ? ' is-selected' : ''}" data-fest="${fe.name}" role="button" tabindex="0"
+        aria-label="${escH(`${fe.name}${al ? ` (${al[0]})` : ''}, ${fmtDay(fe.date)}${isNext ? ' (próxima festa)' : ''}`)}">
+      <path class="tw-farc" d="${(() => { // arco de hoje até à festa (se já passou neste ciclo, dá a volta até à do ano seguinte)
+        const r = R_BAND1 + 5, t0 = ang(now); let t1 = a; if (t1 < t0) t1 += 2 * Math.PI;
+        const [ax, ay] = polar(r, t0), [bx, by] = polar(r, t1);
+        return `M${f1(ax)} ${f1(ay)}A${r} ${r} 0 ${t1 - t0 > Math.PI ? 1 : 0} 1 ${f1(bx)} ${f1(by)}`; })()}"/>
+      <line class="tw-ftick" x1="${f1(x0)}" y1="${f1(y0)}" x2="${f1(x1)}" y2="${f1(y1)}"/>
+      <circle class="tw-fhit" cx="${f1(hx)}" cy="${f1(hy)}" r="18"/>
+      <circle class="tw-fmark" cx="${f1(polar(R_BAND1 + 5, a)[0])}" cy="${f1(polar(R_BAND1 + 5, a)[1])}" r="6"/>
+      ${showLabel ? label(fe) : ''}
+      ${bandDate}
+    </g>`;
+  }).join('');
+  // Luas Cheias do ciclo, sobre a faixa das estações
   let moons = '';
   if (window.LunarCalc && window.moonSVG) {
+    const rm = (R_BAND0 + R_BAND1) / 2;
     LunarCalc.events(c0.getTime(), months[12].end.getTime()).filter(e => e.type === 2).forEach(e => {
-      const [x, y] = polar(R_MOON, ang(e.t));
+      const am = ang(e.t);
+      // No telemóvel, uma Lua Cheia que caia em cima da data escrita na faixa fica de fora (vê-se na Lua de hoje e no mapa lunar).
+      if (phone && fests.some(fe => fe.name !== nf && ((am - ang(fe.date)) + 2 * Math.PI) % (2 * Math.PI) < .3)) return;
+      const [x, y] = polar(rm, am);
       const past = e.t < now.getTime();
-      moons += `<g class="tw-full${past ? ' is-past' : ''}"><title>Lua Cheia · ${escH(e.date.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' }))}</title>${moonSVG(0.5, 14).replace('<svg ', `<svg x="${(x - 7).toFixed(1)}" y="${(y - 7).toFixed(1)}" `)}</g>`;
+      moons += `<g class="tw-full${past ? ' is-past' : ''}"><title>Lua Cheia · ${escH(e.date.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' }))}</title><circle class="tw-full-disc" cx="${f1(x)}" cy="${f1(y)}" r="6.5"/></g>`;
     });
   }
   // Ponteiro de hoje e Lua de hoje ao centro
   const a = ang(now);
-  const [px0, py0] = polar(R_IN - 6, a), [px1, py1] = polar(R_OUT + 4, a);
+  const [px0, py0] = polar(R_IN - 8, a), [px1, py1] = polar(R_BAND1 + 4, a);
   const L = window.LunarCalc ? LunarCalc.state(now) : null;
-  const centre = L && window.moonSVG ? moonSVG(LunarCalc.dayFrac(now), 64).replace('<svg ', `<svg x="${C - 32}" y="${C - 50}" `) : '';
+  const centre = L && window.moonSVG ? moonSVG(LunarCalc.dayFrac(now), 68).replace('<svg ', `<svg x="${C - 34}" y="${C - 56}" `) : '';
+  // No telemóvel só cabe o nome da próxima festa: a caixa aperta-se à roda e alarga para o lado desse nome.
+  let vb = [-75, -12, 2 * C + 150, 2 * C + 24];
+  if (phone) {
+    const n = byName(nf), cy = n ? Math.cos(ang(n.date)) : 0, sx = n ? Math.abs(Math.sin(ang(n.date))) : 1;
+    const top = sx < .3 && cy > 0 ? 272 : 208, bot = sx < .3 && cy < 0 ? 262 : 208;
+    vb = [C - 210, C - top, 420, top + bot];
+  }
   host.innerHTML = `
-    <div class="tw-wheel">
-      <svg viewBox="0 0 400 400" class="tw-svg" role="group" aria-label="Roda das árvores: 13 luas arbóreas">
-        <circle cx="${C}" cy="${C}" r="${R_MOON}" class="tw-orbit"/>
+    <div class="tw-wheel${phone ? ' is-phone' : ''}">
+      <svg viewBox="${vb.join(' ')}" class="tw-svg" role="group" aria-label="Roda das árvores e Roda do Ano: 13 luas arbóreas e 8 festas">
+        ${quarters}
         ${segs}
         <circle cx="${C}" cy="${C}" r="${R_IN - 8}" class="tw-hub"/>
         ${moons}
-        <line class="tw-needle" x1="${px0.toFixed(1)}" y1="${py0.toFixed(1)}" x2="${px1.toFixed(1)}" y2="${py1.toFixed(1)}"/>
-        <circle class="tw-needle-dot" cx="${px1.toFixed(1)}" cy="${py1.toFixed(1)}" r="4.5"/>
+        ${festNodes}
+        <line class="tw-needle" x1="${f1(px0)}" y1="${f1(py0)}" x2="${f1(px1)}" y2="${f1(py1)}"/>
+        <circle class="tw-needle-dot" cx="${f1(px1)}" cy="${f1(py1)}" r="5"/>
         ${centre}
-        <text class="tw-c-phase" x="${C}" y="${C + 32}" text-anchor="middle">${escH(L ? L.name : '')}</text>
-        <text class="tw-c-date" x="${C}" y="${C + 50}" text-anchor="middle">Hoje · ${escH(fmtDay(now))}</text>
+        <circle class="tw-c-ring" cx="${C}" cy="${C - 22}" r="40"/>
+        <text class="tw-c-phase" x="${C}" y="${C + 40}" text-anchor="middle">${escH(L ? L.name : '')}</text>
+        <text class="tw-c-date" x="${C}" y="${C + 60}" text-anchor="middle">Hoje · ${escH(fmtDay(now))}</text>
+        ${L ? `<text class="tw-c-date" x="${C}" y="${C + 79}" text-anchor="middle">${L.illumPct} % iluminada</text>` : ''}
       </svg>
+      <div class="tw-fest-chips" role="group" aria-label="Próximas festas">${FEST_ORDER.map(n => ({ n, nx: festNext(n, now) })).sort((x, y) => x.nx.date - y.nx.date).map(({ n, nx }) =>
+        `<button type="button" class="tw-chip${n === (twFest || nf) ? ' is-selected' : ''}" data-fest="${n}" aria-pressed="${n === (twFest || nf)}"><b>${festIcon(n)}${escH(n)}</b>${(window.FEST_ALBAN || {})[n] ? `<span class="tw-chip-al">${escH(FEST_ALBAN[n][0])}</span>` : '<span class="tw-chip-fire">Festa do fogo</span>'}<span>${escH(fmtDay(nx.date))}</span></button>`).join('')}</div>
+      <div id="tw-fest" class="tw-fest-card" aria-live="polite"></div>
       <ul class="tw-legend">
         <li><span class="tw-key tw-key-cur"></span>Mês atual</li>
         <li><span class="tw-key tw-key-needle"></span>Hoje</li>
-        <li>${window.moonSVG ? moonSVG(0.5, 14) : ''}Luas Cheias</li>
+        <li><span class="tw-key tw-key-full"></span>Luas Cheias</li>
+        <li title="${escH(Object.values(TW_SEASON).map(s => `${s[2]} (${s[0].toLowerCase()})`).join(', '))}">Estações${Object.values(TW_SEASON).map(s => `<span class="tw-key tw-key-q el-${s[1]}" role="img" aria-label="${escH(s[2])}"></span>`).join('')}</li>
       </ul>
     </div>
     <div id="tw-detail" class="tw-detail" aria-live="polite"></div>`;
+  renderFestCard(twFest || nf);
   renderTreeDetail(twSelected);
+}
+/** Cartão da festa por baixo da roda: a próxima, ou a que se tocou. */
+function renderFestCard(name) {
+  const box = $('tw-fest');
+  if (!box || !name) return;
+  const nx = festNext(name), s = TW_SEASON[name];
+  const nf = window.__druid ? window.__druid.nextFestival().name : null;
+  const when = nx.days === 0 ? 'é hoje' : nx.days === 1 ? 'amanhã' : `faltam ${nx.days} dias`;
+  const els = FEST_ELEMS[name] || ['earth'];
+  box.style.setProperty('--fc-a', `var(--elem-${els[0]})`);
+  box.style.setProperty('--fc-b', `var(--elem-${els[els.length - 1]})`);
+  box.innerHTML = `
+    <p class="tw-fc-eyebrow">${name === nf ? 'Próxima festa' : 'Festa da Roda do Ano'}</p>
+    <p class="tw-fc-title"><b>${escH(name)}</b>${window.festAlbanHTML ? festAlbanHTML(name) : ''}</p>
+    <p class="tw-fc-sub">${escH(nx.date.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' }))} · ${escH(when)}${s ? ` · ${escH(s[0])} · ${escH(s[2])} (${escH(s[3])})` : ' · Festa do fogo'}</p>
+    <button type="button" class="btn-link" onclick="switchTab('wheel')">Abrir na Roda do Ano →</button>`;
+}
+function selectFest(name) {
+  twFest = name;
+  document.querySelectorAll('.tw-fest').forEach(g => g.classList.toggle('is-selected', g.dataset.fest === name));
+  document.querySelectorAll('.tw-chip').forEach(b => { const on = b.dataset.fest === name; b.classList.toggle('is-selected', on); b.setAttribute('aria-pressed', on); });
+  renderFestCard(name);
 }
 function renderTreeDetail(name) {
   const box = $('tw-detail');
@@ -11796,6 +11986,8 @@ function selectTreeMonth(name) {
   renderTreeDetail(name);
 }
 document.addEventListener('click', e => {
+  const fe = e.target.closest && e.target.closest('.tw-fest, .tw-chip');
+  if (fe) { selectFest(fe.dataset.fest); return; }
   const g = e.target.closest && e.target.closest('.tw-seg');
   if (!g) return;
   selectTreeMonth(g.dataset.tree);
@@ -12220,6 +12412,15 @@ window.switchTab = function (id) {
   return r;
 };
 // Ativar com teclado os meses da roda (Enter/Espaço já disparam click em role=button).
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const g = e.target.closest && e.target.closest('.tw-seg, .tw-fest');
+  if (!g) return;
+  e.preventDefault();
+  g.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+});
+// Ao passar de telemóvel a PC (ou rodar o ecrã), a roda troca a caixa e os nomes das festas.
+matchMedia('(max-width: 639px)').addEventListener('change', () => { if ($('tree-wheel') && $('tree-wheel').offsetParent) renderTreeWheel(); });
 
 function init() {
   renderTodayFeature();
