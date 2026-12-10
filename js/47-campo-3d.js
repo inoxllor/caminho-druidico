@@ -716,7 +716,7 @@ function wireInput() {
     else if (/^[qQeE]$/.test(ev.key)) { ev.preventDefault(); f.dir = norm(f.dir + (/[qQ]/.test(ev.key) ? -15 : 15)); updateCompass(); }
     else if (ev.key === 'Escape') { choose(null); return; }
     else return;
-    A.save(); syncFigures();
+    A.save(); syncFigures(); sayWhere(p.id, true);
   });
   if ('ResizeObserver' in window) new ResizeObserver(() => requestRender()).observe(canvas);
 }
@@ -750,9 +750,24 @@ async function setNorth(on) {
    ============================================================ */
 function choose(id) {
   histRecord();
+  const changed = id !== sel;
   sel = id;
   syncFigures();
   renderSide();
+  if (changed && id) sayWhere(id);
+}
+/* Leitor de ecrã: em vez de ler o painel inteiro a cada toque, diz só uma frase
+   curta sobre quem ficou escolhido (ou para onde se moveu). */
+let sayT = 0;
+function sayWhere(id, later) {
+  if (typeof window.announce !== 'function') return;
+  const go = () => {
+    const p = findF(id); if (!p) return;
+    const f = fOf(p);
+    window.announce(isEmo(p) ? `${emoName(p)}, ${emoWhere(p)}` : `${nameOf(p)}, ${quarterWord(f)}. ${looksWord(p)}`);
+  };
+  clearTimeout(sayT);
+  if (later) sayT = setTimeout(go, 700); else go();
 }
 function setMode(m) {
   mode = m; peek = null; sel = null;
@@ -786,7 +801,7 @@ function renderField() {
           </div>
           <p class="cf-hint" id="cf-hint">${esc(T('A abrir o campo…'))}</p>
         </div>
-        <div class="theme-card border rounded-2xl cf-panel" id="cf-panel" aria-live="polite"></div>
+        <div class="theme-card border rounded-2xl cf-panel" id="cf-panel"></div>
       </div>
     </div>`;
   host.querySelector('.cf-modes').onclick = e => { const b = e.target.closest('[data-mode]'); if (b && b.dataset.mode !== mode) setMode(b.dataset.mode); };
@@ -812,10 +827,12 @@ function renderField() {
     $('cf-stage').classList.add('is-ready');
     histReset(); syncFigures();
     bringIntoView();
-  }).catch(() => {
+  }).catch(err => {
     const h = $('cf-hint'); if (!h) return;
     h.classList.add('is-error');
-    h.innerHTML = `${esc(T('Este aparelho não consegue mostrar o campo em 3D.'))} <button type="button" class="anc-btn" onclick="ancView('circle')">${esc(T('Usar o círculo'))}</button>`;
+    // Sem rede e sem cópia guardada do Three.js (só fica guardado depois da primeira abertura)
+    const off = err && err.message === 'three' && navigator.onLine === false;
+    h.innerHTML = `${esc(T(off ? 'O campo em 3D precisa de rede na primeira vez que abre.' : 'Este aparelho não consegue mostrar o campo em 3D.'))} <button type="button" class="anc-btn" onclick="ancView('circle')">${esc(T('Usar o círculo'))}</button>`;
   });
 }
 

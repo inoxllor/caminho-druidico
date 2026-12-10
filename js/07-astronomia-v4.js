@@ -25,7 +25,7 @@ calculateExactSolarFestivals = function () {
 };
 
 // Sequência de prática
-const day = (d = new Date()) => d.toLocaleDateString('sv'), yday = () => day(new Date(Date.now() - 864e5));
+const day = (d = new Date()) => isoDay(d), yday = () => day(new Date(Date.now() - 864e5));
 const getS = () => { try { return JSON.parse(localStorage.getItem('druid_streak') || '{}'); } catch { return {}; } };
 const streak = () => { const s = getS(); return s.last === day() || s.last === yday() ? s.n || 0 : 0; };
 function bump() { const s = getS(); if (s.last !== day()) try { localStorage.setItem('druid_streak', JSON.stringify({ last: day(), n: s.last === yday() ? (s.n || 0) + 1 : 1 })); } catch {} renderToday(); }
@@ -44,7 +44,9 @@ function renderToday() {
 
 // Tema: cor da barra do browser no telemóvel
 const _ct = changeTheme;
-changeTheme = function (t) { _ct(t); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.body).getPropertyValue('--bg-header').trim() || '#0c1220'; };
+// A cor lê-se no fotograma seguinte: ler o estilo logo aqui obrigava o browser a
+// recalcular a página inteira a meio do arranque (revisão de desempenho, 2026-12-10).
+changeTheme = function (t) { _ct(t); requestAnimationFrame(() => { const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.body).getPropertyValue('--bg-header').trim() || '#0c1220'; }); };
 
 // Sons: o segundo toque pára; ecrã sempre ligado em meditação/Zen
 let amb = null, wl = null;
@@ -85,7 +87,8 @@ new MutationObserver(() => document.querySelectorAll('.tarot-flip-wrapper:not([t
 
 window.addEventListener('DOMContentLoaded', () => {
   activeTarotMode = 'draw'; activeRuneMode = 'draw';
-  renderRuneGallery(); calculateExactSolarFestivals(); changeTheme(window.__theme || 'theme-night'); renderToday();
+  // O tema e as festas solares já são preparados em js/03 (DOMContentLoaded): não repetir.
+  renderRuneGallery(); renderToday();
   setInterval(() => { updateAstronomy(); renderToday(); }, 6e4);
 });
 })();

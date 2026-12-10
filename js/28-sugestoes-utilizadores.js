@@ -450,7 +450,7 @@ function renderYearCard() {
           <button type="button" class="btn-sec ${e ? 'theme-muted' : 'theme-accent'}" onclick="editFestLog('${f.name}')" aria-expanded="${isEd}">${e ? 'Editar' : 'Registar'}</button>
         </div>
         ${isEd ? `<div class="wy-form">
-          <label>Data <input type="date" id="wy-date" value="${(e ? new Date(e.date) : (past ? f.date : new Date())).toLocaleDateString('sv')}" class="theme-inner border rounded-lg px-3"></label>
+          <label>Data <input type="date" id="wy-date" value="${isoDay(e ? new Date(e.date) : (past ? f.date : new Date()))}" class="theme-inner border rounded-lg px-3"></label>
           <label class="wy-wide">O que fez e o que sentiu<textarea id="wy-text" rows="3" class="theme-inner border rounded-lg p-3" placeholder="Ex.: acendi a vela ao amanhecer, li uma tríade, deixei uma oferenda de maçã…">${escH(e ? e.text || '' : '')}</textarea></label>
           <label class="cr-opt"><input type="checkbox" id="wy-journal" ${encOn() ? 'checked disabled' : 'checked'}> Copiar também para o Diário${encOn() ? ' (o texto fica só no diário cifrado)' : ''}</label>
           <div class="flex flex-wrap gap-2"><button type="button" class="bg-[var(--btn-primary)] text-[var(--on-primary)] font-semibold text-sm px-4 rounded-lg cursor-pointer" onclick="saveFestLog('${f.name}')">Guardar</button>
@@ -467,7 +467,7 @@ function renderYearCard() {
 window.editFestLog = name => { editing = name; renderYearCard(); const t = $('wy-text'); if (t) t.focus(); };
 window.saveFestLog = function (name) {
   const y = new Date().getFullYear();
-  const date = ($('wy-date') || {}).value || new Date().toLocaleDateString('sv');
+  const date = ($('wy-date') || {}).value || isoDay();
   const text = (($('wy-text') || {}).value || '').trim();
   const toJournal = encOn() || ($('wy-journal') || {}).checked;
   const log = festLog().filter(e => !(e.fest === name && e.year === y));

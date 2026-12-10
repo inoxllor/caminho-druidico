@@ -109,7 +109,7 @@
     const host = document.getElementById('elements-list');
     if (!host || host.childElementCount) return;
     host.innerHTML = ELEMENTS.map(e => `
-      <article class="el-card theme-inner border rounded-xl" id="el-${e.key}" role="tabpanel" style="--el:${e.color}">
+      <div class="el-card theme-inner border rounded-xl" id="el-${e.key}" role="tabpanel" aria-labelledby="el-tab-${e.key}" style="--el:${e.color}">
         <header class="el-head">
           <span class="el-ic" aria-hidden="true"><svg class="ic ic-lg"><use href="#i-${e.icon}"></use></svg></span>
           <h3 class="font-cinzel text-lg font-bold theme-title">${esc(e.name)}</h3>
@@ -122,13 +122,13 @@
           ${e.key !== 'spirit' ? `<button type="button" class="btn-link" onclick="switchTab('altar')">Acender no Altar</button>` : ''}
           <button type="button" class="btn-link" onclick="switchTab('tarot')">Ver o naipe no Tarot</button>
         </div>
-      </article>`).join('');
+      </div>`).join('');
     // Um elemento de cada vez (revisão de densidade): filtros por cima
     const tabs = document.createElement('div');
     tabs.className = 'subnav-2 el-tabs';
     tabs.setAttribute('role', 'tablist');
     tabs.setAttribute('aria-label', 'Elementos');
-    tabs.innerHTML = ELEMENTS.map(e => `<button type="button" role="tab" data-el="${e.key}" aria-controls="el-${e.key}">${esc(e.name)}</button>`).join('');
+    tabs.innerHTML = ELEMENTS.map(e => `<button type="button" role="tab" id="el-tab-${e.key}" data-el="${e.key}" aria-controls="el-${e.key}">${esc(e.name)}</button>`).join('');
     host.before(tabs);
     let cur = null;
     try { cur = localStorage.getItem('druid_element_tab'); } catch { /* nada */ }

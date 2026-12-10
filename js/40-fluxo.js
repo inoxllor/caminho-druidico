@@ -24,7 +24,7 @@
   };
   const toast = m => (typeof showToast === 'function' ? showToast(m) : null);
   const ico = i => `<svg class="ic" aria-hidden="true"><use href="#i-${i}"></use></svg>`;
-  const dayKey = (d = new Date()) => d.toLocaleDateString('sv');
+  const dayKey = (d = new Date()) => isoDay(d);
   const isLantern = () => document.documentElement.classList.contains('theme-lantern');
 
   /** Junta texto ao Diário respeitando o PIN (pendente se estiver trancado). */

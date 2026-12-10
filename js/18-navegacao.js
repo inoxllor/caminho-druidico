@@ -83,7 +83,14 @@
     const head = PARENT[id] || id;
     let html = d.tabs.length > 1
       ? `<div class="subnav" role="tablist" aria-label="${d.label}">${d.tabs.map(([t, l]) => tabBtn(t, l, head)).join('')}</div>` : '';
-    if (CHILDREN[head]) html += `<div class="subnav-2" role="tablist" aria-label="${NAMES[head]}">${CHILDREN[head].map(([t, l]) => tabBtn(t, l, id)).join('')}</div>`;
+    // Botões que abrem janelas (ex.: Glossário) ficam fora da fila de separadores,
+    // para o leitor de ecrã contar só os separadores verdadeiros.
+    if (CHILDREN[head]) {
+      const kids = CHILDREN[head], tabs = kids.filter(([t]) => !t.startsWith('@')), extra = kids.filter(([t]) => t.startsWith('@'));
+      html += extra.length
+        ? `<div class="subnav-2 subnav-2-row"><div class="subnav-2-tabs" role="tablist" aria-label="${NAMES[head]}">${tabs.map(([t, l]) => tabBtn(t, l, id)).join('')}</div>${extra.map(([t, l]) => tabBtn(t, l, id)).join('')}</div>`
+        : `<div class="subnav-2" role="tablist" aria-label="${NAMES[head]}">${kids.map(([t, l]) => tabBtn(t, l, id)).join('')}</div>`;
+    }
     sec.insertAdjacentHTML('afterbegin', html);
   });
 

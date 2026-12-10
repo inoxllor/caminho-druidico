@@ -163,6 +163,9 @@ function renderTreeWheel() {
   const ang = t => ((t - c0) / total) * 2 * Math.PI;
   const f1 = n => n.toFixed(1);
   if (!twSelected) twSelected = cur.name;
+  // As letras Ogham ficam numa camada à parte, fora dos botões: assim o nome que o
+  // leitor de ecrã e o controlo por voz usam é igual ao texto do botão (WCAG 2.5.3).
+  const glyphs = [];
   const segs = months.map((m, i) => {
     const a0 = ang(m.start), a1 = ang(m.end), mid = (a0 + a1) / 2;
     const [gx, gy] = polar((R_OUT + R_IN) / 2 + 13, mid), [nx, ny] = polar((R_OUT + R_IN) / 2 - 14, mid);
@@ -171,8 +174,7 @@ function renderTreeWheel() {
     return `<g class="tw-seg${isCur ? ' is-current' : ''}${isSel ? ' is-selected' : ''}" data-tree="${m.name}" role="button" tabindex="0"
         aria-pressed="${isSel}" aria-label="${escH(`${m.name}, ${treeName(o)}, ${monthRange(m)}${isCur ? ' (mês atual)' : ''}`)}">
       <path d="${arcPath(a0 + .006, a1 - .006, R_IN, R_OUT)}"/>
-      <text class="tw-glyph" x="${f1(gx)}" y="${f1(gy)}" text-anchor="middle" dominant-baseline="central">${escH(o.symbol || '')}</text>
-      <text class="tw-name" x="${f1(nx)}" y="${f1(ny)}" text-anchor="middle" dominant-baseline="central">${escH(m.name)}</text>
+      ${(glyphs.push(`<text class="tw-glyph" x="${f1(gx)}" y="${f1(gy)}" text-anchor="middle" dominant-baseline="central">${escH(o.symbol || '')}</text>`), '')}<text class="tw-name" x="${f1(nx)}" y="${f1(ny)}" text-anchor="middle" dominant-baseline="central">${escH(m.name)}</text>
     </g>`;
   }).join('');
   // Roda do Ano: quartos das estações, traços e nomes das festas
@@ -192,7 +194,7 @@ function renderTreeWheel() {
     const al = (window.FEST_ALBAN || {})[fe.name];
     const lines = [[fe.name, 'tw-fname'], ...(al ? [[al[0], 'tw-falban']] : []), [fmtDay(fe.date), 'tw-fdate']];
     const y0 = y + (cy > .5 ? -(lines.length - 1) * 16 - 4 : cy < -.5 ? 14 : 5 - (lines.length - 1) * 8);
-    return `<text class="tw-flabel" x="${f1(x)}" y="${f1(y0)}" text-anchor="${anchor}">${lines.map(([t, c], i) => `<tspan x="${f1(x)}" dy="${i ? 16 : 0}" class="${c}">${escH(t)}</tspan>`).join('')}</text>`;
+    return `<text class="tw-flabel" x="${f1(x)}" y="${f1(y0)}" text-anchor="${anchor}">${lines.map(([t, c], i) => `<tspan x="${f1(x)}" dy="${i ? 16 : 0}" class="${c}">${escH(t)}</tspan>`).join(' ')}</text>`;
   };
   const festNodes = fests.map(fe => {
     const a = ang(fe.date), [x0, y0] = polar(R_OUT, a), [x1, y1] = polar(R_BAND1 + 6, a), [hx, hy] = polar((R_BAND0 + R_BAND1) / 2, a);
@@ -209,7 +211,7 @@ function renderTreeWheel() {
       <text class="tw-band-date"><textPath href="#${id}" startOffset="${bottom ? '100%' : '0'}" text-anchor="${bottom ? 'end' : 'start'}">${escH(fmtDay(fe.date))}</textPath></text>`;
     }
     return `<g class="tw-fest${isNext ? ' is-next' : ''}${isSel ? ' is-selected' : ''}" data-fest="${fe.name}" role="button" tabindex="0"
-        aria-label="${escH(`${fe.name}${al ? ` (${al[0]})` : ''}, ${fmtDay(fe.date)}${isNext ? ' (próxima festa)' : ''}`)}">
+        aria-label="${escH(`${fe.name}${al ? `, ${al[0]}` : ''}, ${fmtDay(fe.date)}${isNext ? ', próxima festa' : ''}`)}">
       <path class="tw-farc" d="${(() => { // arco de hoje até à festa (se já passou neste ciclo, dá a volta até à do ano seguinte)
         const r = R_BAND1 + 5, t0 = ang(now); let t1 = a; if (t1 < t0) t1 += 2 * Math.PI;
         const [ax, ay] = polar(r, t0), [bx, by] = polar(r, t1);
@@ -238,6 +240,7 @@ function renderTreeWheel() {
       <svg viewBox="${vb.join(' ')}" class="tw-svg" role="group" aria-label="Roda das árvores e Roda do Ano: 13 luas arbóreas e 8 festas">
         ${quarters}
         ${segs}
+        <g class="tw-glyphs" aria-hidden="true">${glyphs.join('')}</g>
         <circle cx="${C}" cy="${C}" r="${R_IN - 8}" class="tw-hub"/>
         ${festNodes}
         <line class="tw-needle" x1="${f1(px0)}" y1="${f1(py0)}" x2="${f1(px1)}" y2="${f1(py1)}"/>

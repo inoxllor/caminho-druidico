@@ -5,7 +5,7 @@
 (() => {
 const $ = id => document.getElementById(id);
 const esc = window.esc || (s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
-const todayKey = () => new Date().toLocaleDateString('sv');
+const todayKey = () => isoDay();
 let lastDailyOracle = null;
 
 const PROMPTS = [
@@ -123,10 +123,10 @@ function renderFestivalChecklist() {
   let done = {};
   try { done = JSON.parse(localStorage.getItem(key) || '{}'); } catch {}
   list.innerHTML = items.map((label, i) => `
-    <li class="check-item ${done[i] ? 'done' : ''}" data-i="${i}">
-      <input type="checkbox" ${done[i] ? 'checked' : ''} aria-label="${esc(label)}">
+    <li class="check-item ${done[i] ? 'done' : ''}" data-i="${i}"><label class="check-lab">
+      <input type="checkbox" ${done[i] ? 'checked' : ''}>
       <span>${esc(label)}</span>
-    </li>`).join('');
+    </label></li>`).join('');
   list.querySelectorAll('.check-item').forEach(li => {
     const cb = li.querySelector('input');
     cb.addEventListener('change', () => {
@@ -255,7 +255,12 @@ window.refreshLunarUI = function (opts = {}) {
   try {
     if (typeof updateAstronomyCharts === 'function') updateAstronomyCharts();
   } catch (e) {}
-  try { renderLunarMap(); } catch (e) {}
+  // O mapa do mês só se desenha com os Ciclos › Lua à vista (ou já desenhado):
+  // poupa trabalho no arranque. Abrir a secção chama de novo refreshLunarUI.
+  try {
+    const sec = $('tab-astro'), map = $('lunar-month-map');
+    if (!sec || !sec.classList.contains('hidden') || (map && map.childElementCount)) renderLunarMap();
+  } catch (e) {}
   try {
     if (typeof updateLunarCounsel === 'function') updateLunarCounsel();
   } catch (e) {}
@@ -313,7 +318,7 @@ window.renderLunarMap = function () {
       d === now.getDate() && m === now.getMonth() && y === now.getFullYear();
     const cls = ['lunar-day', phaseClass(info.idx), isToday ? 'is-today' : ''].filter(Boolean).join(' ');
     const label = d + '/' + (m + 1) + '/' + y + ' · ' + info.name;
-    out += '<div class="' + cls + '" role="gridcell" title="' + label + '" aria-label="' + label + '">' +
+    out += '<div class="' + cls + '" role="listitem" title="' + label + '" aria-label="' + label + '">' +
       '<span class="ld-phase" aria-hidden="true">' + moonSVG(frac) + '</span>' +
       '<span class="ld-num">' + d + '</span>' + ev + '</div>';
   }
@@ -529,7 +534,8 @@ document.addEventListener('DOMContentLoaded', () => {
   try { renderFestivalChecklist(); } catch (e) {}
   try { restoreDailyOracle(); } catch (e) {}
   try { enhanceEmptyStates(); } catch (e) {}
-  try { if (typeof refreshLunarUI === 'function') refreshLunarUI({ resetMonth: true }); else ensureLunarMap(); } catch (e) {}
+  // A Lua e o mapa lunar já são preparados por js/15 (bootLunar): não repetir no arranque.
+  try { if (typeof refreshLunarUI !== 'function') ensureLunarMap(); } catch (e) {}
   try { enhanceAbout(); } catch (e) {}
 });
 })();

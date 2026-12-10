@@ -765,6 +765,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--text-accent);box-shad
 .check-item{display:flex;align-items:flex-start;gap:.6rem;padding:.45rem .6rem;border-radius:var(--r-sm);cursor:pointer;transition:background .15s}
 .check-item:hover{background:color-mix(in srgb,var(--text-accent) 8%,transparent)}
 .check-item input{margin-top:.2rem;accent-color:var(--btn-primary)}
+.check-lab{display:flex;align-items:flex-start;gap:.6rem;flex:1;cursor:pointer}
 .check-item.done span{text-decoration:line-through;opacity:.55}
 #streak-badge{box-shadow:0 0 0 1px color-mix(in srgb,var(--text-accent) 20%,transparent)}
 /* Mapa lunar — alinhado ao design system da página */
@@ -1489,7 +1490,7 @@ h2.sec-title { font-family: 'Cinzel', serif; font-weight: 700; font-size: 1.375r
 .tw-seg path { fill: var(--bg-inner); stroke: var(--bg-card); stroke-width: 2; transition: fill .15s ease; }
 .tw-seg:hover path, .tw-seg:focus-visible path { fill: color-mix(in srgb, var(--realm-tint, var(--text-accent)) 16%, var(--bg-inner)); }
 .tw-seg:focus-visible path { stroke: var(--text-accent); stroke-width: 2.5; }
-.tw-seg .tw-glyph { font-family: 'Noto Sans Ogham', 'Segoe UI Historic', serif; font-size: 1.375rem; fill: var(--glyph-highlight); pointer-events: none; }
+.tw-seg .tw-glyph, .tw-glyphs .tw-glyph { font-family: 'Noto Sans Ogham', 'Segoe UI Historic', serif; font-size: 1.375rem; fill: var(--glyph-highlight); pointer-events: none; }
 .tw-seg .tw-name { font-family: 'Inter', sans-serif; font-size: .75rem; font-weight: 600; fill: var(--text-muted); pointer-events: none; }
 .tw-seg.is-current path { fill: color-mix(in srgb, var(--glyph-highlight) 26%, var(--bg-inner)); stroke: var(--glyph-highlight); stroke-width: 2; }
 .tw-seg.is-current .tw-name { fill: var(--text-title); font-weight: 700; }
@@ -1602,7 +1603,7 @@ h2.sec-title { font-family: 'Cinzel', serif; font-weight: 700; font-size: 1.375r
   #tree-list > div.is-found, .rl-card.is-found, #triad-container.is-found { animation: none; outline: 3px solid var(--glyph-highlight); }
 }
 @media (max-width: 1535px) { .search-trigger { min-width: 0; } .search-trigger > span { display: none; } }
-@media (max-width: 639px) { .tw-seg .tw-name { font-size: 15px; } .tw-seg .tw-glyph { font-size: 1.375rem; } .tw-c-phase { font-size: 1rem; } .tw-c-date { font-size: 15px; } }
+@media (max-width: 639px) { .tw-seg .tw-name { font-size: 15px; } .tw-seg .tw-glyph, .tw-glyphs .tw-glyph { font-size: 1.375rem; } .tw-c-phase { font-size: 1rem; } .tw-c-date { font-size: 15px; } }
 @media (min-width: 768px) { .tf-plate { max-height: 18rem; } }
 
 /* ============================================================
@@ -2229,6 +2230,7 @@ html.i18n-wait body { visibility: hidden; }
 @media (min-width: 1024px) { .subnav { display: flex; max-width: 40rem; } }
 .subnav button { padding: 0 .5rem; line-height: 1.15; }
 .subnav-2 { display: flex; flex-wrap: wrap; gap: .4rem; margin: .1rem 0 .35rem; }
+.subnav-2-tabs { display: flex; flex-wrap: wrap; gap: .4rem; }
 .subnav-2 button { min-height: 36px; padding: 0 .85rem; border-radius: 999px; font-size: .75rem; font-weight: 600; color: var(--text-muted); background: transparent; border: 1px solid var(--border-color); cursor: pointer; }
 .subnav-2 button:hover { border-color: var(--border-hover); color: var(--text-title); }
 .subnav-2 button[aria-selected="true"] { color: var(--text-title); border-color: var(--text-accent); background: color-mix(in srgb, var(--text-accent) 12%, transparent); }
@@ -2311,7 +2313,7 @@ html.i18n-wait body { visibility: hidden; }
 .bq-item[aria-checked="true"] { border-color: var(--glyph-highlight); box-shadow: 0 0 0 2px color-mix(in srgb, var(--glyph-highlight) 45%, transparent); }
 .bq-item.is-current::after { content: ''; position: absolute; top: 6px; left: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--glyph-highlight); box-shadow: 0 0 8px var(--glyph-highlight); }
 .bq-item.is-locked img { filter: grayscale(1) opacity(.45); }
-.bq-item.is-locked .bq-name, .bq-item.is-locked .bq-sub { opacity: .6; }
+.bq-item.is-locked .bq-name { opacity: .75; }
 .bq-glyph { position: absolute; top: 3px; right: 7px; font-size: .875rem; color: var(--glyph-highlight); }
 .bq-name { font-size: .75rem; font-weight: 700; line-height: 1.15; }
 .bq-sub { font-size: .75rem; color: var(--text-muted); line-height: 1.1; }
@@ -2926,3 +2928,10 @@ html.theme-lantern .cf-stage { filter: sepia(.6) hue-rotate(-30deg) saturate(1.6
 .cf-care { margin: .5rem 0 .75rem; padding: .75rem; border-radius: .75rem; border: 1px solid rgba(242,193,78,.35); background: rgba(242,193,78,.07); font-size: .875rem; }
 .cf-care > p { margin: 0; }
 .cf-care .anc-help { grid-template-columns: 1fr; margin-top: .5rem; }
+
+/* ——— Área de toque (revisão de acessibilidade, 2026-12-10) ———
+   WCAG 2.5.8: cada caixa de marcar ou cursor tem pelo menos 24 px de altura
+   para o dedo, sem mudar o desenho (o rótulo inteiro conta como alvo). */
+.tr-toggle, .study-check, .check-lab, .ck-vol { min-height: 24px; }
+.check-item input, .tr-toggle input, .study-check input { width: 18px; height: 18px; flex: none; }
+.ck-vol input[type=range] { min-height: 24px; }

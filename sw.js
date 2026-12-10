@@ -8,9 +8,12 @@
      novos com antigos: a página guardada aponta para os ficheiros guardados.
    - Fontes e bibliotecas de CDN e gravuras das ervas (img/plantas):
      guardadas na primeira utilização, para a instalação ser leve.
+   - Three.js (js/vendor-three.js, só para o campo 3D das constelações): não
+     entra na instalação; fica guardado na primeira vez que o campo abre, para
+     não ser descarregado a cada atualização por quem nunca o usa.
    - APIs externas (tempo, localização, IA, QR): sempre pela rede.
    Ao mudar a lista PRECACHE ou o código, suba VERSION. */
-const VERSION = 'v72';
+const VERSION = 'v73';
 const CORE = `caminho-core-${VERSION}`;
 const RUNTIME = 'caminho-runtime-v1';
 const ON_DEMAND = /\/img\/plantas\//;
@@ -81,7 +84,6 @@ const PRECACHE = [
   './js/45-meditacao.js',
   './js/46-diario-fotos-elementos.js',
   './js/47-campo-3d.js',
-  './js/vendor-three.js',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',

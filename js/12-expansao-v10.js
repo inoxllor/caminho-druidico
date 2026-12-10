@@ -497,7 +497,7 @@ function checkReminder() {
   if (!cfg || !cfg.on || !('Notification' in window)) return;
   if (Notification.permission !== 'granted') return;
   const now = new Date();
-  const key = 'druid_reminder_sent_' + now.toLocaleDateString('sv');
+  const key = 'druid_reminder_sent_' + isoDay(now);
   if (localStorage.getItem(key)) return;
   if (now.getHours() === cfg.hour && now.getMinutes() === cfg.minute) {
     try {
