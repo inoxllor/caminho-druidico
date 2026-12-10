@@ -642,7 +642,7 @@ window.ancRitualSave = function () {
 
 /* ——— Para outras vistas (campo 3D em js/47-campo-3d.js) ——— */
 window.AncAPI = {
-  get S() { return S; }, save, RELS, SIDES, PHRASES, relName, genOf, roleName, OF, OF_RELS, esc, T, toast, toJournal, lineName, EN,
+  get S() { return S; }, save, RELS, SIDES, PHRASES, relName, genOf, roleName, OF, OF_RELS, esc, T, toast, toJournal, lineName, EN, helpLines,
   get sel() { return sel; },
   /** Junta uma pessoa sem abrir o painel do círculo; devolve-a. */
   add(rel, extra = {}) {
