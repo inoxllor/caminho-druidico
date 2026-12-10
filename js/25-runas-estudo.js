@@ -179,6 +179,7 @@ function score() {
     : 'Ainda sem respostas.';
 }
 
-const init = () => { renderStudy(); window.renderRuneGallery(); };
+// A galeria já é desenhada no arranque (js/07) com este acrescento; só se desenha aqui se ainda estiver vazia.
+const init = () => { renderStudy(); const g = document.getElementById('rune-gallery-grid'); if (g && !g.childElementCount) window.renderRuneGallery(); };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

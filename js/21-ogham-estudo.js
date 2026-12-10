@@ -218,6 +218,7 @@ function renderScore() {
 
 window.OGHAM_LORE = OGHAM_LORE;
 window.OGHAM_FORFEDA = FORFEDA;
-const init = () => { renderStudyPanel(); if ($('tree-list')) window.renderHerbalList($('herbal-search')?.value || ''); };
+// A lista do guia já é desenhada no arranque (js/03) com este acrescento; só se desenha aqui se ainda estiver vazia.
+const init = () => { renderStudyPanel(); const l = $('tree-list'); if (l && !l.childElementCount) window.renderHerbalList($('herbal-search')?.value || ''); };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

@@ -10,6 +10,9 @@
    - alert/confirm/prompt, texto desenhado em canvas e voz.
    O idioma escolhe-se em «Ambiente & ajustes» ou com ?lang=en / ?lang=pt.
    ============================================================ */
+/* Data AAAA-MM-DD no fuso local (chave de «hoje»). Conta direta: é mais leve
+   do que toLocaleDateString('sv'), que carrega dados de outra língua no arranque. */
+window.isoDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 (() => {
 const LANG = window.__lang === 'en-GB' ? 'en-GB' : 'pt-PT';
 window.APP_LANG = LANG;

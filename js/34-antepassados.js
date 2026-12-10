@@ -632,7 +632,7 @@ window.ancRitualSave = function () {
     try {
       const y = new Date().getFullYear();
       const log = JSON.parse(localStorage.getItem('druid_fest_log') || '[]').filter(e => !(e.fest === 'Samhain' && e.year === y));
-      log.push({ fest: 'Samhain', year: y, date: new Date().toLocaleDateString('sv'), text: '', inJournal: true });
+      log.push({ fest: 'Samhain', year: y, date: isoDay(), text: '', inJournal: true });
       localStorage.setItem('druid_fest_log', JSON.stringify(log));
       if (typeof window.editFestLog === 'function') window.editFestLog(null);
     } catch { /* nada */ }
