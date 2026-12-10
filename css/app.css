@@ -2918,3 +2918,11 @@ html.theme-lantern .cf-stage { filter: sepia(.6) hue-rotate(-30deg) saturate(1.6
   background: linear-gradient(color-mix(in srgb, var(--fc-a, var(--elem-earth)) 70%, var(--bg-inner)), color-mix(in srgb, var(--fc-b, var(--elem-earth)) 70%, var(--bg-inner))); }
 .tw-legend .tw-key-q { margin-left: .2rem; }
 .tw-legend .tw-key-q:first-of-type { margin-left: .4rem; }
+/* «＋ Juntar assunto» (pedido do RG, 2026-12-10): assuntos em pequenas pirâmides */
+.cf-emo-dot.is-tema { width: 13px; height: 12px; border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); box-shadow: none; }
+.cf-lab.is-emo.is-tema i { width: 11px; height: 10px; border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.cf-swatches.is-tema .cf-swatch { border-radius: .4rem; }
+.cf-chip[data-hud="tema"][aria-expanded="true"] { border-color: rgba(242,193,78,.7); color: #ffe9a8; }
+.cf-care { margin: .5rem 0 .75rem; padding: .75rem; border-radius: .75rem; border: 1px solid rgba(242,193,78,.35); background: rgba(242,193,78,.07); font-size: .875rem; }
+.cf-care > p { margin: 0; }
+.cf-care .anc-help { grid-template-columns: 1fr; margin-top: .5rem; }

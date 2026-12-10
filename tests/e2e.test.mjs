@@ -954,6 +954,20 @@ test('campo 3D: cabeça, gestos, linha do olhar, desfazer, constelações guarda
   await page.click('#cf-hud-tl .cf-emo-pop [data-emo="Medo"]');
   assert.equal(await page.evaluate(() => AncAPI.S.emos.length), e0 + 1);
   assert.equal(await page.isVisible('#cf-hud-tl .cf-emo-pop'), false, 'a lista fecha depois de escolher');
+  // «＋ Juntar assunto» junta uma pirâmide; os temas difíceis mostram as linhas de ajuda
+  await page.evaluate(() => CampoField.choose(null));
+  await page.click('#cf-hud-tl [data-hud="tema"]');
+  await page.click('#cf-hud-tl .cf-tema-pop [data-tema="Suicídio"]');
+  const tm = await page.evaluate(() => AncAPI.S.emos.at(-1));
+  assert.equal(tm.kind, 'tema'); assert.equal(tm.name, 'Suicídio');
+  assert.ok(await page.isVisible('#cf-panel .cf-care .anc-help'), 'o suicídio mostra uma palavra de cuidado e as linhas de ajuda');
+  await page.waitForFunction(() => document.querySelectorAll('#cf-labels .cf-lab.is-tema').length === 1);
+  await page.fill('#cf-e-name', 'Dinheiro');
+  assert.equal(await page.isVisible('#cf-panel .cf-care'), false, 'o dinheiro não precisa do aviso');
+  assert.equal(await page.evaluate(() => AncAPI.S.emos.at(-1).col), '#d9b44a');
+  assert.ok(await page.evaluate(() => CampoField.journalText().includes('Assuntos no campo')));
+  await page.click('#cf-panel [data-act="remove"]');
+  assert.equal(await page.evaluate(() => AncAPI.S.emos.length), e0 + 1, 'o assunto sai do campo');
   // Teclas: Insert junta pessoa, Shift+Insert abre as emoções, Delete tira o escolhido
   await page.evaluate(() => CampoField.choose(null));
   const n0 = await page.evaluate(() => AncAPI.S.people.length);
