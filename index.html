@@ -782,6 +782,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--text-accent);box-shad
 .check-item{display:flex;align-items:flex-start;gap:.6rem;padding:.45rem .6rem;border-radius:var(--r-sm);cursor:pointer;transition:background .15s}
 .check-item:hover{background:color-mix(in srgb,var(--text-accent) 8%,transparent)}
 .check-item input{margin-top:.2rem;accent-color:var(--btn-primary)}
+.check-lab{display:flex;align-items:flex-start;gap:.6rem;flex:1;cursor:pointer}
 .check-item.done span{text-decoration:line-through;opacity:.55}
 #streak-badge{box-shadow:0 0 0 1px color-mix(in srgb,var(--text-accent) 20%,transparent)}
 /* Mapa lunar — alinhado ao design system da página */
@@ -1506,7 +1507,7 @@ h2.sec-title { font-family: 'Cinzel', serif; font-weight: 700; font-size: 1.375r
 .tw-seg path { fill: var(--bg-inner); stroke: var(--bg-card); stroke-width: 2; transition: fill .15s ease; }
 .tw-seg:hover path, .tw-seg:focus-visible path { fill: color-mix(in srgb, var(--realm-tint, var(--text-accent)) 16%, var(--bg-inner)); }
 .tw-seg:focus-visible path { stroke: var(--text-accent); stroke-width: 2.5; }
-.tw-seg .tw-glyph { font-family: 'Noto Sans Ogham', 'Segoe UI Historic', serif; font-size: 1.375rem; fill: var(--glyph-highlight); pointer-events: none; }
+.tw-seg .tw-glyph, .tw-glyphs .tw-glyph { font-family: 'Noto Sans Ogham', 'Segoe UI Historic', serif; font-size: 1.375rem; fill: var(--glyph-highlight); pointer-events: none; }
 .tw-seg .tw-name { font-family: 'Inter', sans-serif; font-size: .75rem; font-weight: 600; fill: var(--text-muted); pointer-events: none; }
 .tw-seg.is-current path { fill: color-mix(in srgb, var(--glyph-highlight) 26%, var(--bg-inner)); stroke: var(--glyph-highlight); stroke-width: 2; }
 .tw-seg.is-current .tw-name { fill: var(--text-title); font-weight: 700; }
@@ -1619,7 +1620,7 @@ h2.sec-title { font-family: 'Cinzel', serif; font-weight: 700; font-size: 1.375r
   #tree-list > div.is-found, .rl-card.is-found, #triad-container.is-found { animation: none; outline: 3px solid var(--glyph-highlight); }
 }
 @media (max-width: 1535px) { .search-trigger { min-width: 0; } .search-trigger > span { display: none; } }
-@media (max-width: 639px) { .tw-seg .tw-name { font-size: 15px; } .tw-seg .tw-glyph { font-size: 1.375rem; } .tw-c-phase { font-size: 1rem; } .tw-c-date { font-size: 15px; } }
+@media (max-width: 639px) { .tw-seg .tw-name { font-size: 15px; } .tw-seg .tw-glyph, .tw-glyphs .tw-glyph { font-size: 1.375rem; } .tw-c-phase { font-size: 1rem; } .tw-c-date { font-size: 15px; } }
 @media (min-width: 768px) { .tf-plate { max-height: 18rem; } }
 
 /* ============================================================
@@ -2246,6 +2247,7 @@ html.i18n-wait body { visibility: hidden; }
 @media (min-width: 1024px) { .subnav { display: flex; max-width: 40rem; } }
 .subnav button { padding: 0 .5rem; line-height: 1.15; }
 .subnav-2 { display: flex; flex-wrap: wrap; gap: .4rem; margin: .1rem 0 .35rem; }
+.subnav-2-tabs { display: flex; flex-wrap: wrap; gap: .4rem; }
 .subnav-2 button { min-height: 36px; padding: 0 .85rem; border-radius: 999px; font-size: .75rem; font-weight: 600; color: var(--text-muted); background: transparent; border: 1px solid var(--border-color); cursor: pointer; }
 .subnav-2 button:hover { border-color: var(--border-hover); color: var(--text-title); }
 .subnav-2 button[aria-selected="true"] { color: var(--text-title); border-color: var(--text-accent); background: color-mix(in srgb, var(--text-accent) 12%, transparent); }
@@ -2328,7 +2330,7 @@ html.i18n-wait body { visibility: hidden; }
 .bq-item[aria-checked="true"] { border-color: var(--glyph-highlight); box-shadow: 0 0 0 2px color-mix(in srgb, var(--glyph-highlight) 45%, transparent); }
 .bq-item.is-current::after { content: ''; position: absolute; top: 6px; left: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--glyph-highlight); box-shadow: 0 0 8px var(--glyph-highlight); }
 .bq-item.is-locked img { filter: grayscale(1) opacity(.45); }
-.bq-item.is-locked .bq-name, .bq-item.is-locked .bq-sub { opacity: .6; }
+.bq-item.is-locked .bq-name { opacity: .75; }
 .bq-glyph { position: absolute; top: 3px; right: 7px; font-size: .875rem; color: var(--glyph-highlight); }
 .bq-name { font-size: .75rem; font-weight: 700; line-height: 1.15; }
 .bq-sub { font-size: .75rem; color: var(--text-muted); line-height: 1.1; }
@@ -2943,6 +2945,13 @@ html.theme-lantern .cf-stage { filter: sepia(.6) hue-rotate(-30deg) saturate(1.6
 .cf-care { margin: .5rem 0 .75rem; padding: .75rem; border-radius: .75rem; border: 1px solid rgba(242,193,78,.35); background: rgba(242,193,78,.07); font-size: .875rem; }
 .cf-care > p { margin: 0; }
 .cf-care .anc-help { grid-template-columns: 1fr; margin-top: .5rem; }
+
+/* ——— Área de toque (revisão de acessibilidade, 2026-12-10) ———
+   WCAG 2.5.8: cada caixa de marcar ou cursor tem pelo menos 24 px de altura
+   para o dedo, sem mudar o desenho (o rótulo inteiro conta como alvo). */
+.tr-toggle, .study-check, .check-lab, .ck-vol { min-height: 24px; }
+.check-item input, .tr-toggle input, .study-check input { width: 18px; height: 18px; flex: none; }
+.ck-vol input[type=range] { min-height: 24px; }
 </style>
 </head>
 <body id="app-body" data-design-version="10" class="min-h-screen flex flex-col lg:flex-row pb-20 lg:pb-0">
@@ -3444,7 +3453,7 @@ html.theme-lantern .cf-stage { filter: sepia(.6) hue-rotate(-30deg) saturate(1.6
                         <div class="lunar-cal-weekdays" aria-hidden="true">
                             <span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span>
                         </div>
-                        <div id="lunar-month-map" class="lunar-cal-grid" role="grid" aria-label="Mapa lunar do mês"></div>
+                        <div id="lunar-month-map" class="lunar-cal-grid" role="list" aria-label="Mapa lunar do mês"></div>
                     </div>
                     <div class="lunar-map-legend">
                         <span data-moon="0">Nova</span>
@@ -3704,14 +3713,14 @@ html.theme-lantern .cf-stage { filter: sepia(.6) hue-rotate(-30deg) saturate(1.6
                             <line x1="228.0" y1="64.0" x2="228.0" y2="392.0" stroke="var(--border-color)" stroke-width="1"></line><line x1="344.0" y1="112.0" x2="112.0" y2="344.0" stroke="var(--border-color)" stroke-width="1"></line><line x1="392.0" y1="228.0" x2="64.0" y2="228.0" stroke="var(--border-color)" stroke-width="1"></line><line x1="344.0" y1="344.0" x2="112.0" y2="112.0" stroke="var(--border-color)" stroke-width="1"></line>
                             <circle cx="228.0" cy="228.0" r="40" fill="var(--bg-card)" stroke="var(--text-accent)" stroke-width="2"></circle>
                             <g transform="translate(204.0 202.0) scale(.48)" stroke="var(--text-accent)" stroke-width="6" stroke-linecap="round" fill="none"><line x1="25" y1="85" x2="40" y2="20"></line><line x1="50" y1="85" x2="50" y2="35"></line><line x1="75" y1="85" x2="60" y2="20"></line><circle cx="50" cy="15" r="5" fill="var(--text-accent)" stroke="none"></circle></g>
-                            <g class="wheel-node" data-fest="1" role="button" tabindex="0" aria-pressed="false" aria-label="Yule, Alban Arthan, 21 de Dezembro" onclick="selectFestival(1)"><circle class="next-ring" cx="228.0" cy="64.0" r="61"></circle><circle class="disc" cx="228.0" cy="64.0" r="56"></circle><text class="nm" x="228.0" y="40.0" text-anchor="middle" font-size="16">Yule</text><text class="al" x="228.0" y="58.0" text-anchor="middle" font-size="15.5">Alban</text><text class="al" x="228.0" y="76.0" text-anchor="middle" font-size="15.5">Arthan</text><text class="dt" x="228.0" y="96.0" text-anchor="middle" font-size="15.5">21 Dez</text></g>
-                            <g class="wheel-node" data-fest="2" role="button" tabindex="0" aria-pressed="false" aria-label="Imbolc, 1 de Fevereiro" onclick="selectFestival(2)"><circle class="next-ring" cx="344.0" cy="112.0" r="61"></circle><circle class="disc" cx="344.0" cy="112.0" r="56"></circle><text class="nm" x="344.0" y="110.0" text-anchor="middle" font-size="16">Imbolc</text><text class="dt" x="344.0" y="130.0" text-anchor="middle" font-size="15.5">1 Fev</text></g>
-                            <g class="wheel-node" data-fest="3" role="button" tabindex="0" aria-pressed="false" aria-label="Ostara, Alban Eilir, 21 de Março" onclick="selectFestival(3)"><circle class="next-ring" cx="392.0" cy="228.0" r="61"></circle><circle class="disc" cx="392.0" cy="228.0" r="56"></circle><text class="nm" x="392.0" y="204.0" text-anchor="middle" font-size="16">Ostara</text><text class="al" x="392.0" y="222.0" text-anchor="middle" font-size="15.5">Alban</text><text class="al" x="392.0" y="240.0" text-anchor="middle" font-size="15.5">Eilir</text><text class="dt" x="392.0" y="260.0" text-anchor="middle" font-size="15.5">21 Mar</text></g>
-                            <g class="wheel-node" data-fest="4" role="button" tabindex="0" aria-pressed="false" aria-label="Beltane, 1 de Maio" onclick="selectFestival(4)"><circle class="next-ring" cx="344.0" cy="344.0" r="61"></circle><circle class="disc" cx="344.0" cy="344.0" r="56"></circle><text class="nm" x="344.0" y="342.0" text-anchor="middle" font-size="16">Beltane</text><text class="dt" x="344.0" y="362.0" text-anchor="middle" font-size="15.5">1 Mai</text></g>
-                            <g class="wheel-node" data-fest="5" role="button" tabindex="0" aria-pressed="false" aria-label="Litha, Alban Hefin, 21 de Junho" onclick="selectFestival(5)"><circle class="next-ring" cx="228.0" cy="392.0" r="61"></circle><circle class="disc" cx="228.0" cy="392.0" r="56"></circle><text class="nm" x="228.0" y="368.0" text-anchor="middle" font-size="16">Litha</text><text class="al" x="228.0" y="386.0" text-anchor="middle" font-size="15.5">Alban</text><text class="al" x="228.0" y="404.0" text-anchor="middle" font-size="15.5">Hefin</text><text class="dt" x="228.0" y="424.0" text-anchor="middle" font-size="15.5">21 Jun</text></g>
-                            <g class="wheel-node" data-fest="6" role="button" tabindex="0" aria-pressed="false" aria-label="Lughnasadh, 1 de Agosto" onclick="selectFestival(6)"><circle class="next-ring" cx="112.0" cy="344.0" r="61"></circle><circle class="disc" cx="112.0" cy="344.0" r="56"></circle><text class="nm" x="112.0" y="342.0" text-anchor="middle" font-size="15.5">Lughnasadh</text><text class="dt" x="112.0" y="362.0" text-anchor="middle" font-size="15.5">1 Ago</text></g>
-                            <g class="wheel-node" data-fest="7" role="button" tabindex="0" aria-pressed="false" aria-label="Mabon, Alban Elfed, 21 de Setembro" onclick="selectFestival(7)"><circle class="next-ring" cx="64.0" cy="228.0" r="61"></circle><circle class="disc" cx="64.0" cy="228.0" r="56"></circle><text class="nm" x="64.0" y="204.0" text-anchor="middle" font-size="16">Mabon</text><text class="al" x="64.0" y="222.0" text-anchor="middle" font-size="15.5">Alban</text><text class="al" x="64.0" y="240.0" text-anchor="middle" font-size="15.5">Elfed</text><text class="dt" x="64.0" y="260.0" text-anchor="middle" font-size="15.5">21 Set</text></g>
-                            <g class="wheel-node" data-fest="8" role="button" tabindex="0" aria-pressed="false" aria-label="Samhain, 31 de Outubro" onclick="selectFestival(8)"><circle class="next-ring" cx="112.0" cy="112.0" r="61"></circle><circle class="disc" cx="112.0" cy="112.0" r="56"></circle><text class="nm" x="112.0" y="110.0" text-anchor="middle" font-size="16">Samhain</text><text class="dt" x="112.0" y="130.0" text-anchor="middle" font-size="15.5">31 Out</text></g>
+                            <g class="wheel-node" data-fest="1" role="button" tabindex="0" aria-pressed="false" aria-label="Yule, Alban Arthan, 21 Dez" onclick="selectFestival(1)"><circle class="next-ring" cx="228.0" cy="64.0" r="61"></circle><circle class="disc" cx="228.0" cy="64.0" r="56"></circle><text class="nm" x="228.0" y="40.0" text-anchor="middle" font-size="16">Yule</text> <text class="al" x="228.0" y="58.0" text-anchor="middle" font-size="15.5">Alban</text> <text class="al" x="228.0" y="76.0" text-anchor="middle" font-size="15.5">Arthan</text> <text class="dt" x="228.0" y="96.0" text-anchor="middle" font-size="15.5">21 Dez</text></g>
+                            <g class="wheel-node" data-fest="2" role="button" tabindex="0" aria-pressed="false" aria-label="Imbolc, 1 Fev" onclick="selectFestival(2)"><circle class="next-ring" cx="344.0" cy="112.0" r="61"></circle><circle class="disc" cx="344.0" cy="112.0" r="56"></circle><text class="nm" x="344.0" y="110.0" text-anchor="middle" font-size="16">Imbolc</text> <text class="dt" x="344.0" y="130.0" text-anchor="middle" font-size="15.5">1 Fev</text></g>
+                            <g class="wheel-node" data-fest="3" role="button" tabindex="0" aria-pressed="false" aria-label="Ostara, Alban Eilir, 21 Mar" onclick="selectFestival(3)"><circle class="next-ring" cx="392.0" cy="228.0" r="61"></circle><circle class="disc" cx="392.0" cy="228.0" r="56"></circle><text class="nm" x="392.0" y="204.0" text-anchor="middle" font-size="16">Ostara</text> <text class="al" x="392.0" y="222.0" text-anchor="middle" font-size="15.5">Alban</text> <text class="al" x="392.0" y="240.0" text-anchor="middle" font-size="15.5">Eilir</text> <text class="dt" x="392.0" y="260.0" text-anchor="middle" font-size="15.5">21 Mar</text></g>
+                            <g class="wheel-node" data-fest="4" role="button" tabindex="0" aria-pressed="false" aria-label="Beltane, 1 Mai" onclick="selectFestival(4)"><circle class="next-ring" cx="344.0" cy="344.0" r="61"></circle><circle class="disc" cx="344.0" cy="344.0" r="56"></circle><text class="nm" x="344.0" y="342.0" text-anchor="middle" font-size="16">Beltane</text> <text class="dt" x="344.0" y="362.0" text-anchor="middle" font-size="15.5">1 Mai</text></g>
+                            <g class="wheel-node" data-fest="5" role="button" tabindex="0" aria-pressed="false" aria-label="Litha, Alban Hefin, 21 Jun" onclick="selectFestival(5)"><circle class="next-ring" cx="228.0" cy="392.0" r="61"></circle><circle class="disc" cx="228.0" cy="392.0" r="56"></circle><text class="nm" x="228.0" y="368.0" text-anchor="middle" font-size="16">Litha</text> <text class="al" x="228.0" y="386.0" text-anchor="middle" font-size="15.5">Alban</text> <text class="al" x="228.0" y="404.0" text-anchor="middle" font-size="15.5">Hefin</text> <text class="dt" x="228.0" y="424.0" text-anchor="middle" font-size="15.5">21 Jun</text></g>
+                            <g class="wheel-node" data-fest="6" role="button" tabindex="0" aria-pressed="false" aria-label="Lughnasadh, 1 Ago" onclick="selectFestival(6)"><circle class="next-ring" cx="112.0" cy="344.0" r="61"></circle><circle class="disc" cx="112.0" cy="344.0" r="56"></circle><text class="nm" x="112.0" y="342.0" text-anchor="middle" font-size="15.5">Lughnasadh</text> <text class="dt" x="112.0" y="362.0" text-anchor="middle" font-size="15.5">1 Ago</text></g>
+                            <g class="wheel-node" data-fest="7" role="button" tabindex="0" aria-pressed="false" aria-label="Mabon, Alban Elfed, 21 Set" onclick="selectFestival(7)"><circle class="next-ring" cx="64.0" cy="228.0" r="61"></circle><circle class="disc" cx="64.0" cy="228.0" r="56"></circle><text class="nm" x="64.0" y="204.0" text-anchor="middle" font-size="16">Mabon</text> <text class="al" x="64.0" y="222.0" text-anchor="middle" font-size="15.5">Alban</text> <text class="al" x="64.0" y="240.0" text-anchor="middle" font-size="15.5">Elfed</text> <text class="dt" x="64.0" y="260.0" text-anchor="middle" font-size="15.5">21 Set</text></g>
+                            <g class="wheel-node" data-fest="8" role="button" tabindex="0" aria-pressed="false" aria-label="Samhain, 31 Out" onclick="selectFestival(8)"><circle class="next-ring" cx="112.0" cy="112.0" r="61"></circle><circle class="disc" cx="112.0" cy="112.0" r="56"></circle><text class="nm" x="112.0" y="110.0" text-anchor="middle" font-size="16">Samhain</text> <text class="dt" x="112.0" y="130.0" text-anchor="middle" font-size="15.5">31 Out</text></g>
                         </svg>
                     </div>
                     <div id="festival-detail-card" class="theme-inner border rounded-xl p-5 text-left max-w-xl mx-auto space-y-3">
@@ -3746,15 +3755,15 @@ html.theme-lantern .cf-stage { filter: sepia(.6) hue-rotate(-30deg) saturate(1.6
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-left">
                         <div class="theme-inner border rounded-xl p-4 space-y-1.5">
-                            <h4 class="font-cinzel text-sm font-bold c-earth">1. Grau de Bardo</h4>
+                            <h3 class="font-cinzel text-sm font-bold c-earth">1. Grau de Bardo</h3>
                             <p class="text-sm theme-muted leading-relaxed">Criatividade, música, poesia, memória ancestral e o despertar da voz interior.</p>
                         </div>
                         <div class="theme-inner border rounded-xl p-4 space-y-1.5">
-                            <h4 class="font-cinzel text-sm font-bold c-ok">2. Grau de Ovate</h4>
+                            <h3 class="font-cinzel text-sm font-bold c-ok">2. Grau de Ovate</h3>
                             <p class="text-sm theme-muted leading-relaxed">Cura, fitoterapia, oráculos, ciclos de morte e renascimento na natureza.</p>
                         </div>
                         <div class="theme-inner border rounded-xl p-4 space-y-1.5">
-                            <h4 class="font-cinzel text-sm font-bold theme-accent">3. Grau de Druida</h4>
+                            <h3 class="font-cinzel text-sm font-bold theme-accent">3. Grau de Druida</h3>
                             <p class="text-sm theme-muted leading-relaxed">Sabedoria filosófica, serviço comunitário, liderança espiritual e paz.</p>
                         </div>
                     </div>
@@ -3842,7 +3851,7 @@ html.theme-lantern .cf-stage { filter: sepia(.6) hue-rotate(-30deg) saturate(1.6
                                 <h2 class="font-cinzel text-xl lg:text-2xl font-bold theme-title">Liturgia &amp; Rituais do Grove</h2>
                                 <p class="text-sm theme-muted">Estruture a cerimónia seguindo os passos tradicionais da ordem.</p>
                             </div>
-                            <select id="rit-template-loader" onchange="loadFestivalRitualTemplate(this.value)" class="theme-inner border rounded-lg px-3 py-2 text-sm theme-title cursor-pointer">
+                            <select id="rit-template-loader" aria-label="Carregar o modelo de um festival" onchange="loadFestivalRitualTemplate(this.value)" class="theme-inner border rounded-lg px-3 py-2 text-sm theme-title cursor-pointer">
                                 <option value="">Carregar Modelo Festival...</option>
                                 <option value="1">Yule (Solstício Inverno)</option>
                                 <option value="2">Imbolc (Brigid)</option>
@@ -4509,6 +4518,9 @@ Verso 3..." class="w-full h-72 lg:h-80 theme-inner border rounded-xl p-5 theme-t
    - alert/confirm/prompt, texto desenhado em canvas e voz.
    O idioma escolhe-se em «Ambiente & ajustes» ou com ?lang=en / ?lang=pt.
    ============================================================ */
+/* Data AAAA-MM-DD no fuso local (chave de «hoje»). Conta direta: é mais leve
+   do que toLocaleDateString('sv'), que carrega dados de outra língua no arranque. */
+window.isoDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 (() => {
 const LANG = window.__lang === 'en-GB' ? 'en-GB' : 'pt-PT';
 window.APP_LANG = LANG;
@@ -6674,7 +6686,7 @@ calculateExactSolarFestivals = function () {
 };
 
 // Sequência de prática
-const day = (d = new Date()) => d.toLocaleDateString('sv'), yday = () => day(new Date(Date.now() - 864e5));
+const day = (d = new Date()) => isoDay(d), yday = () => day(new Date(Date.now() - 864e5));
 const getS = () => { try { return JSON.parse(localStorage.getItem('druid_streak') || '{}'); } catch { return {}; } };
 const streak = () => { const s = getS(); return s.last === day() || s.last === yday() ? s.n || 0 : 0; };
 function bump() { const s = getS(); if (s.last !== day()) try { localStorage.setItem('druid_streak', JSON.stringify({ last: day(), n: s.last === yday() ? (s.n || 0) + 1 : 1 })); } catch {} renderToday(); }
@@ -6693,7 +6705,9 @@ function renderToday() {
 
 // Tema: cor da barra do browser no telemóvel
 const _ct = changeTheme;
-changeTheme = function (t) { _ct(t); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.body).getPropertyValue('--bg-header').trim() || '#0c1220'; };
+// A cor lê-se no fotograma seguinte: ler o estilo logo aqui obrigava o browser a
+// recalcular a página inteira a meio do arranque (revisão de desempenho, 2026-12-10).
+changeTheme = function (t) { _ct(t); requestAnimationFrame(() => { const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.body).getPropertyValue('--bg-header').trim() || '#0c1220'; }); };
 
 // Sons: o segundo toque pára; ecrã sempre ligado em meditação/Zen
 let amb = null, wl = null;
@@ -6734,7 +6748,8 @@ new MutationObserver(() => document.querySelectorAll('.tarot-flip-wrapper:not([t
 
 window.addEventListener('DOMContentLoaded', () => {
   activeTarotMode = 'draw'; activeRuneMode = 'draw';
-  renderRuneGallery(); calculateExactSolarFestivals(); changeTheme(window.__theme || 'theme-night'); renderToday();
+  // O tema e as festas solares já são preparados em js/03 (DOMContentLoaded): não repetir.
+  renderRuneGallery(); renderToday();
   setInterval(() => { updateAstronomy(); renderToday(); }, 6e4);
 });
 })();
@@ -7224,7 +7239,7 @@ window.addEventListener('DOMContentLoaded', () => {
   </div>
 </div>
 <div id="scroll-progress" aria-hidden="true"></div>
-<canvas id="share-card-canvas" width="720" height="900"></canvas>
+<canvas id="share-card-canvas" width="720" height="900" aria-hidden="true"></canvas>
 
 <button id="back-to-top" type="button" aria-label="Voltar ao topo" title="Voltar ao topo">
   <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
@@ -7261,7 +7276,7 @@ window.addEventListener('DOMContentLoaded', () => {
 (() => {
 const $ = id => document.getElementById(id);
 const esc = window.esc || (s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
-const todayKey = () => new Date().toLocaleDateString('sv');
+const todayKey = () => isoDay();
 let lastDailyOracle = null;
 
 const PROMPTS = [
@@ -7379,10 +7394,10 @@ function renderFestivalChecklist() {
   let done = {};
   try { done = JSON.parse(localStorage.getItem(key) || '{}'); } catch {}
   list.innerHTML = items.map((label, i) => `
-    <li class="check-item ${done[i] ? 'done' : ''}" data-i="${i}">
-      <input type="checkbox" ${done[i] ? 'checked' : ''} aria-label="${esc(label)}">
+    <li class="check-item ${done[i] ? 'done' : ''}" data-i="${i}"><label class="check-lab">
+      <input type="checkbox" ${done[i] ? 'checked' : ''}>
       <span>${esc(label)}</span>
-    </li>`).join('');
+    </label></li>`).join('');
   list.querySelectorAll('.check-item').forEach(li => {
     const cb = li.querySelector('input');
     cb.addEventListener('change', () => {
@@ -7511,7 +7526,12 @@ window.refreshLunarUI = function (opts = {}) {
   try {
     if (typeof updateAstronomyCharts === 'function') updateAstronomyCharts();
   } catch (e) {}
-  try { renderLunarMap(); } catch (e) {}
+  // O mapa do mês só se desenha com os Ciclos › Lua à vista (ou já desenhado):
+  // poupa trabalho no arranque. Abrir a secção chama de novo refreshLunarUI.
+  try {
+    const sec = $('tab-astro'), map = $('lunar-month-map');
+    if (!sec || !sec.classList.contains('hidden') || (map && map.childElementCount)) renderLunarMap();
+  } catch (e) {}
   try {
     if (typeof updateLunarCounsel === 'function') updateLunarCounsel();
   } catch (e) {}
@@ -7569,7 +7589,7 @@ window.renderLunarMap = function () {
       d === now.getDate() && m === now.getMonth() && y === now.getFullYear();
     const cls = ['lunar-day', phaseClass(info.idx), isToday ? 'is-today' : ''].filter(Boolean).join(' ');
     const label = d + '/' + (m + 1) + '/' + y + ' · ' + info.name;
-    out += '<div class="' + cls + '" role="gridcell" title="' + label + '" aria-label="' + label + '">' +
+    out += '<div class="' + cls + '" role="listitem" title="' + label + '" aria-label="' + label + '">' +
       '<span class="ld-phase" aria-hidden="true">' + moonSVG(frac) + '</span>' +
       '<span class="ld-num">' + d + '</span>' + ev + '</div>';
   }
@@ -7785,7 +7805,8 @@ document.addEventListener('DOMContentLoaded', () => {
   try { renderFestivalChecklist(); } catch (e) {}
   try { restoreDailyOracle(); } catch (e) {}
   try { enhanceEmptyStates(); } catch (e) {}
-  try { if (typeof refreshLunarUI === 'function') refreshLunarUI({ resetMonth: true }); else ensureLunarMap(); } catch (e) {}
+  // A Lua e o mapa lunar já são preparados por js/15 (bootLunar): não repetir no arranque.
+  try { if (typeof refreshLunarUI !== 'function') ensureLunarMap(); } catch (e) {}
   try { enhanceAbout(); } catch (e) {}
 });
 })();
@@ -8292,7 +8313,7 @@ function checkReminder() {
   if (!cfg || !cfg.on || !('Notification' in window)) return;
   if (Notification.permission !== 'granted') return;
   const now = new Date();
-  const key = 'druid_reminder_sent_' + now.toLocaleDateString('sv');
+  const key = 'druid_reminder_sent_' + isoDay(now);
   if (localStorage.getItem(key)) return;
   if (now.getHours() === cfg.hour && now.getMinutes() === cfg.minute) {
     try {
@@ -9115,7 +9136,14 @@ ${reading.items.map(it => `- ${it.pos}${it.hint ? ' (' + it.hint + ')' : ''}: ${
     const head = PARENT[id] || id;
     let html = d.tabs.length > 1
       ? `<div class="subnav" role="tablist" aria-label="${d.label}">${d.tabs.map(([t, l]) => tabBtn(t, l, head)).join('')}</div>` : '';
-    if (CHILDREN[head]) html += `<div class="subnav-2" role="tablist" aria-label="${NAMES[head]}">${CHILDREN[head].map(([t, l]) => tabBtn(t, l, id)).join('')}</div>`;
+    // Botões que abrem janelas (ex.: Glossário) ficam fora da fila de separadores,
+    // para o leitor de ecrã contar só os separadores verdadeiros.
+    if (CHILDREN[head]) {
+      const kids = CHILDREN[head], tabs = kids.filter(([t]) => !t.startsWith('@')), extra = kids.filter(([t]) => t.startsWith('@'));
+      html += extra.length
+        ? `<div class="subnav-2 subnav-2-row"><div class="subnav-2-tabs" role="tablist" aria-label="${NAMES[head]}">${tabs.map(([t, l]) => tabBtn(t, l, id)).join('')}</div>${extra.map(([t, l]) => tabBtn(t, l, id)).join('')}</div>`
+        : `<div class="subnav-2" role="tablist" aria-label="${NAMES[head]}">${kids.map(([t, l]) => tabBtn(t, l, id)).join('')}</div>`;
+    }
     sec.insertAdjacentHTML('afterbegin', html);
   });
 
@@ -9583,7 +9611,8 @@ function renderScore() {
 
 window.OGHAM_LORE = OGHAM_LORE;
 window.OGHAM_FORFEDA = FORFEDA;
-const init = () => { renderStudyPanel(); if ($('tree-list')) window.renderHerbalList($('herbal-search')?.value || ''); };
+// A lista do guia já é desenhada no arranque (js/03) com este acrescento; só se desenha aqui se ainda estiver vazia.
+const init = () => { renderStudyPanel(); const l = $('tree-list'); if (l && !l.childElementCount) window.renderHerbalList($('herbal-search')?.value || ''); };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
@@ -10539,7 +10568,8 @@ function score() {
     : 'Ainda sem respostas.';
 }
 
-const init = () => { renderStudy(); window.renderRuneGallery(); };
+// A galeria já é desenhada no arranque (js/07) com este acrescento; só se desenha aqui se ainda estiver vazia.
+const init = () => { renderStudy(); const g = document.getElementById('rune-gallery-grid'); if (g && !g.childElementCount) window.renderRuneGallery(); };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
@@ -11818,6 +11848,9 @@ function renderTreeWheel() {
   const ang = t => ((t - c0) / total) * 2 * Math.PI;
   const f1 = n => n.toFixed(1);
   if (!twSelected) twSelected = cur.name;
+  // As letras Ogham ficam numa camada à parte, fora dos botões: assim o nome que o
+  // leitor de ecrã e o controlo por voz usam é igual ao texto do botão (WCAG 2.5.3).
+  const glyphs = [];
   const segs = months.map((m, i) => {
     const a0 = ang(m.start), a1 = ang(m.end), mid = (a0 + a1) / 2;
     const [gx, gy] = polar((R_OUT + R_IN) / 2 + 13, mid), [nx, ny] = polar((R_OUT + R_IN) / 2 - 14, mid);
@@ -11826,8 +11859,7 @@ function renderTreeWheel() {
     return `<g class="tw-seg${isCur ? ' is-current' : ''}${isSel ? ' is-selected' : ''}" data-tree="${m.name}" role="button" tabindex="0"
         aria-pressed="${isSel}" aria-label="${escH(`${m.name}, ${treeName(o)}, ${monthRange(m)}${isCur ? ' (mês atual)' : ''}`)}">
       <path d="${arcPath(a0 + .006, a1 - .006, R_IN, R_OUT)}"/>
-      <text class="tw-glyph" x="${f1(gx)}" y="${f1(gy)}" text-anchor="middle" dominant-baseline="central">${escH(o.symbol || '')}</text>
-      <text class="tw-name" x="${f1(nx)}" y="${f1(ny)}" text-anchor="middle" dominant-baseline="central">${escH(m.name)}</text>
+      ${(glyphs.push(`<text class="tw-glyph" x="${f1(gx)}" y="${f1(gy)}" text-anchor="middle" dominant-baseline="central">${escH(o.symbol || '')}</text>`), '')}<text class="tw-name" x="${f1(nx)}" y="${f1(ny)}" text-anchor="middle" dominant-baseline="central">${escH(m.name)}</text>
     </g>`;
   }).join('');
   // Roda do Ano: quartos das estações, traços e nomes das festas
@@ -11847,7 +11879,7 @@ function renderTreeWheel() {
     const al = (window.FEST_ALBAN || {})[fe.name];
     const lines = [[fe.name, 'tw-fname'], ...(al ? [[al[0], 'tw-falban']] : []), [fmtDay(fe.date), 'tw-fdate']];
     const y0 = y + (cy > .5 ? -(lines.length - 1) * 16 - 4 : cy < -.5 ? 14 : 5 - (lines.length - 1) * 8);
-    return `<text class="tw-flabel" x="${f1(x)}" y="${f1(y0)}" text-anchor="${anchor}">${lines.map(([t, c], i) => `<tspan x="${f1(x)}" dy="${i ? 16 : 0}" class="${c}">${escH(t)}</tspan>`).join('')}</text>`;
+    return `<text class="tw-flabel" x="${f1(x)}" y="${f1(y0)}" text-anchor="${anchor}">${lines.map(([t, c], i) => `<tspan x="${f1(x)}" dy="${i ? 16 : 0}" class="${c}">${escH(t)}</tspan>`).join(' ')}</text>`;
   };
   const festNodes = fests.map(fe => {
     const a = ang(fe.date), [x0, y0] = polar(R_OUT, a), [x1, y1] = polar(R_BAND1 + 6, a), [hx, hy] = polar((R_BAND0 + R_BAND1) / 2, a);
@@ -11864,7 +11896,7 @@ function renderTreeWheel() {
       <text class="tw-band-date"><textPath href="#${id}" startOffset="${bottom ? '100%' : '0'}" text-anchor="${bottom ? 'end' : 'start'}">${escH(fmtDay(fe.date))}</textPath></text>`;
     }
     return `<g class="tw-fest${isNext ? ' is-next' : ''}${isSel ? ' is-selected' : ''}" data-fest="${fe.name}" role="button" tabindex="0"
-        aria-label="${escH(`${fe.name}${al ? ` (${al[0]})` : ''}, ${fmtDay(fe.date)}${isNext ? ' (próxima festa)' : ''}`)}">
+        aria-label="${escH(`${fe.name}${al ? `, ${al[0]}` : ''}, ${fmtDay(fe.date)}${isNext ? ', próxima festa' : ''}`)}">
       <path class="tw-farc" d="${(() => { // arco de hoje até à festa (se já passou neste ciclo, dá a volta até à do ano seguinte)
         const r = R_BAND1 + 5, t0 = ang(now); let t1 = a; if (t1 < t0) t1 += 2 * Math.PI;
         const [ax, ay] = polar(r, t0), [bx, by] = polar(r, t1);
@@ -11893,6 +11925,7 @@ function renderTreeWheel() {
       <svg viewBox="${vb.join(' ')}" class="tw-svg" role="group" aria-label="Roda das árvores e Roda do Ano: 13 luas arbóreas e 8 festas">
         ${quarters}
         ${segs}
+        <g class="tw-glyphs" aria-hidden="true">${glyphs.join('')}</g>
         <circle cx="${C}" cy="${C}" r="${R_IN - 8}" class="tw-hub"/>
         ${festNodes}
         <line class="tw-needle" x1="${f1(px0)}" y1="${f1(py0)}" x2="${f1(px1)}" y2="${f1(py1)}"/>
@@ -12877,7 +12910,7 @@ function renderYearCard() {
           <button type="button" class="btn-sec ${e ? 'theme-muted' : 'theme-accent'}" onclick="editFestLog('${f.name}')" aria-expanded="${isEd}">${e ? 'Editar' : 'Registar'}</button>
         </div>
         ${isEd ? `<div class="wy-form">
-          <label>Data <input type="date" id="wy-date" value="${(e ? new Date(e.date) : (past ? f.date : new Date())).toLocaleDateString('sv')}" class="theme-inner border rounded-lg px-3"></label>
+          <label>Data <input type="date" id="wy-date" value="${isoDay(e ? new Date(e.date) : (past ? f.date : new Date()))}" class="theme-inner border rounded-lg px-3"></label>
           <label class="wy-wide">O que fez e o que sentiu<textarea id="wy-text" rows="3" class="theme-inner border rounded-lg p-3" placeholder="Ex.: acendi a vela ao amanhecer, li uma tríade, deixei uma oferenda de maçã…">${escH(e ? e.text || '' : '')}</textarea></label>
           <label class="cr-opt"><input type="checkbox" id="wy-journal" ${encOn() ? 'checked disabled' : 'checked'}> Copiar também para o Diário${encOn() ? ' (o texto fica só no diário cifrado)' : ''}</label>
           <div class="flex flex-wrap gap-2"><button type="button" class="bg-[var(--btn-primary)] text-[var(--on-primary)] font-semibold text-sm px-4 rounded-lg cursor-pointer" onclick="saveFestLog('${f.name}')">Guardar</button>
@@ -12894,7 +12927,7 @@ function renderYearCard() {
 window.editFestLog = name => { editing = name; renderYearCard(); const t = $('wy-text'); if (t) t.focus(); };
 window.saveFestLog = function (name) {
   const y = new Date().getFullYear();
-  const date = ($('wy-date') || {}).value || new Date().toLocaleDateString('sv');
+  const date = ($('wy-date') || {}).value || isoDay();
   const text = (($('wy-text') || {}).value || '').trim();
   const toJournal = encOn() || ($('wy-journal') || {}).checked;
   const log = festLog().filter(e => !(e.fest === name && e.year === y));
@@ -16916,7 +16949,7 @@ window.ancRitualSave = function () {
     try {
       const y = new Date().getFullYear();
       const log = JSON.parse(localStorage.getItem('druid_fest_log') || '[]').filter(e => !(e.fest === 'Samhain' && e.year === y));
-      log.push({ fest: 'Samhain', year: y, date: new Date().toLocaleDateString('sv'), text: '', inJournal: true });
+      log.push({ fest: 'Samhain', year: y, date: isoDay(), text: '', inJournal: true });
       localStorage.setItem('druid_fest_log', JSON.stringify(log));
       if (typeof window.editFestLog === 'function') window.editFestLog(null);
     } catch { /* nada */ }
@@ -17869,7 +17902,7 @@ if (document.readyState !== 'loading') {
     const host = document.getElementById('elements-list');
     if (!host || host.childElementCount) return;
     host.innerHTML = ELEMENTS.map(e => `
-      <article class="el-card theme-inner border rounded-xl" id="el-${e.key}" role="tabpanel" style="--el:${e.color}">
+      <div class="el-card theme-inner border rounded-xl" id="el-${e.key}" role="tabpanel" aria-labelledby="el-tab-${e.key}" style="--el:${e.color}">
         <header class="el-head">
           <span class="el-ic" aria-hidden="true"><svg class="ic ic-lg"><use href="#i-${e.icon}"></use></svg></span>
           <h3 class="font-cinzel text-lg font-bold theme-title">${esc(e.name)}</h3>
@@ -17882,13 +17915,13 @@ if (document.readyState !== 'loading') {
           ${e.key !== 'spirit' ? `<button type="button" class="btn-link" onclick="switchTab('altar')">Acender no Altar</button>` : ''}
           <button type="button" class="btn-link" onclick="switchTab('tarot')">Ver o naipe no Tarot</button>
         </div>
-      </article>`).join('');
+      </div>`).join('');
     // Um elemento de cada vez (revisão de densidade): filtros por cima
     const tabs = document.createElement('div');
     tabs.className = 'subnav-2 el-tabs';
     tabs.setAttribute('role', 'tablist');
     tabs.setAttribute('aria-label', 'Elementos');
-    tabs.innerHTML = ELEMENTS.map(e => `<button type="button" role="tab" data-el="${e.key}" aria-controls="el-${e.key}">${esc(e.name)}</button>`).join('');
+    tabs.innerHTML = ELEMENTS.map(e => `<button type="button" role="tab" id="el-tab-${e.key}" data-el="${e.key}" aria-controls="el-${e.key}">${esc(e.name)}</button>`).join('');
     host.before(tabs);
     let cur = null;
     try { cur = localStorage.getItem('druid_element_tab'); } catch { /* nada */ }
@@ -20500,7 +20533,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   const toast = m => (typeof showToast === 'function' ? showToast(m) : null);
   const ico = i => `<svg class="ic" aria-hidden="true"><use href="#i-${i}"></use></svg>`;
-  const dayKey = (d = new Date()) => d.toLocaleDateString('sv');
+  const dayKey = (d = new Date()) => isoDay(d);
   const isLantern = () => document.documentElement.classList.contains('theme-lantern');
 
   /** Junta texto ao Diário respeitando o PIN (pendente se estiver trancado). */
@@ -23202,7 +23235,7 @@ function wireInput() {
     else if (/^[qQeE]$/.test(ev.key)) { ev.preventDefault(); f.dir = norm(f.dir + (/[qQ]/.test(ev.key) ? -15 : 15)); updateCompass(); }
     else if (ev.key === 'Escape') { choose(null); return; }
     else return;
-    A.save(); syncFigures();
+    A.save(); syncFigures(); sayWhere(p.id, true);
   });
   if ('ResizeObserver' in window) new ResizeObserver(() => requestRender()).observe(canvas);
 }
@@ -23236,9 +23269,24 @@ async function setNorth(on) {
    ============================================================ */
 function choose(id) {
   histRecord();
+  const changed = id !== sel;
   sel = id;
   syncFigures();
   renderSide();
+  if (changed && id) sayWhere(id);
+}
+/* Leitor de ecrã: em vez de ler o painel inteiro a cada toque, diz só uma frase
+   curta sobre quem ficou escolhido (ou para onde se moveu). */
+let sayT = 0;
+function sayWhere(id, later) {
+  if (typeof window.announce !== 'function') return;
+  const go = () => {
+    const p = findF(id); if (!p) return;
+    const f = fOf(p);
+    window.announce(isEmo(p) ? `${emoName(p)}, ${emoWhere(p)}` : `${nameOf(p)}, ${quarterWord(f)}. ${looksWord(p)}`);
+  };
+  clearTimeout(sayT);
+  if (later) sayT = setTimeout(go, 700); else go();
 }
 function setMode(m) {
   mode = m; peek = null; sel = null;
@@ -23272,7 +23320,7 @@ function renderField() {
           </div>
           <p class="cf-hint" id="cf-hint">${esc(T('A abrir o campo…'))}</p>
         </div>
-        <div class="theme-card border rounded-2xl cf-panel" id="cf-panel" aria-live="polite"></div>
+        <div class="theme-card border rounded-2xl cf-panel" id="cf-panel"></div>
       </div>
     </div>`;
   host.querySelector('.cf-modes').onclick = e => { const b = e.target.closest('[data-mode]'); if (b && b.dataset.mode !== mode) setMode(b.dataset.mode); };
@@ -23298,10 +23346,12 @@ function renderField() {
     $('cf-stage').classList.add('is-ready');
     histReset(); syncFigures();
     bringIntoView();
-  }).catch(() => {
+  }).catch(err => {
     const h = $('cf-hint'); if (!h) return;
     h.classList.add('is-error');
-    h.innerHTML = `${esc(T('Este aparelho não consegue mostrar o campo em 3D.'))} <button type="button" class="anc-btn" onclick="ancView('circle')">${esc(T('Usar o círculo'))}</button>`;
+    // Sem rede e sem cópia guardada do Three.js (só fica guardado depois da primeira abertura)
+    const off = err && err.message === 'three' && navigator.onLine === false;
+    h.innerHTML = `${esc(T(off ? 'O campo em 3D precisa de rede na primeira vez que abre.' : 'Este aparelho não consegue mostrar o campo em 3D.'))} <button type="button" class="anc-btn" onclick="ancView('circle')">${esc(T('Usar o círculo'))}</button>`;
   });
 }
 
