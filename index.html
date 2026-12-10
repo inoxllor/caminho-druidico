@@ -2935,6 +2935,14 @@ html.theme-lantern .cf-stage { filter: sepia(.6) hue-rotate(-30deg) saturate(1.6
   background: linear-gradient(color-mix(in srgb, var(--fc-a, var(--elem-earth)) 70%, var(--bg-inner)), color-mix(in srgb, var(--fc-b, var(--elem-earth)) 70%, var(--bg-inner))); }
 .tw-legend .tw-key-q { margin-left: .2rem; }
 .tw-legend .tw-key-q:first-of-type { margin-left: .4rem; }
+/* «＋ Juntar assunto» (pedido do RG, 2026-12-10): assuntos em pequenas pirâmides */
+.cf-emo-dot.is-tema { width: 13px; height: 12px; border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); box-shadow: none; }
+.cf-lab.is-emo.is-tema i { width: 11px; height: 10px; border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.cf-swatches.is-tema .cf-swatch { border-radius: .4rem; }
+.cf-chip[data-hud="tema"][aria-expanded="true"] { border-color: rgba(242,193,78,.7); color: #ffe9a8; }
+.cf-care { margin: .5rem 0 .75rem; padding: .75rem; border-radius: .75rem; border: 1px solid rgba(242,193,78,.35); background: rgba(242,193,78,.07); font-size: .875rem; }
+.cf-care > p { margin: 0; }
+.cf-care .anc-help { grid-template-columns: 1fr; margin-top: .5rem; }
 </style>
 </head>
 <body id="app-body" data-design-version="10" class="min-h-screen flex flex-col lg:flex-row pb-20 lg:pb-0">
@@ -16918,7 +16926,7 @@ window.ancRitualSave = function () {
 
 /* ——— Para outras vistas (campo 3D em js/47-campo-3d.js) ——— */
 window.AncAPI = {
-  get S() { return S; }, save, RELS, SIDES, PHRASES, relName, genOf, roleName, OF, OF_RELS, esc, T, toast, toJournal, lineName, EN,
+  get S() { return S; }, save, RELS, SIDES, PHRASES, relName, genOf, roleName, OF, OF_RELS, esc, T, toast, toJournal, lineName, EN, helpLines,
   get sel() { return sel; },
   /** Junta uma pessoa sem abrir o painel do círculo; devolve-a. */
   add(rel, extra = {}) {
@@ -22513,6 +22521,19 @@ RELS.bebe = ['Um bebé', -1, 'o'];
    um sentimento (o medo da família, um luto por fazer, um segredo que pesa). */
 const EMOS = [['Medo', '#8fa3b8'], ['Raiva', '#e07a5f'], ['Tristeza', '#6f8fc9'], ['Culpa', '#a08a6c'], ['Vergonha', '#c98aa0'],
   ['Luto', '#6b6880'], ['Saudade', '#a596cc'], ['Amor', '#f0a5b8'], ['Alegria', '#f2d16b'], ['Paz', '#9fd3b5']];
+/* Assuntos (pedido do RG, 2026-12-10): pequenas pirâmides para pôr no campo o que pesa na família
+   sem ser uma pessoa nem uma emoção: um divórcio, o dinheiro, uma morte, um suicídio, um segredo…
+   Os temas difíceis (TEMAS_CARE) mostram na ficha uma palavra de cuidado e as linhas de ajuda. */
+const TEMAS = [['Relacionamento', '#d98ba0'], ['Divórcio', '#9c7bb5'], ['Dinheiro', '#d9b44a'], ['Trabalho', '#b08355'],
+  ['Casa', '#a8664a'], ['Herança', '#c7a26a'], ['Doença', '#7fa38a'], ['Morte', '#5d5a6e'], ['Suicídio', '#46557a'],
+  ['Perda de gravidez', '#c4a3b8'], ['Adoção', '#8fb3c9'], ['Migração', '#5f9ea0'], ['Guerra', '#9b4a3c'],
+  ['Segredo', '#4b5563'], ['Vício', '#6e7f3a'], ['Abuso', '#7a4a5a']];
+const TEMAS_CARE = {
+  'Suicídio': 'Um suicídio na família é um peso grande e não é culpa de quem ficou. Dê a quem partiu um lugar no campo, com respeito, e vá ao seu ritmo. Se este tema lhe toca de perto, ou se pensa em fazer-se mal, fale hoje com alguém:',
+  'Abuso': 'Olhe para isto ao seu ritmo e só até onde lhe fizer bem. Nada aqui obriga a perdoar nem a reconciliar: pôr o assunto no campo é só dar-lhe um lugar. Se precisar, fale com alguém:',
+  'Vício': 'Um vício costuma ser a forma que alguém encontrou para aguentar uma dor. Olhe com respeito, sem julgar. Se precisar de ajuda, fale com alguém:',
+  'Perda de gravidez': 'As crianças que não chegaram a nascer também pertencem à família. Pode dar-lhes um lugar no campo, com ternura. Se a dor pesar, fale com alguém:'
+};
 
 /* ——— Frases de solução (Hellinger e Diviné) ——— */
 const SOL_PHRASES = [
@@ -22552,7 +22573,11 @@ const scaleOf = p => p.id === ME ? 1 : ({ adult: 1, child: .72, baby: .5 })[ageO
 const emos = () => S().emos || (S().emos = []);
 // as emoções que se veem agora (no «Antes», só as que estavam na imagem guardada)
 const emosNow = () => peek ? emos().filter(e => G() && G()[peek] && G()[peek][e.id]) : emos();
-const isEmo = p => !!p && p.kind === 'emo';
+// isEmo: tudo o que não é pessoa (emoções e assuntos); isTema: só os assuntos (pirâmides)
+const isEmo = p => !!p && (p.kind === 'emo' || p.kind === 'tema');
+const isTema = p => !!p && p.kind === 'tema';
+const listOf = e => isTema(e) ? TEMAS : EMOS;
+const dotOf = (e, col) => `<i class="cf-emo-dot${isTema(e) ? ' is-tema' : ''}" style="background:${esc(col)}" aria-hidden="true"></i>`;
 const nameOf = p => p.id === ME ? T('Eu') : isEmo(p) ? emoName(p) : (p.name || A.roleName(p));
 const G = () => S().guide;
 const guided = () => mode === 'guide' && G() && G().active;
@@ -22567,7 +22592,7 @@ const clampR = (x, z) => { const d = Math.hypot(x, z); return d > R ? [x / d * R
 const norm = a => ((Math.round(a) % 360) + 360) % 360;
 const dirTo = (a, b) => norm(Math.atan2(b.x - a.x, -(b.z - a.z)) * 180 / Math.PI);
 
-let mode = 'free', sel = null, peek = null, emoPop = false; // peek: 'init' | 'sol' mostra uma imagem guardada
+let mode = 'free', sel = null, peek = null, emoPop = false, temaPop = false; // peek: 'init' | 'sol' mostra uma imagem guardada
 
 /* ——— Three.js a pedido ——— */
 let threeP = null;
@@ -22890,9 +22915,10 @@ function makeFigure(p) {
   K.scene.add(fig);
   return fig;
 }
-const sig = p => isEmo(p) ? `emo|${p.col}` : [colorOf(p), poseOf(p), !!p.dead, scaleOf(p), p.rel === 'destino', p.rel, p.of || '', p.head || 0, p.gest || ''].join('|');
+const sig = p => isEmo(p) ? `${p.kind}|${p.col}` : [colorOf(p), poseOf(p), !!p.dead, scaleOf(p), p.rel === 'destino', p.rel, p.of || '', p.head || 0, p.gest || ''].join('|');
 /* Uma emoção: esfera pequena, na sua cor, a pairar um pouco acima do chão */
 function makeOrb(p) {
+  if (isTema(p)) return makePyramid(p);
   const { THREE, geo } = K;
   if (!geo.orb) { geo.orb = new THREE.SphereGeometry(.19, 28, 18); geo.orbFoot = new THREE.CircleGeometry(.26, 28); geo.orbHit = new THREE.SphereGeometry(.38, 10, 8); }
   const fig = new THREE.Group(), c = new THREE.Color(p.col || '#a596cc');
@@ -22901,6 +22927,26 @@ function makeOrb(p) {
   const foot = new THREE.Mesh(geo.orbFoot, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .4, depthWrite: false }));
   foot.rotation.x = -Math.PI / 2; foot.position.y = .013; fig.add(foot);
   const hit = new THREE.Mesh(geo.orbHit, K.mat.hit); hit.position.y = .36; fig.add(hit);
+  fig.traverse(o => { o.userData.fid = p.id; });
+  K.scene.add(fig);
+  return fig;
+}
+/* Um assunto: pirâmide de pedra pequena, na sua cor, com o vértice dourado */
+function makePyramid(p) {
+  const { THREE, geo } = K;
+  if (!geo.pyr) {
+    geo.pyr = new THREE.ConeGeometry(.24, .4, 4, 1); geo.pyr.rotateY(Math.PI / 4);
+    geo.pyrTip = new THREE.ConeGeometry(.064, .1, 4, 1); geo.pyrTip.rotateY(Math.PI / 4);
+    geo.pyrFoot = new THREE.PlaneGeometry(.5, .5); geo.pyrHit = new THREE.SphereGeometry(.38, 10, 8);
+  }
+  const fig = new THREE.Group(), c = new THREE.Color(p.col || '#c7a26a');
+  const body = new THREE.Mesh(geo.pyr, new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .18, roughness: .75, flatShading: true }));
+  body.position.y = .2; body.castShadow = true; fig.add(body);
+  const tip = new THREE.Mesh(geo.pyrTip, new THREE.MeshStandardMaterial({ color: 0xf2c14e, emissive: 0xf2c14e, emissiveIntensity: .35, roughness: .35, metalness: .4, flatShading: true }));
+  tip.position.y = .35; fig.add(tip);
+  const foot = new THREE.Mesh(geo.pyrFoot, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .35, depthWrite: false }));
+  foot.rotation.x = -Math.PI / 2; foot.position.y = .013; fig.add(foot);
+  const hit = new THREE.Mesh(geo.pyrHit, K.mat.hit); hit.position.y = .25; fig.add(hit);
   fig.traverse(o => { o.userData.fid = p.id; });
   K.scene.add(fig);
   return fig;
@@ -22960,7 +23006,7 @@ function drawGaze(list) {
     const b = looksAt(p, people); if (!b) continue;
     const a = posOf(p), c = posOf(b.q);
     // contas douradas ao longo do olhar (uma linha de WebGL tem sempre 1 px e quase não se vê)
-    const A0 = new K.THREE.Vector3(a.x, headY(p), a.z), B0 = new K.THREE.Vector3(c.x, isEmo(b.q) ? .36 : headY(b.q), c.z);
+    const A0 = new K.THREE.Vector3(a.x, headY(p), a.z), B0 = new K.THREE.Vector3(c.x, isTema(b.q) ? .28 : isEmo(b.q) ? .36 : headY(b.q), c.z);
     const n = Math.max(2, Math.round(A0.distanceTo(B0) / .2));
     for (let i = 1; i < n; i++) { const d = new K.THREE.Mesh(K.geo.gazeDot, K.mat.gaze); d.position.lerpVectors(A0, B0, i / n); K.gaze.add(d); }
   }
@@ -23033,9 +23079,9 @@ function drawLabels(w, h) {
     html.push(`<button type="button" class="cf-lab${p.id === sel ? ' is-sel' : ''}${p.id === ME ? ' is-me' : ''}" data-fid="${esc(p.id)}" style="left:${((v.x * .5 + .5) * w).toFixed(1)}px;top:${((-v.y * .5 + .5) * h).toFixed(1)}px" aria-pressed="${p.id === sel}"><span translate="no">${esc(nameOf(p))}</span></button>`);
   }
   for (const p of emosNow()) {
-    const eo = K.figs.get(p.id), ef = eo ? eo.obj.position : posOf(p), v = new THREE.Vector3(ef.x, .78, ef.z).project(camera);
+    const eo = K.figs.get(p.id), ef = eo ? eo.obj.position : posOf(p), v = new THREE.Vector3(ef.x, isTema(p) ? .7 : .78, ef.z).project(camera);
     if (v.z > 1) continue;
-    html.push(`<button type="button" class="cf-lab is-emo${p.id === sel ? ' is-sel' : ''}" data-fid="${esc(p.id)}" style="left:${((v.x * .5 + .5) * w).toFixed(1)}px;top:${((-v.y * .5 + .5) * h).toFixed(1)}px" aria-pressed="${p.id === sel}"><i style="background:${esc(p.col)}" aria-hidden="true"></i><span>${esc(emoName(p))}</span></button>`);
+    html.push(`<button type="button" class="cf-lab is-emo${isTema(p) ? ' is-tema' : ''}${p.id === sel ? ' is-sel' : ''}" data-fid="${esc(p.id)}" style="left:${((v.x * .5 + .5) * w).toFixed(1)}px;top:${((-v.y * .5 + .5) * h).toFixed(1)}px" aria-pressed="${p.id === sel}"><i style="background:${esc(p.col)}" aria-hidden="true"></i><span>${esc(emoName(p))}</span></button>`);
   }
   host.innerHTML = html.join('');
   spreadLabels(host, w, h);
@@ -23326,20 +23372,22 @@ function removeSel() {
 /* Limpar o campo todo (pedido do RG, 2026-12-09): tira todas as pessoas e emoções; o «Eu» fica. Desfaz-se com ↶. */
 async function clearField() {
   if (!S().people.length && !emos().length) { toast(T('O campo já está vazio.')); return; }
-  const msg = { title: T('Limpar o campo todo?'), text: T('Saem todas as pessoas e emoções; fica só o «Eu». Pode desfazer com ↶.'), options: [{ value: 'ok', label: T('Limpar'), danger: true }, { value: '', label: T('Cancelar') }] };
+  const msg = { title: T('Limpar o campo todo?'), text: T('Saem todas as pessoas, emoções e assuntos; fica só o «Eu». Pode desfazer com ↶.'), options: [{ value: 'ok', label: T('Limpar'), danger: true }, { value: '', label: T('Cancelar') }] };
   const ok = typeof window.themedChoice === 'function' ? (await window.themedChoice(msg)) === 'ok' : true;
   if (!ok) return;
   S().people = []; S().emos = []; if (G() && G().who) G().who = [];
-  sel = null; emoPop = false; A.save(); syncFigures(); choose(null); toast(T('Campo limpo.'));
+  sel = null; emoPop = false; temaPop = false; A.save(); syncFigures(); choose(null); toast(T('Campo limpo.'));
 }
 document.addEventListener('keydown', e => {
   const st = $('cf-stage');
-  if (!st || !st.offsetParent || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!st || !st.offsetParent || e.ctrlKey || e.metaKey) return;
   if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+  if (e.altKey && e.key !== 'Insert') return;
   if (e.key === 'Insert') {
     if (guided() || S().exampleBak) return;
     e.preventDefault();
-    if (e.shiftKey) { emoPop = true; hud(); const b = document.querySelector('#cf-hud-tl .cf-emo-pop button'); if (b) b.focus(); }
+    if (e.altKey) { temaPop = true; emoPop = false; hud(); const b = document.querySelector('#cf-hud-tl .cf-tema-pop button'); if (b) b.focus(); }
+    else if (e.shiftKey) { emoPop = true; hud(); const b = document.querySelector('#cf-hud-tl .cf-emo-pop button'); if (b) b.focus(); }
     else { const q = A.add(nextRel()); fOf(q); choose(q.id); }
   } else if (e.key === 'Delete' || e.key === 'Del') {
     if (removeSel()) e.preventDefault();
@@ -23363,8 +23411,9 @@ function hud() {
   const h = $('cf-hud-tl'); if (!h) return;
   const g = guided() && G();
   let x = '';
-  if (!g) x = `<button type="button" class="cf-chip" data-hud="add" title="${esc(T('Juntar pessoa'))} (Insert)">＋ ${esc(T('Juntar pessoa'))}</button><button type="button" class="cf-chip" data-hud="emo" title="${esc(T('Juntar emoção'))} (Shift+Insert)" aria-expanded="${emoPop}">＋ ${esc(T('Juntar emoção'))}</button>`
-    + (emoPop ? `<div class="cf-emo-pop" role="group" aria-label="${esc(T('Emoções'))}">${EMOS.map(([nm, c]) => `<button type="button" class="cf-chip" data-emo="${esc(nm)}"><i class="cf-emo-dot" style="background:${c}" aria-hidden="true"></i>${esc(T(nm))}</button>`).join('')}<button type="button" class="cf-chip" data-emo="">＋ ${esc(T('Outra'))}</button></div>` : '');
+  if (!g) x = `<button type="button" class="cf-chip" data-hud="add" title="${esc(T('Juntar pessoa'))} (Insert)">＋ ${esc(T('Juntar pessoa'))}</button><button type="button" class="cf-chip" data-hud="emo" title="${esc(T('Juntar emoção'))} (Shift+Insert)" aria-expanded="${emoPop}">＋ ${esc(T('Juntar emoção'))}</button><button type="button" class="cf-chip" data-hud="tema" title="${esc(T('Juntar assunto'))} (Alt+Insert)" aria-expanded="${temaPop}">＋ ${esc(T('Juntar assunto'))}</button>`
+    + (emoPop ? `<div class="cf-emo-pop" role="group" aria-label="${esc(T('Emoções'))}">${EMOS.map(([nm, c]) => `<button type="button" class="cf-chip" data-emo="${esc(nm)}"><i class="cf-emo-dot" style="background:${c}" aria-hidden="true"></i>${esc(T(nm))}</button>`).join('')}<button type="button" class="cf-chip" data-emo="">＋ ${esc(T('Outra'))}</button></div>` : '')
+    + (temaPop ? `<div class="cf-emo-pop cf-tema-pop" role="group" aria-label="${esc(T('Assuntos'))}">${TEMAS.map(([nm, c]) => `<button type="button" class="cf-chip" data-tema="${esc(nm)}"><i class="cf-emo-dot is-tema" style="background:${c}" aria-hidden="true"></i>${esc(T(nm))}</button>`).join('')}<button type="button" class="cf-chip" data-tema="">＋ ${esc(T('Outro'))}</button></div>` : '');
   if (S().exampleBak) x = `<span class="cf-chip is-gold">${esc(T('Exemplo'))}: ${esc(T((EXAMPLES[S().example] || {}).t || ''))}</span><button type="button" class="cf-chip" data-hud="mine">↩ ${esc(T('Voltar à minha constelação'))}</button>`;
   else if (g.init) x = `<span class="cf-chip is-gold">${esc(T('Imagem inicial guardada'))}</span>`;
   if (g && g.init && g.sol) x = `<span class="cf-seg" role="group" aria-label="${esc(T('Antes e depois'))}"><button type="button" data-peek="init" aria-pressed="${peek === 'init'}">${esc(T('Antes'))}</button><button type="button" data-peek="" aria-pressed="${!peek}">${esc(T('Agora'))}</button></span>`;
@@ -23378,8 +23427,10 @@ function hud() {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.hud === 'mine') { backToMine(); return; }
     if (b.dataset.hud === 'add') { const q = A.add(nextRel()); fOf(q); choose(q.id); return; }
-    if (b.dataset.hud === 'emo') { emoPop = !emoPop; hud(); return; }
+    if (b.dataset.hud === 'emo') { emoPop = !emoPop; temaPop = false; hud(); return; }
+    if (b.dataset.hud === 'tema') { temaPop = !temaPop; emoPop = false; hud(); return; }
     if ('emo' in b.dataset) { emoPop = false; addEmo(b.dataset.emo); hud(); return; }
+    if ('tema' in b.dataset) { temaPop = false; addEmo(b.dataset.tema, 'tema'); hud(); return; }
     if ('peek' in b.dataset) { peek = b.dataset.peek || null; sel = null; syncFigures(true); renderSide(); return; }
     if (b.dataset.q) turn(+b.dataset.q);
     if (b.dataset.pose) setPose(b.dataset.pose);
@@ -23452,7 +23503,9 @@ function addChips(attr, once) {
 }
 function emoChips() {
   return `<div class="cf-emos"><p class="cf-sub">${esc(T('Emoções'))} <span>${esc(T('(pequenas esferas para pôr no campo)'))}</span></p>
-      <div class="anc-quick" role="group" aria-label="${esc(T('Emoções'))}">${EMOS.map(([nm, c]) => `<button type="button" class="anc-chip cf-emo-chip" data-emo="${esc(nm)}"><i class="cf-emo-dot" style="background:${c}" aria-hidden="true"></i><span>${esc(T(nm))}</span></button>`).join('')}<button type="button" class="anc-chip" data-emo="">＋ <span>${esc(T('Outra'))}</span></button></div></div>`;
+      <div class="anc-quick" role="group" aria-label="${esc(T('Emoções'))}">${EMOS.map(([nm, c]) => `<button type="button" class="anc-chip cf-emo-chip" data-emo="${esc(nm)}"><i class="cf-emo-dot" style="background:${c}" aria-hidden="true"></i><span>${esc(T(nm))}</span></button>`).join('')}<button type="button" class="anc-chip" data-emo="">＋ <span>${esc(T('Outra'))}</span></button></div></div>
+    <div class="cf-emos"><p class="cf-sub">${esc(T('Assuntos'))} <span>${esc(T('(pequenas pirâmides para o que pesa na família)'))}</span></p>
+      <div class="anc-quick" role="group" aria-label="${esc(T('Assuntos'))}">${TEMAS.map(([nm, c]) => `<button type="button" class="anc-chip cf-emo-chip" data-tema="${esc(nm)}"><i class="cf-emo-dot is-tema" style="background:${c}" aria-hidden="true"></i><span>${esc(T(nm))}</span></button>`).join('')}<button type="button" class="anc-chip" data-tema="">＋ <span>${esc(T('Outro'))}</span></button></div></div>`;
 }
 function renderList(host) {
   const s = S(), n = s.people.length;
@@ -23461,7 +23514,7 @@ function renderList(host) {
     <p class="anc-how">${esc(T('Coloque cada pessoa a partir do que sente, sem pensar muito. Para onde olha conta tanto como o lugar: a frente tem rosto e o sinal dourado, as costas têm o manto.'))}</p>
     <ul class="cf-cardinals" aria-label="${esc(T('Pontos cardeais'))}">${CARDINALS.map((c, i) => { const m = markOf(i); return `<li><button type="button" data-mark="${i}" title="${esc(T('Abrir a ficha'))}"><span class="cf-rune" aria-hidden="true">${m.glyph}</span><span><b>${esc(T(c.name))}</b> · <span translate="no">${m.name}</span> · ${esc(T(c.el))}</span></button></li>`; }).join('')}</ul>
     <label class="cf-lookat">${esc(T('Marcas dos pontos cardeais'))}<select id="cf-set">${Object.entries(CARD_SETS).map(([k, v]) => `<option value="${k}"${cardSet() === v ? ' selected' : ''}>${esc(T(v.label))}</option>`).join('')}</select></label>
-    ${n || emos().length ? `<ol class="anc-roll">${[meP(), ...s.people].map(q => `<li><button type="button" data-pick="${esc(q.id)}"><i class="dot-${q.id === ME ? 'me' : q.side || 'o'}" aria-hidden="true"></i><span class="anc-roll-rel">${esc(q.id === ME ? T('Eu') : A.roleName(q))}</span>${q.name ? `<span class="anc-roll-name" translate="no">${esc(q.name)}</span>` : ''}<span class="cf-roll-look">${esc(looksWord(q))}</span></button></li>`).join('')}${emos().map(e => `<li><button type="button" data-pick="${esc(e.id)}"><i class="cf-emo-dot" style="background:${esc(e.col)}" aria-hidden="true"></i><span class="anc-roll-rel">${esc(emoName(e))}</span><span class="cf-roll-look">${esc(T('Emoção'))} ${esc(quarterWord(e.f))}</span></button></li>`).join('')}</ol>` : ''}
+    ${n || emos().length ? `<ol class="anc-roll">${[meP(), ...s.people].map(q => `<li><button type="button" data-pick="${esc(q.id)}"><i class="dot-${q.id === ME ? 'me' : q.side || 'o'}" aria-hidden="true"></i><span class="anc-roll-rel">${esc(q.id === ME ? T('Eu') : A.roleName(q))}</span>${q.name ? `<span class="anc-roll-name" translate="no">${esc(q.name)}</span>` : ''}<span class="cf-roll-look">${esc(looksWord(q))}</span></button></li>`).join('')}${emos().map(e => `<li><button type="button" data-pick="${esc(e.id)}">${dotOf(e, e.col)}<span class="anc-roll-rel">${esc(emoName(e))}</span><span class="cf-roll-look">${esc(T(isTema(e) ? 'Assunto' : 'Emoção'))} ${esc(quarterWord(e.f))}</span></button></li>`).join('')}</ol>` : ''}
     ${addChips('quick', ['mae', 'pai', 'avo_mf', 'avo_pm', 'par', 'destino'])}
     ${emoChips()}
     ${savedBlock()}
@@ -23479,6 +23532,7 @@ function renderList(host) {
     const pk = e.target.closest('[data-pick]'); if (pk) { choose(pk.dataset.pick); return; }
     const q = e.target.closest('[data-quick]'); if (q) { const p = A.add(q.dataset.quick); placeNew(p); choose(p.id); return; }
     const em = e.target.closest('[data-emo]'); if (em) { addEmo(em.dataset.emo); return; }
+    const tm = e.target.closest('[data-tema]'); if (tm) { addEmo(tm.dataset.tema, 'tema'); return; }
     const ex = e.target.closest('[data-ex]'); if (ex) { loadExample(+ex.dataset.ex); return; }
     const sv = e.target.closest('[data-open], [data-cmp], [data-del], [data-act="save-as"]');
     if (sv) {
@@ -23583,15 +23637,15 @@ function renderPerson(host, p) {
 }
 
 /* ——— Emoções ——— */
-const emoName = e => e.name ? (EMOS.some(([n]) => n === e.name) ? T(e.name) : e.name) : T('Emoção');
-function addEmo(name) {
-  const col = (EMOS.find(([n]) => n === name) || EMOS[6])[1];
+const emoName = e => e.name ? (listOf(e).some(([n]) => n === e.name) ? T(e.name) : e.name) : T(isTema(e) ? 'Assunto' : 'Emoção');
+function addEmo(name, kind = 'emo') {
+  const col = kind === 'tema' ? (TEMAS.find(([n]) => n === name) || TEMAS[5])[1] : (EMOS.find(([n]) => n === name) || EMOS[6])[1];
   // aparece à frente de quem está escolhido; senão, perto do centro
   const by = sel && findF(sel);
   let x, z;
   if (by && !isEmo(by)) { const f = fOf(by), a = f.dir * Math.PI / 180; [x, z] = clampR(f.x + Math.sin(a) * .9, f.z - Math.cos(a) * .9); }
   else { const a = emos().length * 2.4 + .6; x = Math.cos(a) * 1.3; z = Math.sin(a) * 1.3; }
-  const e = { id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), kind: 'emo', name, col, note: '', f: { x: +x.toFixed(2), z: +z.toFixed(2), dir: 0 } };
+  const e = { id: (kind === 'tema' ? 't' : 'e') + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), kind, name, col, note: '', f: { x: +x.toFixed(2), z: +z.toFixed(2), dir: 0 } };
   emos().push(e); A.save(); choose(e.id);
   if (!name) setTimeout(() => $('cf-e-name') && $('cf-e-name').focus(), 0);
 }
@@ -23604,30 +23658,37 @@ function emoWhere(e) {
   const n = nearestTo(e.f);
   return `${quarterWord(e.f)}${n ? `, ${T('junto de')} ${nameOf(n)}` : ''}`;
 }
+function careOf(e) {
+  const k = isTema(e) && TEMAS_CARE[e.name];
+  return k ? `<div class="cf-care" role="note"><p>${esc(T(k))}</p>${A.helpLines ? A.helpLines() : ''}</div>` : '';
+}
 function renderEmo(host, e) {
+  const tema = isTema(e), L = listOf(e), word = T(tema ? 'Assunto' : 'Emoção');
   host.innerHTML = `
     <div class="anc-panel-top">
-      <h3 class="anc-panel-title cf-emo-title"><i class="cf-emo-dot" style="background:${esc(e.col)}" aria-hidden="true"></i>${esc(T('Emoção'))}</h3>
+      <h3 class="anc-panel-title cf-emo-title">${dotOf(e, e.col)}${esc(word)}</h3>
       <button type="button" class="sd-close" aria-label="${esc(T('Fechar'))}" data-act="close"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
     </div>
     <p class="cf-quarter" id="cf-quarter">${esc(T('Está'))} ${esc(emoWhere(e))}.</p>
-    <p class="anc-how">${esc(T('Ponha a emoção onde a sente: junto de quem a carrega, entre duas pessoas ou fora do círculo. Depois veja quem olha para ela.'))}</p>
+    <p class="anc-how">${esc(T(tema ? 'Ponha o assunto onde o sente: junto de quem o viveu, entre duas pessoas ou fora do círculo. Depois veja quem olha para ele e quem lhe vira as costas.' : 'Ponha a emoção onde a sente: junto de quem a carrega, entre duas pessoas ou fora do círculo. Depois veja quem olha para ela.'))}</p>
+    <div id="cf-care-slot">${careOf(e)}</div>
     <div class="anc-form">
-      <label class="anc-wide">${esc(T('Que emoção é'))}<input id="cf-e-name" type="text" maxlength="40" autocomplete="off" list="cf-e-list" value="${esc(emoName(e) === T('Emoção') ? '' : emoName(e))}" placeholder="${esc(T('Medo, raiva, luto…'))}"><datalist id="cf-e-list">${EMOS.map(([n]) => `<option value="${esc(T(n))}"></option>`).join('')}</datalist></label>
+      <label class="anc-wide">${esc(T(tema ? 'Que assunto é' : 'Que emoção é'))}<input id="cf-e-name" type="text" maxlength="40" autocomplete="off" list="cf-e-list" value="${esc(emoName(e) === word ? '' : emoName(e))}" placeholder="${esc(T(tema ? 'Dinheiro, divórcio, doença…' : 'Medo, raiva, luto…'))}"><datalist id="cf-e-list">${L.map(([n]) => `<option value="${esc(T(n))}"></option>`).join('')}</datalist></label>
       <div class="anc-wide"><p class="cf-sub">${esc(T('Cor'))}</p>
-        <div class="cf-row cf-swatches" role="group" aria-label="${esc(T('Cor'))}">${EMOS.map(([n, c]) => `<button type="button" class="cf-swatch" data-col="${c}" style="background:${c}" aria-label="${esc(T(n))}" aria-pressed="${e.col === c}"></button>`).join('')}</div></div>
+        <div class="cf-row cf-swatches${tema ? ' is-tema' : ''}" role="group" aria-label="${esc(T('Cor'))}">${L.map(([n, c]) => `<button type="button" class="cf-swatch" data-col="${c}" style="background:${c}" aria-label="${esc(T(n))}" aria-pressed="${e.col === c}"></button>`).join('')}</div></div>
       <div class="anc-wide cf-row cf-give"><label class="cf-lookat">${esc(T('Pertence a'))}<select id="cf-e-to">${shown().map(q => `<option value="${esc(q.id)}">${esc(nameOf(q))}</option>`).join('')}</select></label>
         <button type="button" class="anc-btn" data-act="give">${esc(T('Devolver com respeito'))}</button></div>
-      <label class="anc-wide">${esc(T('O que sinto'))}<textarea id="cf-e-note" rows="3" maxlength="2000" translate="no">${esc(e.note || '')}</textarea></label>
+      <label class="anc-wide">${esc(T(tema ? 'O que sei e o que sinto' : 'O que sinto'))}<textarea id="cf-e-note" rows="3" maxlength="2000" translate="no">${esc(e.note || '')}</textarea></label>
     </div>
     <div class="anc-panel-actions">
       <button type="button" class="anc-btn anc-btn-primary" data-act="close">${esc(T('Feito'))}</button>
       <button type="button" class="anc-btn anc-btn-danger" data-act="remove">${esc(T('Tirar do campo'))}</button>
     </div>`;
   $('cf-e-name').addEventListener('input', ev => {
-    const v = ev.target.value.trim(), known = EMOS.find(([n]) => T(n).toLowerCase() === v.toLowerCase());
+    const v = ev.target.value.trim(), known = L.find(([n]) => T(n).toLowerCase() === v.toLowerCase());
     e.name = known ? known[0] : v;
-    if (known) { e.col = known[1]; syncFigures(); host.querySelectorAll('.cf-swatch').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.col === e.col))); }
+    if (known) { e.col = known[1]; syncFigures(); host.querySelectorAll('.cf-swatch').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.col === e.col))); host.querySelector('.cf-emo-title .cf-emo-dot').style.background = e.col; }
+    const cs = $('cf-care-slot'); if (cs) { const c = careOf(e); if (cs.innerHTML !== c) cs.innerHTML = c; }
     A.save(); requestRender();
   });
   $('cf-e-note').addEventListener('input', ev => { e.note = ev.target.value; A.save(); });
@@ -23720,8 +23781,8 @@ function hints() {
   // emoções: quem olha para elas, e as que ninguém vê
   for (const e of emosNow()) {
     const by = lookedBy(e, list), near = nearestTo(posOf(e));
-    if (by.length) out.push({ id: e.id, kind: 'emo', text: `${by.map(who).join(' ' + T('e') + ' ')} ${T(by.length > 1 ? 'olham para' : 'olha para')} ${T('a emoção')} ${emoName(e)}${near ? `, ${T('que está junto de')} ${who(near)}` : ''}.${near && !by.includes(near) ? ` ${T('Pode estar a carregá-lo/a por')} ${who(near)}.` : ''}`, say: near && !by.includes(near) ? 'O que é teu deixo contigo, com respeito.' : '' });
-    else out.push({ id: e.id, kind: 'emo', text: `${T('Ninguém olha para')} ${T('a emoção')} ${emoName(e)}${near ? `, ${T('junto de')} ${who(near)}` : ''}. ${T('Uma emoção que ninguém vê costuma passar para a geração seguinte.')}` });
+    if (by.length) out.push({ id: e.id, kind: 'emo', text: `${by.map(who).join(' ' + T('e') + ' ')} ${T(by.length > 1 ? 'olham para' : 'olha para')} ${T(isTema(e) ? 'o assunto' : 'a emoção')} ${emoName(e)}${near ? `, ${T('que está junto de')} ${who(near)}` : ''}.${near && !by.includes(near) ? ` ${T('Pode estar a carregá-lo/a por')} ${who(near)}.` : ''}`, say: near && !by.includes(near) ? 'O que é teu deixo contigo, com respeito.' : '' });
+    else out.push({ id: e.id, kind: 'emo', text: `${T('Ninguém olha para')} ${T(isTema(e) ? 'o assunto' : 'a emoção')} ${emoName(e)}${near ? `, ${T('junto de')} ${who(near)}` : ''}. ${T(isTema(e) ? 'Um assunto de que ninguém fala costuma pesar em silêncio sobre quem vem depois.' : 'Uma emoção que ninguém vê costuma passar para a geração seguinte.')}` });
   }
   return out;
 }
@@ -23790,6 +23851,7 @@ function renderGuide(host) {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.dataset.go) { go(+b.dataset.go); return; }
     if ('emo' in b.dataset) { addEmo(b.dataset.emo); return; }
+    if ('tema' in b.dataset) { addEmo(b.dataset.tema, 'tema'); return; }
     if (b.dataset.ex) { loadExample(+b.dataset.ex); return; }
     if (b.dataset.gadd) { const p = A.add(b.dataset.gadd); placeNew(p); g.who.push(p.id); A.save(); syncFigures(); renderSide(); return; }
     if (b.dataset.hint) { const h = hints()[+b.dataset.hint]; if (h && h.kind === 'out') addInFront(findF(h.id), 'esquecido', 1.8); return; }
@@ -23993,7 +24055,8 @@ function journalText(withGuide) {
   const parts = [`${T('CONSTELAÇÃO NO CAMPO')}`];
   if (g && g.q) parts.push(`${T('Pergunta')}: ${g.q.trim()}`);
   parts.push(`${T('Eu')}: ${quarterWord(posOf(meP()))}. ${meLook}${S().meNote ? `\n  ${S().meNote.trim()}` : ''}`, ...lines);
-  if (emos().length) parts.push(`${T('Emoções no campo')}:\n${emos().map(e => `  • ${emoName(e)}: ${emoWhere(e)}.${e.note ? `\n    ${e.note.trim().replace(/\n/g, '\n    ')}` : ''}`).join('\n')}`);
+  const its = (h, l) => l.length ? parts.push(`${T(h)}:\n${l.map(e => `  • ${emoName(e)}: ${emoWhere(e)}.${e.note ? `\n    ${e.note.trim().replace(/\n/g, '\n    ')}` : ''}`).join('\n')}`) : 0;
+  its('Emoções no campo', emos().filter(e => !isTema(e))); its('Assuntos no campo', emos().filter(isTema));
   if (g && g.feel) parts.push(`${T('O que se mostrou')}: ${g.feel.trim()}`);
   if (g && g.log && g.log.length) parts.push(`${T('Palavras ditas')}:\n${g.log.map(l => '  ' + l).join('\n')}`);
   return parts.join('\n');
