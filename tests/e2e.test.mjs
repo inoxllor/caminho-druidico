@@ -352,6 +352,8 @@ test('estados vazios: GPS, tempo e bússola dizem porquê e dão uma ação', as
   assert.equal(await page.evaluate(() => localStorage.getItem('druid_lat')), '41.1500');
   assert.equal(await page.textContent('#weather-loc-badge'), '41.15° N, 8.61° O');
   // Bússola num computador: sem sensor, explicação e «Tentar de novo»
+  // (o Chrome recente também pede autorização no computador; aqui responde-se que sim)
+  await page.evaluate(() => { if (DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission = async () => 'granted'; });
   await page.evaluate(() => switchTab('compass'));
   assert.equal(await page.isVisible('#heading-deg'), false);
   await page.evaluate(() => initGeoAndCompass());
