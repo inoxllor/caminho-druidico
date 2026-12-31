@@ -743,8 +743,9 @@ test('campo 3D das constelações: frente e costas, arrastar, rodar e constelaç
     const K = CampoField.K, v = new THREE.Vector3(x, y, z).project(K.camera), r = K.canvas.getBoundingClientRect();
     return { x: r.left + (v.x * .5 + .5) * r.width, y: r.top + (-v.y * .5 + .5) * r.height };
   }, [x, y, z]);
-  // Ao escolher uma pessoa, o painel muda e a página ajusta-se: só conta uma posição que já parou.
+  // O deslocamento suave da página pode ficar a meio e deixar o campo fora do ecrã: centra-se antes de medir.
   const at = async (x, y, z) => {
+    await page.$eval('#cf-stage', e => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
     let p = await spot(x, y, z);
     for (let calm = 0, i = 0; calm < 3 && i < 50; i++) {
       await page.waitForTimeout(100);
