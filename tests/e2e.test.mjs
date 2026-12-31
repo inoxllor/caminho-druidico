@@ -352,6 +352,8 @@ test('estados vazios: GPS, tempo e bússola dizem porquê e dão uma ação', as
   assert.equal(await page.evaluate(() => localStorage.getItem('druid_lat')), '41.1500');
   assert.equal(await page.textContent('#weather-loc-badge'), '41.15° N, 8.61° O');
   // Bússola num computador: sem sensor, explicação e «Tentar de novo»
+  // (o Chrome recente também pede autorização no computador; aqui responde-se que sim)
+  await page.evaluate(() => { if (DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission = async () => 'granted'; });
   await page.evaluate(() => switchTab('compass'));
   assert.equal(await page.isVisible('#heading-deg'), false);
   await page.evaluate(() => initGeoAndCompass());
@@ -737,10 +739,22 @@ test('campo 3D das constelações: frente e costas, arrastar, rodar e constelaç
   await page.click('#cf-panel [data-turn="45"]');
   assert.equal((await saved()).people[0].f.dir, 225);
   // Arrastar a pessoa no campo (rato)
-  const at = (x, y, z) => page.evaluate(([x, y, z]) => {
+  const spot = (x, y, z) => page.evaluate(([x, y, z]) => {
     const K = CampoField.K, v = new THREE.Vector3(x, y, z).project(K.camera), r = K.canvas.getBoundingClientRect();
     return { x: r.left + (v.x * .5 + .5) * r.width, y: r.top + (-v.y * .5 + .5) * r.height };
   }, [x, y, z]);
+  // O deslocamento suave da página pode ficar a meio e deixar o campo fora do ecrã: centra-se antes de medir.
+  const at = async (x, y, z) => {
+    await page.$eval('#cf-stage', e => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    let p = await spot(x, y, z);
+    for (let calm = 0, i = 0; calm < 3 && i < 50; i++) {
+      await page.waitForTimeout(100);
+      const q = await spot(x, y, z);
+      calm = Math.hypot(q.x - p.x, q.y - p.y) < .5 ? calm + 1 : 0;
+      p = q;
+    }
+    return p;
+  };
   const a = await at(-1.5, .6, -1);
   await page.mouse.move(a.x, a.y); await page.mouse.down();
   await page.mouse.move(a.x + 80, a.y + 30, { steps: 8 }); await page.mouse.up();

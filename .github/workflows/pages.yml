@@ -20,36 +20,74 @@ jobs:
   testes:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Instalar dependências de teste
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Instalar o Chromium
         run: npx playwright install --with-deps chromium
       - name: Correr os testes
         run: npm test
+
+  # Consultiva. Só em ramos deste repositório, porque os PRs de fora e do Dependabot não recebem segredos.
+  revisao_ia:
+    needs: testes
+    if: >-
+      always() && github.event_name == 'pull_request' && github.actor != 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Recolher os resultados dos testes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELATORIO: ${{ runner.temp }}/ci.txt
+        run: |
+          gh run view "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --json jobs > jobs.json
+          jq -r '.jobs[] | select(.conclusion != "" and .conclusion != null) | "\(.name): \(.conclusion)"' jobs.json > "$RELATORIO"
+          for id in $(jq -r '.jobs[] | select(.conclusion == "failure") | .databaseId' jobs.json); do
+            gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$id/logs" | tail -c 20000 >> "$RELATORIO" || true
+          done
+      - name: Revisão pelo Gemini
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMERO: ${{ github.event.pull_request.number }}
+          CI_SHA: ${{ github.event.pull_request.head.sha }}
+          CI_RESULT_FILE: ${{ runner.temp }}/ci.txt
+        run: node tools/revisao-ia.mjs
 
   montar:
     needs: testes
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Instalar o esbuild
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Montar o site
         run: |
           mkdir -p _site
           cp -r index.html manifest.json sw.js LICENSE css js fonts icons img i18n _site/
           # Junta e minifica o JS e o CSS só na cópia publicada
           node tools/build-pages.mjs _site
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
@@ -70,4 +108,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

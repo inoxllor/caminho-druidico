@@ -42,6 +42,7 @@ npm run build:pages -- _site         # junta e minifica o JS e o CSS numa cópia
 ## Publicação
 
 O workflow `.github/workflows/pages.yml` corre os testes em cada pull request e, a cada alteração no `main`, publica o site no GitHub Pages.
+O `lighthouse.yml` mede o site no telemóvel e só informa. Com o segredo opcional `GEMINI_API_KEY`, o Gemini comenta cada pull request depois dos testes; só aconselha.
 É preciso ativar uma vez: **Settings → Pages → Source: GitHub Actions**.
 
 Para atualizar o ramo `HTML-UNICO` a partir do `main`: **Actions → Atualizar ramo HTML-UNICO → Run workflow**.
